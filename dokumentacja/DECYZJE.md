@@ -1,0 +1,67 @@
+# Decyzje właściciela gry
+
+To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał powodu, jest to zaznaczone, więc nie dopowiadaj go sobie. Nową decyzję dopisz tutaj w tym samym commicie co zmianę.
+
+## Ogólne
+
+- **Roguelike.** Śmierć ma docelowo oznaczać zupełnie nową grę, razem z mapą. Tę część odłożono (patrz STAN.md).
+- **8-bit i angielskie napisy** w całej grze.
+- **Gra startuje od razu na mapie z mobami.** Lobby z portalami, wyborem trudności i teleportem usunięto w całości. Nie buduj go ponownie bez prośby.
+- **Jakość działania przed ozdobami**, chyba że prośba dotyczy wyglądu.
+- **Gdy wygląd się podoba, nie przeprojektowuj go** przy dodawaniu funkcji. Raz tak się stało ze szkieletami i trzeba było wracać do starego wyglądu.
+- **Własne grafiki i nazwy.** Można wzorować się na stylu innych gier, ale nie kopiować ich postaci, map ani obrazków.
+
+## Wrogowie
+
+- Tylko zielony slime, klasyczny szkielet, mumia i wojownik. Inne slime'y i boss zostały usunięte.
+- Atak wręcz: bez animacji, obrażenia od razu, mob się nie zatrzymuje. Powód: właściciel chce natychmiastowych obrażeń. Dotyczy też przyszłych wrogów.
+- Obrażenia wręcz tylko przy prawdziwym dotknięciu, nie z odległości.
+- Szkielet rzuca połówką żebra, potem idzie dalej, a żebro odrasta w marszu. Następny rzut dopiero, gdy odrośnie.
+- Moby jednego rodzaju idą równym krokiem. Powód: wygląd.
+- Moby nie znikają tylko dlatego, że są daleko. Wyjątek to sytuacja, gdy większość jest daleko.
+- Moby mają obchodzić drzewa, skały i ruiny albo na nie wchodzić, zależnie od tego, co szybsze.
+- Niskie piramidy zamiast wież z mobów.
+- Statystyki czterech wrogów to wartości na próbę, nie decyzja właściciela.
+
+## Exp i kryształki
+
+- Exp zostaje w miejscu śmierci moba i trzeba go zebrać.
+- Kryształek jest płaski, pikselowy i zwrócony do kamery. Wersja 3D i okrągła ikona zostały odrzucone.
+- Jeden mob to jeden kryształek. Mob za 3 expa nie może zostawić trzech.
+- Kolory: 1-4 niebieski, 5-24 fioletowy, od 25 czerwony.
+- Zasięg zbierania 15 studsów.
+- Exp dolicza się dopiero, gdy kryształek doleci.
+- Kryształki łączą się po czasie i z dala od gracza. Dokładne liczby (2 sztuki, 10 s, 40 studsów, kwadrat 14) dobrało AI, można je zmieniać.
+
+## Bronie i karty
+
+- Pociski celują także w górę i w dół.
+- Nic rzuconego ani wystrzelonego nie przechodzi przez ziemię.
+- Karty można wybierać klawiszami 1, 2, 3.
+
+## Skrzynie
+
+- 50 na całą mapę, ustawione raz na początku, nie wokół gracza.
+- Okno otwiera się od razu po naciśnięciu E, ale animacja zachowuje swoją długość i przycisk OPEN.
+- Sama skrzynia w oknie zostaje modelem 3D, reszta okna jest 8-bitowa.
+- Nad skrzynią nie ma ceny, jest na górnym pasku.
+- Dźwięki wybiera właściciel. Nie dobieraj własnych.
+
+## Górny pasek
+
+- Cienki pasek expa, pod nim z lewej czas, złoto i zabici, z prawej cena skrzyni i level. Środek ma zostać pusty.
+
+## Mapa
+
+- Drzewa rozłożone równo po całej mapie, bez skupisk, około 160.
+- Liście drzew i wszystkie krzaki mają kolizję.
+- Krzak z czerwonymi owocami usunięty. Bez owoców na krzakach.
+- Trawa pikselowa, zróżnicowana i rzadka. Ilość zmniejszano dwa razy na prośbę.
+- Skały dwa razy większe niż na początku.
+- Ruiny tylko w większych grupach.
+- Wioska i cmentarz usunięte, bo nie pasują. Nie proponuj ich ponownie. Podobają się Stone Circle, Aqueduct i konstrukcje z mchem. Castle jest na razie w porządku.
+- Zamiast muru na brzegu są góry i niewidzialna ściana. Poprzednia mapa jest zachowana w `ServerStorage.MapaZMurem` i ma tam zostać.
+
+## Odrzucone wcześniej
+
+- Paczki z kartami i ich kolekcja: usunięte, nie są częścią tej gry.

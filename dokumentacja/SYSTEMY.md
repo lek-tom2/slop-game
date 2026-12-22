@@ -1,0 +1,147 @@
+# Jak działa gra
+
+Opis powstał z kodu w `skrypty/` w wersji v0.1. Gdy opis i kod się różnią, rację ma kod. Zmieniasz system, to popraw też ten plik.
+
+## Przebieg gry
+
+1. Serwer buduje losową mapę (`Mapa`) i stawia 50 skrzyń (`Ataki`).
+2. Gracz pojawia się na środku losowego płaskiego kafelka.
+3. Moby pojawiają się wokół graczy coraz szybciej i liczniej (`Moby`).
+4. Bronie atakują same (`Ataki`). Zabity mob daje od razu złoto i licznik zabitych, a exp zostaje w kryształku (`Kulki`).
+5. Level albo otwarta skrzynia **zatrzymuje grę wszystkim graczom**, aż gracz wybierze.
+6. Śmierć zeruje graczowi level, bronie, przedmioty, złoto i cenę skrzyni. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
+
+## Serwer (`ServerScriptService`)
+
+### Mapa i moduły w środku
+
+`Mapa` buduje teren przy pierwszym `require`. 16x16 kafelków po 64 studsy (1024x1024, od -512 do 512), poziomy od -2 do +2 co 40 studsów.
+
+| Moduł | Rola |
+| --- | --- |
+| `UkladBloby`, `UkladSzum` | Dwa generatory terenu, losowany jeden. Atrybut `Uklad` na `Mapa` (`Bloby` albo `Szum`) wymusza konkretny. |
+| `Rampy` | Rampy tak, by na każdy kafelek dało się dojść. `Rampy.sprawdz` zwraca listę błędów. |
+| `Budowa` | Składa teren z dużych połączonych części. |
+| `Ozdoby` | Drzewa, krzaki, kłody, skały, trawa i 8 grup ruin. Klonuje bryły z folderu `Mapa.Wzory`. |
+| `Struktury` | 11 rodzajów ruin: House, Colonnade, Round Tower, Gate Wall, Stone Circle, Aqueduct, Castle, Sanctuary, Obelisk Court, Mossy Gate, Pillar Hall. |
+| `Gory` | Góry dookoła mapy i niewidzialna ściana na jej brzegu. |
+
+Dla innych skryptów:
+- `Mapa.wysokosc(x, z)`: wysokość podłogi. Poza mapą zwraca 0.
+- `Mapa.czyWolne(x, z, promien)`: czy można tu coś postawić.
+- `Mapa.punktStartu()`: losowe miejsce startu.
+
+Ważne: środek każdego kafelka (10 studsów) i wejścia na rampy muszą zostać puste. Liście drzew i krzaków mają osobną, niewidoczną bryłę kolizji, żeby kamera nie przeskakiwała za każdym drzewem.
+
+### Moby
+
+Moby to zakotwiczone części bez Humanoida, przesuwane przez serwer. Dzięki temu może ich być kilkaset. Uruchamia je `MobyStart`.
+
+| Rodzaj w kodzie | Kto to | HP | Prędkość | Obrażenia | Waga losowania | Exp | Złoto |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `Kulak` | zielony slime | 10 | 9 | 5 | 50 | 1 | 1 |
+| `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 8 | 6 | 20 | 2 | 2 |
+| `Mumia` | mumia | 30 | 6.5 | 10 | 15 | 3 | 3 |
+| `Wojownik` | szkielet wojownik | 45 | 10 | 12 | 15 | 4 | 4 |
+
+Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`. Wszystkie rodzaje pojawiają się od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`.
+
+- **Limit:** 250 mobów (`MAX_MOBOW`), w panelu admina 1-500.
+- **Pojawianie:** zwykle 100-120 studsów od gracza, nigdy bliżej niż 70, przed biegnącym do 40% dalej.
+- **Daleko od graczy:** powyżej 180 studsów mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 256 idzie 1,5 raza szybciej. Gdy co najmniej 60% mobów jest dalej niż 180, znikają najstarsze z nich, bez nagrody.
+- **Ruch w pionie:** spadają z normalną grawitacją, wspinają się 12 studsów na sekundę.
+- **Stosy:** szybszy mob wchodzi na wolniejszego tylko wtedy, gdy ten stoi na ziemi albo na co najmniej dwóch innych. Z tego wychodzą niskie piramidy, nie wieże.
+- **Przeszkody:** ozdoby mapy są po starcie zamieniane na siatkę co 1 stud. Mob wybiera, co szybsze: obejść czy wejść. Na przeszkody wyższe niż 8 studsów się nie wspina.
+- **Dotyk:** bryła moba musi stykać się z postacią w poziomie i w pionie przez 0,1 s. Potem mob bije co 0,8 s (slime) albo 1,2-1,25 s (reszta). Po ciosie gracz jest nietykalny przez 0,3 s.
+
+Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycja, promien)`, `Moby.Zabity.Event` (mob, rodzaj, pozycja, zabojca), `Moby.pauza`, `Moby.czas()`, `Moby.liczba()`, `Moby.wyczysc()`.
+
+**Sieć:** części mobów leżą na serwerze w `ServerStorage.MobySerwer` i nie trafiają do graczy. Serwer wysyła 20 razy na sekundę skrót ruchu (10 bajtów na moba), a klient rysuje własne kopie. **Zmiana wyglądu części na serwerze nie będzie widoczna u graczy.** Błysk, rzut i zniknięcie idą przez `MobyZdarzenia`.
+
+### Ataki
+
+Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu admina (beta).
+
+- **Bronie:** `Pocisk` (Bolt, na start, celuje w 3D w najbliższego widocznego moba), `Aura`, `Ciecie` (Slash). Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
+- **Ulepszenia:** Boots, Heart, Power, Clock, do 5 poziomu.
+- **Exp na kolejny level:** `5 + level * 5`.
+- **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
+- **Przedmioty:** 11 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
+- Pociski zatrzymuje ziemia (`podZiemia`), a celowanie pomija moby zasłonięte ziemią (`czystyStrzal`). Użyj obu w każdej nowej broni strzelającej. Drzewa, skały i ruiny pocisków nie zatrzymują.
+
+### Kulki (kryształki expa)
+
+Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
+
+- Kolor zależy od ilości expa w środku: 1-4 niebieski, 5-24 fioletowy, od 25 czerwony. Dziś moby dają 1-4, więc fioletowe i czerwone powstają tylko z łączenia.
+- Zbieranie: 15 studsów w poziomie, 21 w pionie. Kryształek leci 0,3 s i dopiero wtedy exp się dolicza. Śmierć w trakcie lotu oznacza utratę tego expa.
+- Łączenie: co najmniej 2 kryształki, blisko siebie (kwadrat 14 studsów), leżące 10 s i dalej niż 40 studsów od każdego gracza. Exp się sumuje i nie przepada.
+- Exp dostaje ten, kto zebrał, a nie ten, kto zabił.
+
+## Klient (`StarterPlayerScripts`)
+
+| Skrypt | Rola |
+| --- | --- |
+| `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem. |
+| `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
+| `KulkiWidok` | Rysuje kryształki. |
+| `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
+| `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. |
+| `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
+| `AdminPanel` | Panel admina, część bety. |
+
+## Wspólne (`ReplicatedStorage`)
+
+- `Piksele`: klocki pikselowego UI i czcionka Arcade (najostrzejsza w rozmiarach 8, 16, 24, 32).
+- `PasekHUD`: wygląd górnego paska.
+- `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
+- `OknoSkrzyni`: okno otwierania skrzyni z animacją. Dźwięki są w tabeli `M.DZWIEKI`.
+- `RuchMobow`: dane animacji. Plik tworzy `tekstury/generuj_ruch.pl`, nie poprawiaj go ręcznie.
+
+## Połączenia
+
+| Nazwa | Kierunek | Do czego |
+| --- | --- | --- |
+| `LevelUp` | w obie strony | karty do wyboru i numer wybranej |
+| `Lup` | w obie strony | łup ze skrzyni i `zabierz` albo `wyrzuc` |
+| `Admin` | klient do serwera | panel admina (beta) |
+| `MobyRuch` (Unreliable), `MobyZdarzenia` | serwer do klienta | moby, tworzone przy starcie gry |
+| `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
+
+Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina.
+
+## Czego nie ma w repozytorium
+
+Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
+
+- `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro`.
+- `ServerScriptService.Mapa.Wzory`: 51 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin).
+- `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25`.
+- `MaterialService`: warianty materiałów poniżej.
+
+| Wariant | Materiał bazowy | Obrazek | Studsów na kafelek |
+| --- | --- | --- | --- |
+| `TrawaPixel` | Grass | 108136778369740 | 24 |
+| `KamienPixel` | Rock | 110222288632304 | 24 |
+| `SkalaPixel` | Rock | 110222288632304 | 9 |
+| `RuinyPixel` | Brick | 96261790282079 | 8 |
+| `GoryPixel` | Cobblestone | 88048461927597 | 64 |
+| `ZelazoPixel` | Metal | 88048461927597 | 8 |
+| `DrewnoPixel` | Wood | 138317124032494 | 8 |
+| `ZlotoPixel` | Metal | 124744493643389 | 8 |
+| `KoraPixel` | Wood | 110222288632304 | 9 |
+| `LisciePixel` | LeafyGrass | 117946388884755 | 14 |
+| `PedyPixel` | LeafyGrass | 102784071057168 | 8 |
+| `MurPixel`, `LiscPixel` | Cobblestone, LeafyGrass | 88048461927597, 110222288632304 | 48, 14 |
+
+`MurPixel` i `LiscPixel` są potrzebne tylko starej mapie z murem w `ServerStorage.MapaZMurem`.
+
+## Pułapki
+
+- **Nie uruchamiaj całego `budowanie/Wzory.build.luau` na prawdziwym folderze.** Kasuje on `Mapa.Wzory` i nie odtwarza wszystkich 51 wzorów (brakuje m.in. kłód i mszystych ruin). Najpierw buduj w osobnym folderze.
+- **Nie uruchamiaj `budowanie/WystawaBETA.build.luau`**, bo usunie z wystawy kłody i mszyste ruiny.
+- `budowanie/Auto.build.luau` to auto, którego nie ma już w grze.
+- Slime ma twarz po stronie +Z, dlatego `Moby` ustawia bryły tyłem do kierunku ruchu.
+- `Neon` mocno rozjaśnia kolory, więc wybieraj ciemniejsze niż na podglądzie.
+- Świeżo wgrana tekstura może być przez chwilę biała.
+- Miejsce ma włączone StreamingEnabled: dalekie części mogą nie istnieć u gracza.

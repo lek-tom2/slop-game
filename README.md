@@ -17,6 +17,10 @@ Gra w Roblox (miejsce „tak”): przetrwanie na losowej mapie, moby, poziomy z 
 
 Końcówki nazw: `.server.luau` to Script, `.client.luau` to LocalScript, `.module.luau` to ModuleScript.
 
+## Dla osób i AI pracujących nad grą
+
+Zacznij od [CLAUDE.md](CLAUDE.md). Opis systemów, decyzje, stan i zasady wspólnej pracy są w `dokumentacja/`, a lista wersji w [WERSJE.md](WERSJE.md).
+
 ## Czego tu nie ma
 
-Same skrypty nie wystarczą, żeby odtworzyć grę. Tylko w miejscu na Robloksie są: gotowe modele i wzory, warianty materiałów z `MaterialService` (np. `TrawaPixel`) oraz obiekty RemoteEvent `LevelUp`, `Lup` i `Admin` w `ReplicatedStorage`.
+Same skrypty nie wystarczą, żeby uruchomić grę. Modele, wzory, materiały i część połączeń są tylko w miejscu na Robloksie. Pełna lista jest w [dokumentacja/SYSTEMY.md](dokumentacja/SYSTEMY.md).
