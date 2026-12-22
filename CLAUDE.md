@@ -6,6 +6,7 @@ Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, 
 
 | Plik | Kiedy czytać |
 | --- | --- |
+| [dokumentacja/ZESPOL.md](dokumentacja/ZESPOL.md) | na początku każdej sesji: issues, PR-y, zgoda na merge |
 | [dokumentacja/SYSTEMY.md](dokumentacja/SYSTEMY.md) | zanim zmienisz jakikolwiek skrypt: jak działa i z czym się łączy |
 | [dokumentacja/DECYZJE.md](dokumentacja/DECYZJE.md) | zanim coś zaproponujesz albo przeprojektujesz: co właściciel ustalił i odrzucił |
 | [dokumentacja/STAN.md](dokumentacja/STAN.md) | co jest niesprawdzone, odłożone i co należy do bety |
@@ -14,7 +15,7 @@ Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, 
 
 ## Zasady, których nie wolno złamać
 
-1. **Napisy w grze są po angielsku.** Nazwy w kodzie, komentarze i dokumentacja są po polsku.
+1. **Napisy w grze są po angielsku.** Nowy kod i nazwy w nim po angielsku, istniejące polskie zostają. Dokumentacja po polsku.
 2. **Styl 8-bit / pikselowy.** UI składaj z `ReplicatedStorage.Piksele`, tekstury mają duże piksele i spokojne kolory.
 3. **Wrogowie to tylko:** zielony slime, klasyczny szkielet, mumia i wojownik.
 4. **Atak wręcz nie ma animacji.** Rani od razu, ale tylko przy prawdziwym dotknięciu, i mob się przy nim nie zatrzymuje. Dotyczy też przyszłych wrogów. Animację ma tylko atak z dystansu.
@@ -26,6 +27,7 @@ Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, 
 
 ## Zanim coś zmienisz
 
+- Nigdy nie pushuj do `main`. Zadanie ma issue, branch i PR, a merge wymaga zgody osoby z zespołu.
 - Pracuj na **własnej kopii miejsca**, a zmiany łącz przez GitHuba, na osobnej gałęzi.
 - Zrób `git pull` i porównaj skrypt w swoim Studio z plikiem w `skrypty/`. Ktoś mógł go zmienić.
 - Zmieniaj tylko to, o co poproszono. Popraw potrzebny fragment, nie wklejaj całego starego pliku.
