@@ -13,7 +13,7 @@ local Kulki = require(script.Parent:WaitForChild("Kulki"))
 local levelUp = RS:WaitForChild("LevelUp") -- serwer -> klient: karty; klient -> serwer: wybór
 
 local MAX_POZIOM = 5
-local EXP_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4 }
+local EXP_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = 25 }
 local function expNaLevel(level)
 	return 5 + level * 5
 end
@@ -32,7 +32,7 @@ local ULEPSZENIA = {
 }
 
 -- złoto za moby i przedmioty ze skrzynek
-local ZLOTO_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4 }
+local ZLOTO_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = 25 }
 local RZADKOSCI_P = {
 	{ nazwa = "Common", szansa = 60, kolor = Color3.fromRGB(190, 190, 190) },
 	{ nazwa = "Rare", szansa = 28, kolor = Color3.fromRGB(70, 140, 255) },
@@ -710,7 +710,7 @@ local function skrzynkaObok(g)
 	end
 end
 
-admin.OnServerEvent:Connect(function(g, co, arg)
+admin.OnServerEvent:Connect(function(g, co, arg, count)
 	if not jestAdminem(g) or not stan[g] then
 		return
 	end
@@ -736,6 +736,11 @@ admin.OnServerEvent:Connect(function(g, co, arg)
 		Moby.wyczysc()
 	elseif co == "skrzynka" then
 		skrzynkaObok(g)
+	elseif co == "mob" and typeof(arg) == "string" and Moby.RODZAJE[arg] and (count == 1 or count == 10) then
+		local hrp = g.Character and g.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			Moby.spawnNear(arg, hrp.Position, hrp.CFrame.LookVector, count) -- limity mobów sprawdza Moby
+		end
 	elseif co == "czas" and arg == 300 then
 		Moby.dodajCzas(300)
 	elseif co == "limit" and typeof(arg) == "number" and arg == arg then

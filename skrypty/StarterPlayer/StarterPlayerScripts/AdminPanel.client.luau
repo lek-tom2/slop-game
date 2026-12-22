@@ -230,3 +230,38 @@ y += 40
 przycisk(panel, "KILL ALL MOBS", y).MouseButton1Click:Connect(function()
 	admin:FireServer("wyczysc")
 end)
+
+-- druga kolumna: moby obok gracza (po jednym albo po 10); limity sprawdza serwer
+local MOBS = {
+	{ "Kulak", "SLIME" },
+	{ "Szkielet", "SKELETON" },
+	{ "Mumia", "MUMMY" },
+	{ "Wojownik", "WARRIOR" },
+	{ "Golem", "GOLEM" },
+}
+local mobPanel = Instance.new("Frame")
+mobPanel.AnchorPoint = Vector2.new(0, 1)
+mobPanel.Size = UDim2.fromOffset(240, 8 + (#MOBS + 1) * 40)
+mobPanel.Position = UDim2.new(1, 12, 1, 0)
+mobPanel.BorderSizePixel = 0
+mobPanel.BackgroundColor3 = Piksele.PANEL
+mobPanel.Parent = panel
+Piksele.obrys(mobPanel, Piksele.CIEMNY, PX)
+local mobTitle = etykieta:Clone()
+mobTitle.Size = UDim2.new(1, -16, 0, 32)
+mobTitle.Position = UDim2.fromOffset(8, 8)
+mobTitle.Text = "SPAWN MOB"
+mobTitle.Parent = mobPanel
+for i, mob in MOBS do
+	local one = przycisk(mobPanel, mob[2], 8 + i * 40)
+	one.Size = UDim2.new(1, -80, 0, 32)
+	one.MouseButton1Click:Connect(function()
+		admin:FireServer("mob", mob[1], 1)
+	end)
+	local ten = przycisk(mobPanel, "X10", 8 + i * 40)
+	ten.Size = UDim2.fromOffset(56, 32)
+	ten.Position = UDim2.new(1, -64, 0, 8 + i * 40)
+	ten.MouseButton1Click:Connect(function()
+		admin:FireServer("mob", mob[1], 10)
+	end)
+end

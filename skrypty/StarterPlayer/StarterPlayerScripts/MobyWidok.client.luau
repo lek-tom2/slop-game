@@ -46,7 +46,19 @@ for _, w in wzoryFolder:GetChildren() do
 end
 wzoryFolder.ChildAdded:Connect(dodajWzor)
 
-local moby = {} -- [id] = { czesc, wzor, nr, ts, ps, ys, ostatnio, blyskDo, stoi }
+-- mob z wielu części (golem): czesc to niewidoczna bryła, a jej dzieci jadą za nią; nil = zwykły mob
+local function findExtras(czesc)
+	local extras
+	for _, p in czesc:GetChildren() do
+		if p:IsA("BasePart") then
+			extras = extras or {}
+			table.insert(extras, { part = p, offset = czesc.CFrame:ToObjectSpace(p.CFrame), color = p.Color })
+		end
+	end
+	return extras
+end
+
+local moby = {} -- [id] = { czesc, extras, wzor, nr, ts, ps, ys, ostatnio, blyskDo, stoi }
 local usuniete = {} -- [id] = do kiedy ignorować spóźnione pakiety
 local function usun(id)
 	local m = moby[id]
@@ -86,9 +98,13 @@ RUCH.OnClientEvent:Connect(function(b)
 			local c = w.bryla:Clone()
 			c.Name = w.nazwa
 			c:SetAttribute("Numer", nil)
+			local extras = findExtras(c) -- zanim główna część się przesunie
 			c.CFrame = CFrame.new(p) * CFrame.Angles(0, kat, 0) * w.srodek
+			for _, e in extras or {} do
+				e.part.CFrame = c.CFrame * e.offset
+			end
 			c.Parent = folder
-			m = { czesc = c, wzor = w, nr = nr, ts = { t }, ps = { p }, ys = { kat }, ostatnio = zegar, los = math.random(0, 7), p = p }
+			m = { czesc = c, extras = extras, wzor = w, nr = nr, ts = { t }, ps = { p }, ys = { kat }, ostatnio = zegar, los = math.random(0, 7), p = p }
 			moby[id] = m
 			continue
 		end
@@ -130,6 +146,9 @@ ZDARZENIA.OnClientEvent:Connect(function(doUsuniecia, blyski, rzuty, wszystko)
 		local m = moby[id]
 		if m then
 			m.czesc.Color = BIALY
+			for _, e in m.extras or {} do
+				e.part.Color = BIALY
+			end
 			m.blyskDo = zegar + BLYSK
 		end
 	end
@@ -167,6 +186,9 @@ RunService.PreRender:Connect(function(dt)
 		if m.blyskDo and zegar >= m.blyskDo then
 			m.blyskDo = nil
 			m.czesc.Color = m.wzor.kolor
+			for _, e in m.extras or {} do
+				e.part.Color = e.color
+			end
 		end
 		if m.stoi then
 			continue -- już stoi w ostatnim znanym miejscu
@@ -203,7 +225,15 @@ RunService.PreRender:Connect(function(dt)
 		local o = m.wzor.srodek.Position
 		n += 1
 		czesci[n] = m.czesc
-		ramki[n] = CFrame.new(p.X + o.X * c + o.Z * s, p.Y + o.Y, p.Z - o.X * s + o.Z * c, c, 0, s, 0, 1, 0, -s, 0, c)
+		local ramka = CFrame.new(p.X + o.X * c + o.Z * s, p.Y + o.Y, p.Z - o.X * s + o.Z * c, c, 0, s, 0, 1, 0, -s, 0, c)
+		ramki[n] = ramka
+		if m.extras then
+			for _, e in m.extras do
+				n += 1
+				czesci[n] = e.part
+				ramki[n] = ramka * e.offset
+			end
+		end
 	end
 	if n > 0 then
 		for i = n + 1, #czesci do

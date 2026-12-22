@@ -16,7 +16,7 @@ Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, 
 
 1. **Napisy w grze są po angielsku.** Nazwy w kodzie, komentarze i dokumentacja są po polsku.
 2. **Styl 8-bit / pikselowy.** UI składaj z `ReplicatedStorage.Piksele`, tekstury mają duże piksele i spokojne kolory.
-3. **Wrogowie to tylko:** zielony slime, klasyczny szkielet, mumia i wojownik.
+3. **Wrogowie to tylko:** zielony slime, klasyczny szkielet, mumia i wojownik. Golem jest na próbę i pojawia się tylko z panelu admina.
 4. **Atak wręcz nie ma animacji.** Rani od razu, ale tylko przy prawdziwym dotknięciu, i mob się przy nim nie zatrzymuje. Dotyczy też przyszłych wrogów. Animację ma tylko atak z dystansu.
 5. **Jeden mob zostawia jeden kryształek** z całym swoim expem.
 6. **Ruiny stoją tylko w grupach**, nigdy samotny filar ani mur.

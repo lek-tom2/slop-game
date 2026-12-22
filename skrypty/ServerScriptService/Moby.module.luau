@@ -44,6 +44,11 @@ M.RODZAJE = {
 	Mumia = {
 		wzor = "Mumia", hp = 30, predkosc = 6.5, obrazenia = 10, rozmiar = 2.8, kolor = Color3.fromRGB(74, 120, 84), od = 0, waga = 15, przerwa = 1.25,
 	},
+	-- BETA: golem nie ma wagi, więc sam się nie pojawia, tylko z panelu admina (M.spawnNear). Rusza się cały, bez animacji kończyn.
+	Golem = {
+		wzor = "Golem", hp = 200, predkosc = 5, obrazenia = 25, rozmiar = 8, kolor = Color3.fromRGB(134, 146, 194), od = 0, przerwa = 1.5,
+		czesci = true, bezWchodzenia = true, maxNaraz = 10,
+	},
 	Wojownik = {
 		wzor = "Wojownik", hp = 45, predkosc = 10, obrazenia = 12, rozmiar = 3.2, kolor = Color3.fromRGB(156, 141, 108), od = 0, waga = 15, przerwa = 1.25,
 	},
@@ -224,6 +229,9 @@ local function stworz(nazwa, pozycja)
 	local t = M.czas()
 	local mnoznikHp = 1 + t / 180 -- z czasem moby są twardsze
 	local p = r.bryla:Clone() -- zakotwiczony, bez kolizji i cienia (ustawione we wzorze)
+	if r.czesci then
+		p:ClearAllChildren() -- serwerowi wystarczy bryła do zderzeń, widoczne części rysuje MobyWidok
+	end
 	p.Name = nazwa
 	p.Size = r.wielkosc
 	p.Color = r.kolor
@@ -261,7 +269,7 @@ end
 
 -- siatka mobów do szukania w promieniu (bronie pytają wiele razy na klatkę); budowana raz na klatkę w krok
 local SIATKA_KOM = 8
-local SIATKA_ZAPAS = 4 -- największy promień moba + przesunięcie środka bryły od punktu na ziemi
+local SIATKA_ZAPAS = 5 -- największy promień moba + przesunięcie środka bryły od punktu na ziemi
 local siatkaMobow = nil -- [klucz] = { mob, ... }; nil = jeszcze nie zbudowana
 local function kluczSiatki(ix, iz)
 	return (ix + 2048) * 4096 + (iz + 2048)
@@ -470,7 +478,7 @@ end
 -- (wspinanie WSPINANIE studsów/s, obejście liczone z wielkości przeszkody). Po wierzchu chodzi jak po ziemi.
 local PRZ_STOPIEN = 1.2 -- niższe rzeczy (drobny gruz) mob po prostu przechodzi
 local PRZ_PRZEJSCIE = 3 -- gdy pod czymś jest tyle wolnego miejsca nad ziemią, mob przechodzi pod spodem
-local POLE_ZASIEG = 6 -- >= promień bossa + OBJAZD
+local POLE_ZASIEG = 6 -- >= promień największego moba (golem 4) + OBJAZD
 local OBJAZD = 1.5 -- z takim zapasem mob zaczyna skręcać wzdłuż przeszkody
 local PRZ_MAX_WSPIN = 8 -- na wyższe przeszkody (np. pnie drzew razem z koroną) mob się nie wspina, tylko je obchodzi
 local KL = 8192
@@ -691,6 +699,60 @@ local function pojaw(nazwa, srodek, ruch)
 	end
 end
 
+-- BETA (panel admina): count mobów obok gracza, najpierw przed nim i na jego poziomie; zwraca, ile się zmieściło
+function M.spawnNear(kind, origin, look, count)
+	local r = M.RODZAJE[kind]
+	local alive = 0
+	for _, d in moby do
+		if d.rodzaj == kind then
+			alive += 1
+		end
+	end
+	count = math.min(count, M.MAX_MOBOW - M.liczba(), (r.maxNaraz or math.huge) - alive)
+	local margin = r.rozmiar / 2 + 1
+	local ground = Mapa.wysokosc(origin.X, origin.Z)
+	local frontAngle = math.atan2(look.Z, look.X)
+	local spots = {}
+	local function isFree(x, z, sameLevel)
+		if not naMapie(x, z, margin) or not wolneOdPrzeszkod(x, z, margin) then
+			return false
+		end
+		local h = Mapa.wysokosc(x, z)
+		if sameLevel and math.abs(h - ground) > 6 then
+			return false
+		end
+		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do -- nie w ścianie i nie nad urwiskiem (rampa może być)
+			if math.abs(Mapa.wysokosc(x + c[1] * margin, z + c[2] * margin) - h) > 2 * margin then
+				return false
+			end
+		end
+		for _, s in spots do
+			if (s - Vector3.new(x, 0, z)).Magnitude < 2 * margin then
+				return false
+			end
+		end
+		return true
+	end
+	for _, sameLevel in { true, false } do
+		for dist = 14 + margin, 70, 2 * margin do
+			for i = 0, 15 do
+				if #spots >= count then
+					break
+				end
+				local angle = frontAngle + (if i % 2 == 0 then 1 else -1) * math.ceil(i / 2) * math.pi / 8 -- od przodu na boki
+				local x, z = origin.X + math.cos(angle) * dist, origin.Z + math.sin(angle) * dist
+				if isFree(x, z, sameLevel) then
+					table.insert(spots, Vector3.new(x, 0, z))
+				end
+			end
+		end
+	end
+	for _, s in spots do
+		stworz(kind, s)
+	end
+	return #spots
+end
+
 ---------------------------------------------------------------- pętla
 local doPojawienia = 0
 
@@ -838,7 +900,7 @@ local function krok(dt)
 	-- moby wchodzą tylko na stojącego na ziemi albo na takiego, który stoi na co najmniej dwóch innych
 	-- (stos rośnie w piramidę, nie w wieżę) i tylko poniżej MAX_STOS
 	local function moznaWejscNa(o)
-		return o.pietro < M.MAX_STOS and (o.pietro == 1 or o.podpory >= 2)
+		return not o.r.bezWchodzenia and o.pietro < M.MAX_STOS and (o.pietro == 1 or o.podpory >= 2)
 	end
 	local function stoiNa(gora, dol, liczyc)
 		gora.nad = math.max(gora.nad, dol.gora)

@@ -14,6 +14,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 ## Wrogowie
 
 - Tylko zielony slime, klasyczny szkielet, mumia i wojownik. Inne slime'y i boss zostały usunięte.
+- Golem (ciemnoszary, omszały) na razie tylko z panelu admina, do testów. Nie dodawaj go do losowania bez prośby.
 - Atak wręcz: bez animacji, obrażenia od razu, mob się nie zatrzymuje. Powód: właściciel chce natychmiastowych obrażeń. Dotyczy też przyszłych wrogów.
 - Obrażenia wręcz tylko przy prawdziwym dotknięciu, nie z odległości.
 - Szkielet rzuca połówką żebra, potem idzie dalej, a żebro odrasta w marszu. Następny rzut dopiero, gdy odrośnie.
