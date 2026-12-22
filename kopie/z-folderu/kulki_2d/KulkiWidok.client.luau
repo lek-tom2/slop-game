@@ -1,0 +1,121 @@
+-- StarterPlayerScripts.KulkiWidok: rysuje u gracza kulki z expem (serwer: SSS.Kulki).
+-- Kulka to płaska ikonka 2D: wyskakuje z zabitego moba i leży, zawsze przodem do kamery, powoli kręcąc się jak kółko.
+-- Zebrana leci do gracza i znika. Wygląd: ReplicatedStorage.KulkaExp2D.
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local ZDALNE = RS:WaitForChild("KulkiZdarzenia")
+local WZOR = RS:WaitForChild("KulkaExp2D")
+
+local SKALA = 32
+local BLISKO = 70 -- dalej od kamery kulki odświeżają się rzadziej
+local WYSKOK = 0.35 -- sekund
+local LOT = 0.3 -- sekund od zebrania do gracza
+local OBROT = 1.2 -- radianów na sekundę
+
+local folder = Instance.new("Folder")
+folder.Name = "Kulki"
+folder.Parent = workspace
+
+local kulki = {} -- [id] = { czesc, p, faza, od }
+local lecace = {} -- { czesc, p, gracz, od }
+
+local function usun(id)
+	local k = kulki[id]
+	if k then
+		kulki[id] = nil
+		k.czesc:Destroy()
+	end
+end
+
+-- połączone kulki (dużo expa) są trochę większe
+local function wielkosc(exp)
+	return WZOR.Size * math.clamp(0.9 + exp * 0.05, 1, 1.8)
+end
+
+ZDALNE.OnClientEvent:Connect(function(wszystko, usuniete, zebrane, nowe)
+	local zegar = os.clock()
+	if wszystko then
+		for id in kulki do
+			usun(id)
+		end
+	end
+	for _, id in usuniete do
+		usun(id)
+	end
+	for _, z in zebrane do
+		for _, id in z[2] do
+			local k = kulki[id]
+			if k then
+				kulki[id] = nil
+				table.insert(lecace, { czesc = k.czesc, p = k.czesc.Position, gracz = z[1], od = zegar })
+			end
+		end
+	end
+	for o = 0, buffer.len(nowe) - 10, 10 do
+		local id = buffer.readu16(nowe, o)
+		local p = Vector3.new(buffer.readi16(nowe, o + 2), buffer.readi16(nowe, o + 4), buffer.readi16(nowe, o + 6)) / SKALA
+		local exp = buffer.readu16(nowe, o + 8)
+		local k = kulki[id]
+		if k then
+			k.czesc.Size = wielkosc(exp) -- ta sama kulka, dostała exp od innej
+		else
+			local c = WZOR:Clone()
+			c.Size = wielkosc(exp)
+			c.CFrame = CFrame.new(p)
+			c.Parent = folder
+			-- przy pełnej liście (wejście do gry) bez wyskoku
+			kulki[id] = { czesc = c, p = p, faza = math.random() * 6.28, od = if wszystko then 0 else zegar }
+		end
+	end
+end)
+ZDALNE:FireServer() -- jestem gotowy: poproszę o kulki, które już leżą
+
+-- ikonka jest równoległa do ekranu (przodem do kamery) i kręci się w swojej płaszczyźnie jak kółko
+local czesci, ramki = {}, {}
+local klatka, czas = 0, 0
+RunService.PreRender:Connect(function(dt)
+	local zegar = os.clock()
+	local kamera = workspace.CurrentCamera.CFrame
+	local kam, przod, obrot = kamera.Position, kamera.LookVector, kamera.Rotation
+	klatka += 1
+	if workspace:GetAttribute("MobyPauza") ~= true then
+		czas += dt -- w pauzie kulki się nie kręcą, ale dalej patrzą w kamerę
+	end
+	table.clear(czesci)
+	table.clear(ramki)
+	for id, k in kulki do
+		local v = k.p - kam
+		local odl = v.Magnitude
+		local wiek = zegar - k.od
+		if wiek >= WYSKOK and odl > 15 then
+			-- dalekie co 4. klatkę, poza ekranem co 8.
+			local co = if v:Dot(przod) < odl * 0.3 then 8 elseif odl > BLISKO then 4 else 1
+			if (klatka + id) % co ~= 0 then
+				continue
+			end
+		end
+		local y = math.sin(czas * 2.5 + k.faza) * 0.15
+		if wiek < WYSKOK then
+			local u = wiek / WYSKOK
+			y = y * u + 4 * u * (1 - u) * 2.5
+		end
+		table.insert(czesci, k.czesc)
+		table.insert(ramki, (obrot * CFrame.Angles(0, 0, -czas * OBROT - k.faza)) + Vector3.new(k.p.X, k.p.Y + y, k.p.Z))
+	end
+	for i = #lecace, 1, -1 do
+		local l = lecace[i]
+		local u = (zegar - l.od) / LOT
+		local postac = l.gracz and l.gracz.Character
+		local hrp = postac and postac:FindFirstChild("HumanoidRootPart")
+		if u >= 1 or not hrp then
+			l.czesc:Destroy()
+			table.remove(lecace, i)
+		else
+			table.insert(czesci, l.czesc)
+			table.insert(ramki, obrot + l.p:Lerp(hrp.Position, u * u))
+		end
+	end
+	if #czesci > 0 then
+		workspace:BulkMoveTo(czesci, ramki, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end)

@@ -1,0 +1,4 @@
+Wioska (Village) i cmentarz (Graveyard) usunięte z mapy 2026-12-22 na prośbę Tomka.
+Tu są pliki sprzed usunięcia: Struktury (generator), Wzory.build (budowniczy brył) i WystawaBETA.build.
+W historii wersji miejsca "tak" na Robloksie wszystko to jest jeszcze w wersji 122.
+Żeby przywrócić: wkleić Struktury do ServerScriptService.Mapa.Struktury i uruchomić Wzory.build.

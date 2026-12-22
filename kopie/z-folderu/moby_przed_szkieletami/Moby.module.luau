@@ -1,0 +1,886 @@
+-- ServerScriptService.Moby: system mobów w stylu "survivors" (wersja testowa).
+-- Moby to zwykłe kotwiczone części przesuwane przez serwer (bez Humanoidów i fizyki),
+-- żeby dało się ich mieć kilkaset naraz. Pionowo: spadają z grawitacją jak gracz, po ścianach
+-- i po wolniejszych mobach wspinają się powoli, rampą wchodzą i schodzą normalnie.
+-- Pojawiają się i chodzą tylko na mapie. Moby dalej niż ZASIEG_BLISKO od
+-- najbliższego gracza sprawdzają kierunek co ok. sekundę i nie zderzają się ze sobą (oszczędza serwer).
+-- Dalej niż ZASIEG_SZYBKO idą szybciej; gdy prawie wszystkie są daleko, najstarszy daleki znika.
+--
+-- Dla przyszłej broni:
+--   local Moby = require(game.ServerScriptService.Moby)
+--   Moby.obrazenia(mob, 10, gracz) -- zadaje obrażenia, zabija przy 0 HP (gracz dostaje exp)
+--   Moby.wPromieniu(pozycja, 15)   -- lista mobów w promieniu
+--   Moby.Zabity.Event:Connect(function(mob, rodzaj, pozycja, zabojca) end)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Mapa = require(script.Parent:WaitForChild("Mapa")) -- wysokość podłogi (losowe kwadraty)
+local M = {}
+
+-- wygląd każdego moba: jeden MeshPart slime'a (twarz w stronę -Z), rodzaje różnią się rozmiarem i kolorem
+local WZOR = script:WaitForChild("Slime")
+local PROPORCJE = WZOR.Size / WZOR.Size.X -- razy rozmiar rodzaju = Size moba
+local WYSOKOSC = PROPORCJE.Y -- wysokość moba jako część rozmiaru (stosy i ustawianie na ziemi)
+
+-- granice mapy: moby pojawiają się i chodzą tylko na niej (poza nią nie ma podłogi)
+local MAPA_OD, MAPA_DO = -math.huge, math.huge
+if Mapa.U then
+	MAPA_OD = Mapa.U.POCZATEK
+	MAPA_DO = Mapa.U.POCZATEK + Mapa.U.N * Mapa.U.ROZMIAR
+end
+local function naMapie(x, z, margines)
+	return x >= MAPA_OD + margines and x <= MAPA_DO - margines and z >= MAPA_OD + margines and z <= MAPA_DO - margines
+end
+
+local GRAWITACJA = workspace.Gravity -- spadają tak jak postać gracza (196.2 studsa/s²)
+local WSPINANIE = 12 -- studsy na sekundę w górę po ścianie albo po innym mobie (było 15)
+
+M.RODZAJE = {
+	Kulak = { hp = 10, predkosc = 9, obrazenia = 5, rozmiar = 2.5, kolor = Color3.fromRGB(110, 200, 90), od = 0 },
+	Nietoperz = { hp = 4, predkosc = 16, obrazenia = 3, rozmiar = 1.6, kolor = Color3.fromRGB(150, 90, 220), od = 30 },
+	Slimak = { hp = 40, predkosc = 5, obrazenia = 10, rozmiar = 4, kolor = Color3.fromRGB(230, 160, 60), od = 60 },
+	Olbrzym = { hp = 400, predkosc = 7, obrazenia = 25, rozmiar = 8, kolor = Color3.fromRGB(200, 40, 40), od = math.huge },
+}
+
+M.MAX_MOBOW = 250
+M.PROMIEN_POJAWIANIA = 110
+M.ZASIEG_BLISKO = 180 -- dalej od najbliższego gracza: kierunek rzadziej i bez zderzeń z innymi mobami (moby nie znikają)
+M.CO_ILE_DALEKO = 1 -- sekund między sprawdzeniami kierunku dalekiego moba
+M.ZASIEG_SZYBKO = 256 -- dalej niż 4 kafelki od najbliższego gracza mob idzie szybciej
+M.MNOZNIK_DALEKO = 1.5
+M.PROG_ZGUBIONYCH = 0.6 -- gdy tyle mobów jest dalej niż ZASIEG_BLISKO, najstarszy z nich znika (po jednym na klatkę)
+M.POJAWIANIE_OD = 70 -- najbliżej gracza, jak mob może się pojawić (zwykle i tak 100-120)
+M.DALEJ_PRZED_GRACZEM = 0.4 -- biegnący gracz: przed nim moby pojawiają się do 40% dalej (najwyżej 168, poniżej ZASIEG_BLISKO)
+M.CO_ILE_BOSS = 120 -- sekund
+M.MAX_STOS = math.huge -- bez limitu pięter (piramida zostaje: wejść można tylko na moba na ziemi albo na dwóch innych)
+
+M.Zabity = Instance.new("BindableEvent")
+
+local folder = workspace:FindFirstChild("Moby") or Instance.new("Folder")
+folder.Name = "Moby"
+folder.Parent = workspace
+
+local moby = {} -- [Part] = { rodzaj, hp, nastepnyAtak }
+local czasStartu = os.clock()
+local nietykalnyDo = {} -- [Player] = czas
+
+local function zywiGracze()
+	local lista = {}
+	for _, g in Players:GetPlayers() do
+		local postac = g.Character
+		local hum = postac and postac:FindFirstChildOfClass("Humanoid")
+		local hrp = postac and postac:FindFirstChild("HumanoidRootPart")
+		if hum and hrp and hum.Health > 0 then
+			table.insert(lista, { gracz = g, hum = hum, hrp = hrp })
+		end
+	end
+	return lista
+end
+
+function M.czas()
+	return os.clock() - czasStartu
+end
+
+-- BETA (panel admina): przesuwa zegar gry do przodu, razem z trudnością i tempem pojawiania się
+function M.dodajCzas(sekundy)
+	czasStartu -= sekundy
+end
+
+function M.liczba()
+	local n = 0
+	for _ in moby do
+		n += 1
+	end
+	return n
+end
+
+local licznikMobow = 0 -- kolejność pojawiania się (najstarszy = najmniejszy nr)
+local function stworz(nazwa, pozycja)
+	local r = M.RODZAJE[nazwa]
+	local t = M.czas()
+	local mnoznikHp = 1 + t / 180 -- z czasem moby są twardsze
+	local p = WZOR:Clone() -- zakotwiczony, bez kolizji i cienia (ustawione we wzorze)
+	p.Name = nazwa
+	p.Size = PROPORCJE * r.rozmiar
+	p.Color = r.kolor
+	local grunt = Mapa.wysokosc(pozycja.X, pozycja.Z)
+	p.CFrame = CFrame.new(pozycja.X, grunt + r.rozmiar * WYSOKOSC / 2, pozycja.Z)
+	p:SetAttribute("Mob", true)
+	p.Parent = folder
+	-- dol = wysokość spodu moba (podłoga albo grzbiet innego moba, na który się wspiął);
+	-- vy = prędkość spadania (0, gdy stoi albo się wspina)
+	licznikMobow += 1
+	moby[p] = { rodzaj = nazwa, hp = r.hp * mnoznikHp, nastepnyAtak = 0, dol = grunt, vy = 0, nr = licznikMobow }
+	return p
+end
+
+function M.obrazenia(mob, ile, zabojca)
+	local d = moby[mob]
+	if not d then
+		return false
+	end
+	if zabojca and zabojca:GetAttribute("Admin_JedenHit") then
+		ile = math.huge -- panel admina: zabijanie na 1 hita
+	end
+	d.hp -= ile
+	if d.hp <= 0 then
+		local poz = mob.Position
+		moby[mob] = nil
+		mob:Destroy()
+		M.Zabity:Fire(mob, d.rodzaj, poz, zabojca)
+		return true
+	end
+	-- krótki błysk
+	mob.Color = Color3.new(1, 1, 1)
+	task.delay(0.08, function()
+		if mob.Parent then
+			mob.Color = M.RODZAJE[d.rodzaj].kolor
+		end
+	end)
+	return false
+end
+
+function M.wPromieniu(pozycja, promien)
+	local wynik = {}
+	for mob in moby do
+		if (mob.Position - pozycja).Magnitude <= promien + mob.Size.X / 2 then
+			table.insert(wynik, mob)
+		end
+	end
+	return wynik
+end
+
+function M.wyczysc()
+	for mob in moby do
+		mob:Destroy()
+	end
+	table.clear(moby)
+end
+
+local function losujRodzaj()
+	local t = M.czas()
+	local pula = {}
+	local wagi = { Kulak = 60, Nietoperz = 30, Slimak = 15 }
+	local suma = 0
+	for nazwa, w in wagi do
+		if t >= M.RODZAJE[nazwa].od then
+			table.insert(pula, { nazwa, w })
+			suma += w
+		end
+	end
+	local x = math.random() * suma
+	for _, e in pula do
+		x -= e[2]
+		if x <= 0 then
+			return e[1]
+		end
+	end
+	return "Kulak"
+end
+
+---------------------------------------------------------------- przeszkody: drzewa, kamienie, krzaki, ruiny
+-- Ozdoby mapy zamieniam raz (po starcie, kawałkami) na siatkę co 1 stud: komórka jest zajęta, gdy w jej
+-- słupku coś stoi wyżej niż PRZ_STOPIEN nad ziemią i nie da się pod tym przejść (pod koronami drzew i łukami
+-- można). Pamiętam wysokość wierzchu, a dla komórek do POLE_ZASIEG od przeszkody najbliższą zajętą komórkę
+-- brzegową: z niej jest odstęp moba od przeszkody i kierunek odepchnięcia.
+-- Mob, który wpada na przeszkodę, wybiera szybszą drogę: obchodzi ją bokiem albo się po niej wspina
+-- (wspinanie WSPINANIE studsów/s, obejście liczone z wielkości przeszkody). Po wierzchu chodzi jak po ziemi.
+local PRZ_STOPIEN = 1.2 -- niższe rzeczy (drobny gruz) mob po prostu przechodzi
+local PRZ_PRZEJSCIE = 3 -- gdy pod czymś jest tyle wolnego miejsca nad ziemią, mob przechodzi pod spodem
+local POLE_ZASIEG = 6 -- >= promień bossa + OBJAZD
+local OBJAZD = 1.5 -- z takim zapasem mob zaczyna skręcać wzdłuż przeszkody
+local KL = 8192
+local function klucz(ix, iz)
+	return (ix + 4096) * KL + (iz + 4096)
+end
+local function srodekKomorki(k)
+	return k // KL - 4096 + 0.5, k % KL - 4096 + 0.5
+end
+local zajete = {} -- [komórka] = wysokość wierzchu przeszkody
+local najblizsza = {} -- [komórka] = najbliższa zajęta komórka brzegowa (tylko w zasięgu POLE_ZASIEG)
+local wielkosc = {} -- [komórka brzegowa] = promień całej przeszkody (koło o tym samym polu)
+local wyjscie = {} -- [zajęta komórka] = najbliższa wolna (liczona, gdy potrzebna)
+local przeszkodyGotowe = false
+
+local function zbudujPrzeszkody()
+	local mapa = workspace:FindFirstChild("Mapa")
+	local ozdoby = mapa and mapa:FindFirstChild("Ozdoby")
+	if not ozdoby then
+		return
+	end
+	local czesci, niskie = {}, {}
+	for _, p in ozdoby:GetDescendants() do
+		if p:IsA("BasePart") and p.CanCollide and p.CanQuery then
+			table.insert(czesci, p)
+			local cf, s = p.CFrame, p.Size
+			local r, g, l = cf.RightVector, cf.UpVector, cf.LookVector
+			local ey = (math.abs(r.Y) * s.X + math.abs(g.Y) * s.Y + math.abs(l.Y) * s.Z) / 2
+			if cf.Y - ey < Mapa.wysokosc(cf.X, cf.Z) + PRZ_PRZEJSCIE then -- korony drzew wiszą wyżej
+				local ex = (math.abs(r.X) * s.X + math.abs(g.X) * s.Y + math.abs(l.X) * s.Z) / 2
+				local ez = (math.abs(r.Z) * s.X + math.abs(g.Z) * s.Y + math.abs(l.Z) * s.Z) / 2
+				table.insert(niskie, { cf.X - ex, cf.X + ex, cf.Z - ez, cf.Z + ez })
+			end
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = czesci
+	local sprawdzone, licznik = {}, 0
+	for _, b in niskie do
+		for ix = math.floor(b[1]), math.floor(b[2]) do
+			for iz = math.floor(b[3]), math.floor(b[4]) do
+				local k = klucz(ix, iz)
+				if not sprawdzone[k] then
+					sprawdzone[k] = true
+					local x, z = ix + 0.5, iz + 0.5
+					local g = Mapa.wysokosc(x, z)
+					local w = workspace:Raycast(Vector3.new(x, g + 150, z), Vector3.new(0, -(150 - PRZ_STOPIEN), 0), params)
+					if w then
+						local zajeta = true
+						if w.Position.Y > g + PRZ_PRZEJSCIE then
+							-- wysoko: może to korona albo łuk; promień od dołu nie trafi, gdy zaczyna się w środku bryły
+							local pod = workspace:Raycast(Vector3.new(x, g + 0.3, z), Vector3.new(0, w.Position.Y - g - 0.3, 0), params)
+							zajeta = not (pod and pod.Position.Y > g + PRZ_PRZEJSCIE)
+						end
+						if zajeta then
+							zajete[k] = w.Position.Y
+						end
+					end
+					licznik += 1
+					if licznik % 3000 == 0 then
+						task.wait()
+					end
+				end
+			end
+		end
+	end
+	-- dziury i szczeliny po 1 stud (np. w liściach krzaków) zapełniam, żeby moby nie wpadały w kieszenie
+	for _ = 1, 2 do
+		local dodac = {}
+		for k in zajete do
+			for _, s in { KL, -KL, 1, -1 } do
+				local b = k + s
+				if not zajete[b] and not dodac[b] then
+					local l, p, g, d = zajete[b - KL], zajete[b + KL], zajete[b - 1], zajete[b + 1]
+					local n = (if l then 1 else 0) + (if p then 1 else 0) + (if g then 1 else 0) + (if d then 1 else 0)
+					if n >= 3 or (l and p) or (g and d) then
+						dodac[b] = math.max(l or -math.huge, p or -math.huge, g or -math.huge, d or -math.huge)
+					end
+				end
+			end
+		end
+		for b, t in dodac do
+			zajete[b] = t
+		end
+	end
+	-- brzeg (zajęta komórka z wolną sąsiadką) i wielkość każdej przeszkody (spójne kawałki)
+	local brzeg, odwiedzone = {}, {}
+	for k in zajete do
+		if not odwiedzone[k] then
+			local kolejka, czesc, i = { k }, {}, 1
+			odwiedzone[k] = true
+			while kolejka[i] do
+				local a = kolejka[i]
+				i += 1
+				for _, s in { KL, -KL, 1, -1 } do
+					local b = a + s
+					if zajete[b] then
+						if not odwiedzone[b] then
+							odwiedzone[b] = true
+							table.insert(kolejka, b)
+						end
+					elseif czesc[a] == nil then
+						czesc[a] = true
+					end
+				end
+			end
+			local r = math.sqrt((i - 1) / math.pi)
+			for a in czesc do
+				wielkosc[a] = r
+				table.insert(brzeg, a)
+			end
+		end
+	end
+	local odl2 = {}
+	local R = POLE_ZASIEG
+	for n, k in brzeg do
+		for dx = -R, R do
+			for dz = -R, R do
+				local d2 = dx * dx + dz * dz
+				if d2 <= R * R then
+					local k2 = k + dx * KL + dz
+					local s = odl2[k2]
+					if not s or d2 < s then
+						odl2[k2] = d2
+						najblizsza[k2] = k
+					end
+				end
+			end
+		end
+		if n % 400 == 0 then
+			task.wait()
+		end
+	end
+	przeszkodyGotowe = true
+end
+M.zbudujPrzeszkody = zbudujPrzeszkody
+
+-- najbliższa wolna komórka dla komórki w środku przeszkody (pierścieniami coraz dalej)
+local function szukajWyjscia(k)
+	local ix, iz = k // KL - 4096, k % KL - 4096
+	for r = 1, 12 do
+		local best, bd = nil, math.huge
+		for dx = -r, r do
+			for dz = -r, r do
+				if math.max(math.abs(dx), math.abs(dz)) == r then
+					local k2 = klucz(ix + dx, iz + dz)
+					local d2 = dx * dx + dz * dz
+					if not zajete[k2] and d2 < bd then
+						best, bd = k2, d2
+					end
+				end
+			end
+		end
+		if best then
+			wyjscie[k] = best
+			return best
+		end
+	end
+	wyjscie[k] = k
+	return k
+end
+
+-- odstęp punktu od najbliższej przeszkody (od jej brzegu), kierunek od przeszkody i wysokość jej wierzchu;
+-- nil = żadnej przeszkody w pobliżu
+local function przeszkoda(x, z)
+	local n = najblizsza[klucz(math.floor(x), math.floor(z))]
+	if not n then
+		return nil
+	end
+	local cx, cz = srodekKomorki(n)
+	local vx, vz = x - cx, z - cz
+	local L = math.sqrt(vx * vx + vz * vz)
+	if L < 0.001 then
+		return -0.5, 1, 0, zajete[n]
+	end
+	return L - 0.5, vx / L, vz / L, zajete[n]
+end
+
+local function wolneOdPrzeszkod(x, z, promien)
+	if zajete[klucz(math.floor(x), math.floor(z))] then
+		return false
+	end
+	local wolne = przeszkoda(x, z)
+	return wolne == nil or wolne >= promien
+end
+
+-- losowy punkt na okręgu wokół gracza, ale tylko na mapie (z odstępem od krawędzi na promień moba).
+-- Gracz w rogu mapy ma na niej co najmniej ćwierć okręgu, więc kilkanaście prób wystarcza;
+-- nil = nic się nie znalazło (np. gracz spadł poza mapę) i tym razem mob się nie pojawia.
+local function punktNaOkregu(srodek, margines, ruch)
+	-- ruch = prędkość gracza; gdy biegnie, w stronę biegu odległość rośnie (tam i tak zaraz dobiegnie)
+	local ruchPoziomo = ruch and Vector3.new(ruch.X, 0, ruch.Z) or Vector3.zero
+	local szybkosc = ruchPoziomo.Magnitude
+	for _ = 1, 20 do
+		local kat = math.random() * math.pi * 2
+		-- odległość losowa: zwykle 100-120, czasem bliżej (do POJAWIANIE_OD)
+		local u = math.random()
+		local r = M.POJAWIANIE_OD + (M.PROMIEN_POJAWIANIA + 10 - M.POJAWIANIE_OD) * (1 - u * u)
+		if szybkosc > 4 then
+			local wprzod = (math.cos(kat) * ruchPoziomo.X + math.sin(kat) * ruchPoziomo.Z) / szybkosc
+			if wprzod > 0 then
+				r *= 1 + M.DALEJ_PRZED_GRACZEM * wprzod * math.min(szybkosc / 16, 1)
+			end
+		end
+		local p = srodek + Vector3.new(math.cos(kat) * r, 0, math.sin(kat) * r)
+		if naMapie(p.X, p.Z, margines) and wolneOdPrzeszkod(p.X, p.Z, margines) then
+			return p
+		end
+	end
+	return nil
+end
+
+local function pojaw(nazwa, srodek, ruch)
+	local p = punktNaOkregu(srodek, M.RODZAJE[nazwa].rozmiar / 2 + 1, ruch)
+	if p then
+		stworz(nazwa, p)
+	end
+end
+
+---------------------------------------------------------------- pętla
+local doPojawienia = 0
+local ostatniBoss = 0
+
+M.pauza = false -- true = moby stoją (np. gdy gracz wybiera kartę)
+
+local function krok(dt)
+	if M.pauza then
+		czasStartu += dt -- czas gry nie leci w pauzie
+		return
+	end
+	local gracze = zywiGracze()
+	if #gracze == 0 then
+		-- nikt nie żyje: czyścimy i zaczynamy od nowa
+		if next(moby) then
+			M.wyczysc()
+		end
+		czasStartu = os.clock()
+		ostatniBoss = 0
+		return
+	end
+	local t = M.czas()
+
+	-- 1) pojawianie się: coraz szybciej i coraz więcej naraz
+	doPojawienia -= dt
+	local bezSpawnu = workspace:GetAttribute("Admin_BezSpawnu") == true -- panel admina
+	if doPojawienia <= 0 and not bezSpawnu then
+		doPojawienia = math.max(0.15, 1.2 - t / 120)
+		local ile = 1 + math.floor(t / 45)
+		for _ = 1, ile do
+			if M.liczba() >= M.MAX_MOBOW then
+				break
+			end
+			local cel = gracze[math.random(1, #gracze)]
+			pojaw(losujRodzaj(), cel.hrp.Position, cel.hrp.AssemblyLinearVelocity)
+		end
+	end
+	if t - ostatniBoss >= M.CO_ILE_BOSS and not bezSpawnu then
+		ostatniBoss = t
+		local cel = gracze[math.random(1, #gracze)]
+		pojaw("Olbrzym", cel.hrp.Position, cel.hrp.AssemblyLinearVelocity)
+	end
+
+	-- 2) ruch w stronę najbliższego gracza + obrażenia przy dotyku
+	local lista = {} -- { mob, r, x, z, promien, kierunek, daleko }
+	local teraz = os.clock()
+	for mob, d in moby do
+		local r = M.RODZAJE[d.rodzaj]
+		local poz = mob.Position
+		local promien = r.rozmiar / 2
+		local e = {
+			mob = mob, r = r, d = d, promien = promien, kierunek = Vector3.zero, nad = -math.huge,
+			px = math.clamp(poz.X, MAPA_OD + promien, MAPA_DO - promien),
+			pz = math.clamp(poz.Z, MAPA_OD + promien, MAPA_DO - promien),
+		}
+		if d.daleko and teraz < d.nastepnyKierunek then
+			-- daleki mob: idzie w zapamiętanym kierunku, gracza szuka dopiero przy następnym sprawdzeniu
+			e.daleko = true
+			e.kierunek = d.kierunek
+			e.predkosc = r.predkosc * (d.szybko and M.MNOZNIK_DALEKO or 1)
+			local dalej = poz + d.kierunek * e.predkosc * dt
+			e.x, e.z = dalej.X, dalej.Z
+			table.insert(lista, e)
+			continue
+		end
+		local najblizszy, odl = nil, math.huge
+		for _, g in gracze do
+			local m = ((g.hrp.Position - poz) * Vector3.new(1, 0, 1)).Magnitude
+			if m < odl then
+				najblizszy, odl = g, m
+			end
+		end
+		local kierunek = odl > 0.01 and ((najblizszy.hrp.Position - poz) * Vector3.new(1, 0, 1)).Unit or Vector3.zero
+		e.kierunek = kierunek
+		if odl > M.ZASIEG_BLISKO then
+			-- daleko od wszystkich graczy: kierunek co ok. sekundę (każdy mob w innej chwili),
+			-- bez zderzeń z innymi mobami (mogą na siebie nachodzić); teren dalej normalnie
+			d.daleko = true
+			d.kierunek = kierunek
+			d.nastepnyKierunek = teraz + M.CO_ILE_DALEKO * (0.8 + math.random() * 0.4)
+			d.szybko = odl > M.ZASIEG_SZYBKO -- bardzo daleko: szybciej, żeby dogonił gracza
+			e.daleko = true
+			e.predkosc = r.predkosc * (d.szybko and M.MNOZNIK_DALEKO or 1)
+			local dalej = poz + kierunek * e.predkosc * dt
+			e.x, e.z = dalej.X, dalej.Z
+		else
+			if d.daleko then
+				-- wrócił w zasięg: przez chwilę rozsuwa się z innymi łagodnie, żeby nałożone moby nie wystrzeliły na boki
+				d.daleko = false
+				d.lagodnieDo = teraz + 2
+			end
+			-- przy samym graczu mob przestaje się pchać do środka
+			local naprzod = odl > r.rozmiar * 0.5 + 1.2 and kierunek or Vector3.zero
+			local dalej = poz + naprzod * r.predkosc * dt
+			e.x, e.z = dalej.X, dalej.Z
+
+			-- dotyk gracza
+			if odl <= r.rozmiar * 0.7 + 1.5 and os.clock() >= d.nastepnyAtak then
+				d.nastepnyAtak = os.clock() + 0.8
+				local g = najblizszy.gracz
+				if os.clock() >= (nietykalnyDo[g] or 0) and not g:GetAttribute("Admin_Niesmiertelny") then
+					nietykalnyDo[g] = os.clock() + 0.3
+					local pancerz = math.clamp(g:GetAttribute("Pancerz") or 0, 0, 0.8)
+					najblizszy.hum:TakeDamage(r.obrazenia * (1 - pancerz))
+				end
+			end
+		end
+		table.insert(lista, e)
+	end
+
+	-- 3) twarde rozdzielanie: moby nie mogą w siebie wchodzić.
+	-- Kilka przejść; nachodzące pary rozsuwamy, większy mob przesuwa się mniej.
+	-- Wyjątek: szybszy mob, który wpada na wolniejszego przed sobą, wspina się na niego
+	-- i przechodzi górą (e.nad = wysokość, na którą ma wejść).
+	-- rozdzielamy tylko bliskie moby (dalekie mogą na siebie nachodzić).
+	-- Pola potrzebne parom liczymy raz na klatkę (dol, góra, prędkość, czy stoi) - w trakcie rozdzielania się nie zmieniają.
+	local bliskie = {}
+	local nb = 0
+	for _, e in lista do
+		if not e.daleko then
+			local d = e.d
+			e.lagodnie = (d.lagodnieDo or 0) > teraz
+			e.dol = d.dol
+			e.gora = d.dol + e.r.rozmiar * WYSOKOSC
+			e.szybkosc = e.r.predkosc
+			e.stoi = (d.vy or 0) == 0
+			-- piętro w stosie z poprzedniej klatki (1 = na ziemi) i ile mobów było pod nim
+			e.pietro = d.pietro or 1
+			e.podpory = d.podpory or 0
+			e.podNim, e.podporyTeraz = 0, 0
+			nb += 1
+			bliskie[nb] = e
+		end
+	end
+	-- jedna para: rozsuwa, albo szybszy wspina się na wolniejszego. Pary dalsze niż suma promieni nic nie robią.
+	-- moby wchodzą tylko na stojącego na ziemi albo na takiego, który stoi na co najmniej dwóch innych
+	-- (stos rośnie w piramidę, nie w wieżę) i tylko poniżej MAX_STOS
+	local function moznaWejscNa(o)
+		return o.pietro < M.MAX_STOS and (o.pietro == 1 or o.podpory >= 2)
+	end
+	local function stoiNa(gora, dol, liczyc)
+		gora.nad = math.max(gora.nad, dol.gora)
+		if liczyc then
+			gora.podNim = math.max(gora.podNim, dol.pietro)
+			gora.podporyTeraz += 1
+		end
+	end
+	local function para(e, o, liczyc)
+		local min = e.promien + o.promien
+		local rx = e.x - o.x -- rx, rz wskazują od o do e
+		if rx >= min or rx <= -min then
+			return
+		end
+		local rz = e.z - o.z
+		local odl2 = rx * rx + rz * rz
+		if odl2 >= min * min then
+			return
+		end
+		local odl = math.sqrt(odl2)
+		local eDol, oDol, eGora, oGora = e.dol, o.dol, e.gora, o.gora
+		local nadSoba = (eDol >= oGora - 0.3 and o.pietro < M.MAX_STOS) or (oDol >= eGora - 0.3 and e.pietro < M.MAX_STOS)
+		if odl > 0.001 and not nadSoba then
+			-- szybszy mob, który idzie w stronę wolniejszego, wspina się na niego
+			if e.szybkosc > o.szybkosc + 0.5 and e.stoi and moznaWejscNa(o) and (e.kierunek.X * -rx + e.kierunek.Z * -rz) / odl > 0.3 then
+				stoiNa(e, o, liczyc)
+				return
+			elseif o.szybkosc > e.szybkosc + 0.5 and o.stoi and moznaWejscNa(e) and (o.kierunek.X * rx + o.kierunek.Z * rz) / odl > 0.3 then
+				stoiNa(o, e, liczyc)
+				return
+			end
+		elseif nadSoba then
+			-- już jest na górze: trzyma się wysokości, dopóki nie zejdzie
+			if eDol > oDol then
+				stoiNa(e, o, liczyc)
+			else
+				stoiNa(o, e, liczyc)
+			end
+			return
+		end
+		if odl < 0.001 then
+			local kat = math.random() * math.pi * 2
+			rx, rz, odl = math.cos(kat), math.sin(kat), 1
+		end
+		local nx, nz = rx / odl, rz / odl
+		local zachodzi = min - odl
+		if e.lagodnie or o.lagodnie then
+			-- wciąż mocno nałożone (np. cała kupka wspina się na ścianę): łagodnie dłużej, żeby po 2 s nie rozskoczyły się naraz
+			if zachodzi > 0.1 * min then
+				if e.lagodnie then
+					e.d.lagodnieDo = math.max(e.d.lagodnieDo, teraz + 0.5)
+				end
+				if o.lagodnie then
+					o.d.lagodnieDo = math.max(o.d.lagodnieDo, teraz + 0.5)
+				end
+			end
+			zachodzi = math.min(zachodzi, 4 * dt) -- świeżo wrócił z daleka: rozsuwa się powoli
+		end
+		local we, wo = o.promien / min, e.promien / min
+		e.x += nx * zachodzi * we
+		e.z += nz * zachodzi * we
+		o.x -= nx * zachodzi * wo
+		o.z -= nz * zachodzi * wo
+	end
+	-- 1. przejście po siatce; pary, które są blisko (z zapasem), zapamiętujemy na 2. i 3. przejście.
+	-- Siatka o komórce 4 (>= średnica zwykłych mobów); duże moby (boss) sprawdzamy z każdym osobno.
+	local KOM = 4
+	local ZAPAS = 1.5
+	local siatka, duze = {}, {}
+	for i = 1, nb do
+		local e = bliskie[i]
+		if e.promien * 2 > KOM then
+			duze[#duze + 1] = i
+		else
+			local gx, gz = math.floor(e.x / KOM), math.floor(e.z / KOM)
+			e.gx, e.gz = gx, gz
+			local k = gx * 100000 + gz
+			local l = siatka[k]
+			if not l then
+				l = {}
+				siatka[k] = l
+			end
+			l[#l + 1] = i
+		end
+	end
+	local pa, pb, np = {}, {}, 0
+	local function sprawdzPare(e, o)
+		local m = e.promien + o.promien + ZAPAS
+		local rx, rz = e.x - o.x, e.z - o.z
+		if rx * rx + rz * rz < m * m then
+			np += 1
+			pa[np], pb[np] = e, o
+			para(e, o, true)
+		end
+	end
+	for i = 1, nb do
+		local e = bliskie[i]
+		if e.promien * 2 <= KOM then
+			local gx, gz = e.gx, e.gz
+			for dx = -1, 1 do
+				for dz = -1, 1 do
+					local l = siatka[(gx + dx) * 100000 + (gz + dz)]
+					if l then
+						for _, j in l do
+							if j > i then
+								sprawdzPare(e, bliskie[j])
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	for _, i in duze do
+		local e = bliskie[i]
+		for j = 1, nb do
+			local o = bliskie[j]
+			if o.promien * 2 <= KOM or j > i then
+				sprawdzPare(e, o)
+			end
+		end
+	end
+	for _ = 2, 3 do
+		for k = 1, np do
+			para(pa[k], pb[k], false)
+		end
+	end
+
+	local czesci, ramki = {}, {}
+	for _, e in lista do
+		local d = e.d
+		local h = d.dol
+		-- nigdy poza mapą (rozpychanie mogło wypchnąć moba za krawędź)
+		e.x = math.clamp(e.x, MAPA_OD + e.promien, MAPA_DO - e.promien)
+		e.z = math.clamp(e.z, MAPA_OD + e.promien, MAPA_DO - e.promien)
+		-- przeszkody (drzewa, kamienie, krzaki, ruiny): obejść albo wejść na górę, co szybsze; po wierzchu chodzi
+		if przeszkodyGotowe then
+			local tuWierzch = zajete[klucz(math.floor(e.x), math.floor(e.z))]
+			if tuWierzch then
+				local grunt0 = Mapa.wysokosc(e.x, e.z)
+				if h >= tuWierzch - PRZ_STOPIEN or (d.wspinaDo or 0) > teraz or (h > grunt0 + 0.5 and h >= tuWierzch - 6) then
+					-- stoi na niej, właśnie na nią wchodzi albo idzie po wierzchu w górę (kamienie są wypukłe)
+					e.nad = math.max(e.nad, tuWierzch)
+				else
+					-- wepchnięty w przeszkodę przy ziemi: wychodzi do najbliższego wolnego miejsca
+					local w = wyjscie[klucz(math.floor(e.x), math.floor(e.z))] or szukajWyjscia(klucz(math.floor(e.x), math.floor(e.z)))
+					local wx, wz = srodekKomorki(w)
+					local vx, vz = wx - e.x, wz - e.z
+					local L = math.sqrt(vx * vx + vz * vz)
+					if L > 0.001 then
+						e.x += vx / L * (L + e.promien)
+						e.z += vz / L * (L + e.promien)
+					end
+				end
+			else
+				local wolne, nx, nz, wierzch = przeszkoda(e.x, e.z)
+				if wolne then
+					if h >= wierzch - PRZ_STOPIEN then
+						if wolne < e.promien * 0.6 then
+							e.nad = math.max(e.nad, wierzch) -- skraj wierzchu jeszcze go trzyma
+						elseif (d.wspinaDo or 0) > teraz and wolne < e.promien + 0.3 then
+							e.nad = math.max(e.nad, wierzch) -- kończy wspinaczkę i wchodzi na wierzch
+							d.wspinaDo = teraz + 0.4
+						end
+					else
+						local k = e.kierunek
+						local wprost = k.X * nx + k.Z * nz -- < 0: idzie na przeszkodę
+						if wolne < e.promien + OBJAZD and wprost < -0.1 then
+							local wspina = (d.wspinaDo or 0) > teraz
+							if not wspina and (d.bokDo or 0) <= teraz then
+								-- co szybsze: wspinaczka na wierzch czy obejście (pół obwodu zamiast średnicy)
+								local szybkosc = e.predkosc or e.r.predkosc
+								wspina = (wierzch - h) / WSPINANIE < 1.14 * (wielkosc[najblizsza[klucz(math.floor(e.x), math.floor(e.z))]] or 1) / szybkosc
+								if not wspina then
+									local t = k.X * -nz + k.Z * nx
+									d.bok = if t > 0.05 then 1 elseif t < -0.05 then -1 elseif math.random() < 0.5 then 1 else -1
+								end
+							end
+							if wspina then
+								d.wspinaDo = teraz + 0.4
+								if wolne < e.promien + 0.3 then
+									e.nad = math.max(e.nad, wierzch)
+								end
+							else
+								d.bokDo = teraz + 0.6
+								-- zamiast pchać się w przeszkodę idzie bokiem wzdłuż niej
+								local v = (e.predkosc or e.r.predkosc) * dt * -wprost
+								e.x += -nz * d.bok * v
+								e.z += nx * d.bok * v
+							end
+						elseif (d.wspinaDo or 0) > teraz and wolne < e.promien + 0.3 then
+							e.nad = math.max(e.nad, wierzch)
+						end
+						-- utknął przy obchodzeniu (np. wklęsły kawałek ruin): co sekundę sprawdza postęp;
+						-- bez postępu najpierw zawraca w drugą stronę, potem wspina się na przeszkodę
+						if (d.bokDo or 0) > teraz then
+							if not d.postepCzas then
+								d.postepCzas, d.postepX, d.postepZ = teraz, e.x, e.z
+							elseif teraz - d.postepCzas >= 1 then
+								local px, pz = e.x - d.postepX, e.z - d.postepZ
+								if px * px + pz * pz < ((e.predkosc or e.r.predkosc) * 0.3) ^ 2 then
+									d.zawrocil = (d.zawrocil or 0) + 1
+									if d.zawrocil >= 2 then
+										d.zawrocil, d.bokDo, d.wspinaDo = 0, 0, teraz + 3
+									else
+										d.bok = -d.bok
+									end
+								end
+								d.postepCzas, d.postepX, d.postepZ = teraz, e.x, e.z
+							end
+						else
+							d.postepCzas, d.zawrocil = nil, 0
+						end
+						-- twardo: środek nie bliżej przeszkody niż promień moba
+						for _ = 1, 2 do
+							local w2, nx2, nz2, wierzch2 = przeszkoda(e.x, e.z)
+							if not w2 or w2 >= e.promien or h >= wierzch2 - PRZ_STOPIEN then
+								break
+							end
+							e.x += nx2 * (e.promien - w2)
+							e.z += nz2 * (e.promien - w2)
+						end
+					end
+				end
+			end
+		end
+		-- ściana = skok podłoża w górę względem miejsca, gdzie mob stał. Rampa wznosi się najwyżej
+		-- o 60 studsów na 64, więc na tej samej odległości zawsze mniej i nie jest ścianą.
+		local tu = Mapa.wysokosc(e.px, e.pz)
+		local function sciana(x, z)
+			-- x = MAPA_DO to już "poza mapą" (wysokosc = 0), a punkt z przodu moba przy krawędzi tam sięga
+			local g = Mapa.wysokosc(math.min(x, MAPA_DO - 0.01), math.min(z, MAPA_DO - 0.01))
+			local dx, dz = x - e.px, z - e.pz
+			return g > tu + 0.5 + math.sqrt(dx * dx + dz * dz), g
+		end
+		local k = e.kierunek
+		-- środek wepchnięty w wyższy kafelek (np. przez inne moby): zostaje, gdzie był,
+		-- ale jeśli sam tam idzie (mały stopień albo róg kafelka, których punkt z przodu nie łapie), wspina się
+		local sc, gc = sciana(e.x, e.z)
+		if sc and gc > h + 0.5 then
+			e.x, e.z = e.px, e.pz
+			local kr = (e.predkosc or e.r.predkosc) * dt
+			local sw, gw = sciana(e.px + k.X * kr, e.pz + k.Z * kr)
+			if sw and gw > h + 0.5 and (d.vy or 0) < WSPINANIE then
+				e.nad = math.max(e.nad, gw)
+			end
+			-- niski stopień, w który środek właśnie wszedł (punkt z wyprzedzeniem mógł trafić tuż obok progu)
+			if gc <= h + 0.5 + e.promien and (d.vy or 0) < WSPINANIE then
+				e.nad = math.max(e.nad, gc)
+			end
+		end
+		-- ściana przed mobem: nie wchodzi w nią, tylko wspina się po niej aż na samą górę
+		-- (spadający najpierw spada na ziemię, dopiero potem się wspina)
+		local sp, gp = sciana(e.x + k.X * e.promien, e.z + k.Z * e.promien)
+		if sp and gp > h + 0.5 then
+			e.x, e.z = e.px, e.pz
+			if (d.vy or 0) < WSPINANIE then -- dopiero zaczął spadać (na chwilę zgubił ścianę): łapie się dalej
+				e.nad = math.max(e.nad, gp)
+			end
+		elseif sp then
+			e.nad = math.max(e.nad, gp) -- już u góry: przodem stoi na krawędzi wyższego kafelka
+		end
+		local grunt = Mapa.wysokosc(e.x, e.z)
+		h = math.max(h, grunt) -- nigdy pod podłogą (zepchnięty w górę rampy albo szybki mob na stromej rampie)
+		local cel = math.max(grunt, e.nad)
+		-- mały stopień (rampa w górę albo w dół) mob po prostu przechodzi, trzymając się podłoża
+		local stopien = math.max(0.5, (e.predkosc or e.r.predkosc) * dt * 1.5)
+		if cel > h then
+			-- w górę: po ścianie albo po grzbiecie innego moba wspina się powoli
+			h = if cel - h <= stopien then cel else math.min(cel, h + WSPINANIE * dt)
+			d.vy = 0
+		elseif cel < h then
+			if (d.vy or 0) == 0 and h - cel <= stopien then
+				h = cel
+			else
+				-- w dół: spada z grawitacją (coraz szybciej), aż wyląduje
+				d.vy = (d.vy or 0) + GRAWITACJA * dt
+				h = math.max(cel, h - d.vy * dt)
+				if h <= cel then
+					d.vy = 0
+				end
+			end
+		else
+			d.vy = 0
+		end
+		d.dol = h
+		-- piętro w stosie na następną klatkę
+		if (e.podNim or 0) > 0 and h > grunt + 0.5 then
+			d.pietro = e.podNim + 1
+		else
+			d.pietro = 1
+		end
+		d.podpory = e.podporyTeraz or 0
+		local y = h + e.r.rozmiar * WYSOKOSC / 2
+		local pozycja = Vector3.new(e.x, y, e.z)
+		table.insert(czesci, e.mob)
+		if e.kierunek.Magnitude > 0 then
+			-- we wgranej bryle twarz jest po stronie +Z, więc -Z ustawiam tyłem do kierunku ruchu
+			table.insert(ramki, CFrame.lookAt(pozycja, pozycja - e.kierunek))
+		else
+			table.insert(ramki, CFrame.new(pozycja))
+		end
+	end
+	workspace:BulkMoveTo(czesci, ramki, Enum.BulkMoveMode.FireCFrameChanged)
+
+	-- za dużo zgubionych: gdy co najmniej PROG_ZGUBIONYCH mobów jest daleko od graczy, znika najstarszy daleki
+	-- (bez nagrody, po jednym na klatkę; spawner dokłada wtedy nowe przy graczu)
+	local dalekich, najstarszy = 0, nil
+	for _, e in lista do
+		if e.daleko then
+			dalekich += 1
+			if not najstarszy or (e.d.nr or 0) < (najstarszy.d.nr or 0) then
+				najstarszy = e
+			end
+		end
+	end
+	if najstarszy and dalekich >= M.PROG_ZGUBIONYCH * #lista then
+		moby[najstarszy.mob] = nil
+		najstarszy.mob:Destroy()
+	end
+
+	workspace:SetAttribute("SurvCzas", math.floor(t))
+	workspace:SetAttribute("SurvMoby", M.liczba())
+end
+
+local uruchomiony = false
+function M.start()
+	if uruchomiony then
+		return
+	end
+	uruchomiony = true
+	czasStartu = os.clock()
+	task.spawn(zbudujPrzeszkody) -- kawałkami, zanim moby dojdą do pierwszych ozdób
+	RunService.Heartbeat:Connect(krok)
+end
+
+return M

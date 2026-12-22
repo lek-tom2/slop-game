@@ -1,0 +1,8 @@
+*.rbxl.lock
+*.rbxlx.lock
+*.tmp
+.mcp.json
+.claude/
+.env
+Thumbs.db
+desktop.ini

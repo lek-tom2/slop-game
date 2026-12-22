@@ -1,0 +1,2 @@
+Budowniczy brył sprzed wgrania własnej tekstury pędów trawy (2026-12-22): trawa używała obrazka złota (ZlotoPixel).
+W historii wersji miejsca "tak" na Robloksie stara trawa jest w wersji 125.

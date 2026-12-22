@@ -1,0 +1,22 @@
+
+// Kontrola modelu: bryly wiszace w powietrzu i nakladajace sie sciany w jednej plaszczyznie (migotanie). Nie jest czescia gry.
+public static class Kontrola {
+  static bool Wnetrze(Bryla b,V3 p,double zapas){ V3 d=p-b.O; double x=d.Dot(b.X),y=d.Dot(b.Y),z=d.Dot(b.Z); int m=b.R.Length-1; if(y<b.R[0][0]-zapas||y>b.R[m][0]+zapas) return false; y=Math.Max(b.R[0][0],Math.Min(b.R[m][0],y));
+    int i=0; while(i<m-1&&y>b.R[i+1][0]) i++; double h=b.R[i+1][0]-b.R[i][0],q=h<1e-9?0:(y-b.R[i][0])/h; var w=new double[6]; for(int k=0;k<6;k++) w[k]=b.R[i][k]*(1-q)+b.R[i+1][k]*q;
+    x=Math.Abs(x-w[4]); z=Math.Abs(z-w[5]); return x<=w[1]+zapas&&z<=w[2]+zapas&&x+z<=w[1]+w[2]-w[3]+zapas; }
+  static List<V3> Punkty(Bryla b){ var l=new List<V3>(); int m=b.R.Length-1; for(int i=0;i<m;i++) for(int s=0;s<=6;s++){ double q=s/6.0; var w=new double[6]; for(int k=0;k<6;k++) w[k]=b.R[i][k]*(1-q)+b.R[i+1][k]*q;
+      for(int a=-4;a<=4;a++) for(int c=-4;c<=4;c++){ double x=w[1]*a/4.0,z=w[2]*c/4.0; if(Math.Abs(x)+Math.Abs(z)>w[1]+w[2]-w[3]) continue; l.Add(b.S(new V3(x+w[4],w[0],z+w[5]))); } } return l; }
+  static List<string> Luzne(Model m,List<V3>[] pk,Ram[] ra){ int n=m.B.Count; var g=new int[n]; for(int i=0;i<n;i++) g[i]=i;
+    for(int i=0;i<n;i++) for(int j=0;j<n;j++){ if(i==j||g[i]==g[j]) continue; bool st=false; Ram a=ra[m.B[i].Cz],b=ra[m.B[j].Cz]; foreach(var p in pk[i]) if(Wnetrze(m.B[j],b.Odwr(a.P(p)),0.02)){ st=true; break; } if(st){ int x=g[i],y=g[j]; for(int k=0;k<n;k++) if(g[k]==x) g[k]=y; } }
+    var ile=new Dictionary<int,int>(); foreach(int x in g){ int c; ile.TryGetValue(x,out c); ile[x]=c+1; } int gl=g[0]; foreach(var p in ile) if(p.Value>ile[gl]) gl=p.Key; var o=new List<string>(); for(int i=0;i<n;i++) if(g[i]!=gl) o.Add(m.B[i].Nazwa); return o; }
+  public static string Luzne(Model m){ var pk=new List<V3>[m.B.Count]; for(int i=0;i<pk.Length;i++) pk[i]=Punkty(m.B[i]); var o=new List<string>(); var l=Luzne(m,pk,m.Poza(null,0)); if(l.Count>0) o.Add("neutralnie: "+string.Join(", ",l));
+    foreach(var r in m.Ruchy.Values){ var ile=new Dictionary<string,string>(); for(int k=0;k<12;k++){ double t=k/12.0; foreach(var x in Luzne(m,pk,m.Poza(r.Nazwa,t))) ile[x]=(ile.ContainsKey(x)?ile[x]+" ":"")+t.ToString("0.00",CultureInfo.InvariantCulture); } foreach(var x in ile) o.Add(r.Nazwa+": "+x.Key+" (t="+x.Value+")"); } return o.Count==0?"brak":string.Join("; ",o); }
+  public static string Migotanie(Model m){ var o=new HashSet<string>(); var T=m.T; for(int i=0;i<T.Count;i++) for(int j=0;j<T.Count;j++){ var a=T[i]; var b=T[j]; if(a.Br==b.Br||a.N.Dot(b.N)<0.995) continue; int traf=0;
+      for(int s=0;s<6;s++) for(int t=0;t<6-s;t++){ double u=(s+0.33)/6,v=(t+0.33)/6; V3 p=a.A+(a.B-a.A)*u+(a.C-a.A)*v; if(Math.Abs((p-b.A).Dot(b.N))>0.12) continue; V3 e1=b.B-b.A,e2=b.C-b.A,q=p-b.A; double d00=e1.Dot(e1),d01=e1.Dot(e2),d11=e2.Dot(e2),d20=q.Dot(e1),d21=q.Dot(e2),dn=d00*d11-d01*d01; double bb=(d11*d20-d01*d21)/dn,cc=(d00*d21-d01*d20)/dn; if(bb>=0&&cc>=0&&bb+cc<=1) traf++; }
+      if(traf>=2) o.Add(string.CompareOrdinal(a.Br.Nazwa,b.Br.Nazwa)<0?a.Br.Nazwa+"+"+b.Br.Nazwa:b.Br.Nazwa+"+"+a.Br.Nazwa); } return o.Count==0?"brak":string.Join(", ",o); }
+  public static int Kolorow(Model m){ var s=new HashSet<int>(); foreach(var t in m.T) for(int i=0;i<t.Ob.W;i++)for(int j=0;j<t.Ob.H;j++) s.Add(m.Tex[t.Ob.AX+i,t.Ob.AY+j].ToArgb()); return s.Count; }
+  public static double Glowa(Model m){ double s=0; int n=0; foreach(var t in m.T) if(t.Br.Nazwa.StartsWith("czaszka")){ s+=t.A.Y+t.B.Y+t.C.Y; n+=3; } if(n>0) return s/n; V3 lo,hi; m.Granice(out lo,out hi); return hi.Y*0.8; }
+  // zasieg calej postaci w ruchu (najszerszy, najwyzszy, najglebszy moment)
+  public static string Zasieg(Model m,double sk){ var o=new List<string>(); foreach(var r in m.Ruchy.Values){ double x0=1e9,x1=-1e9,y1=-1e9,z0=1e9,z1=-1e9,y0=1e9,sk0=1e9,sk1=-1e9; for(int k=0;k<24;k++){ var ra=m.Poza(r.Nazwa,k/24.0); foreach(var t in m.T) foreach(var q in new[]{t.A,t.B,t.C}){ var p=ra[t.Br.Cz].P(q); x0=Math.Min(x0,p.X);x1=Math.Max(x1,p.X);y0=Math.Min(y0,p.Y);y1=Math.Max(y1,p.Y);z0=Math.Min(z0,p.Z);z1=Math.Max(z1,p.Z); } double d=r.DyW(k/24.0); sk0=Math.Min(sk0,d); sk1=Math.Max(sk1,d); }
+      o.Add(string.Format(CultureInfo.InvariantCulture,"{0}: szer {1:0.00}, wys {2:0.00}, gleb {3:0.00} studsa, najnizszy punkt {4:0.00} px, biodra ruszaja sie o {5:0.0} px",r.Nazwa,(x1-x0)*sk,y1*sk,(z1-z0)*sk,y0,sk1-sk0)); } return string.Join("\n",o); }
+}
