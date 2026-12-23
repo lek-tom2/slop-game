@@ -15,11 +15,11 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] poprawka kryształków, które czasem się nie pokazywały
 - [ ] nowe wartości karty Boots i czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
+- [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: `Ataki`, `Moby`, `Kulki`, `Weapons` i `WeaponsView` uruchomione razem poza Robloksem na zastępczej mapie, bez grania. W Play sprawdź wygląd, tytuły kart i czy liczby są dobre
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
 - [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
-- [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: `Ataki`, `Moby`, `Kulki`, `Weapons` i `WeaponsView` uruchomione razem poza Robloksem na zastępczej mapie, bez grania. W Play sprawdź wygląd, tytuły kart i czy liczby są dobre
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.
