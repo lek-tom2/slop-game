@@ -9,12 +9,12 @@
 -- wszędzie, także na rampach. Drzewa, krzaki, skały i trawa to gotowe bryły z folderu
 -- Mapa.Wzory (buduje je Wzory.build.luau), tu tylko klonowane i skalowane. Ozdoby stoją tylko na
 -- płaskich kafelkach, nie wiszą nad urwiskami, nie zasłaniają wejść na rampy i środków kafelków.
--- Liście drzew i krzaków kolidują osobną, niewidoczną bryłą ("KoronaKolizja", "LiscieKolizja"): kamera omija
--- tylko widoczne części z kolizją, więc nie przeskakuje do gracza za każdym razem, gdy zasłoni go drzewo.
+-- Liście drzew i krzaków nie mają kolizji: gracz, moby i kamera przez nie przechodzą. Twardy jest tylko pień
+-- z gałęziami drzewa. Krzak dalej zajmuje miejsce na liście przeszkód, żeby nic w nim nie stawało.
 local O = {}
 
 local CZYSTO_SRODEK = 10 -- nic bliżej środka kafelka (tam pojawiają się gracze)
-local CZYSTO_KORONA = 4 -- korona drzewa też nie wisi bliżej środka kafelka (koliduje)
+local CZYSTO_KORONA = 4 -- korona drzewa też nie wisi bliżej środka kafelka (zasłaniałaby widok na starcie)
 local CZYSTO_RAMPA = 16 -- nic bliżej krawędzi, którą wchodzi się na rampę albo z niej schodzi
 local MARGINES_KLIF = 2 -- odstęp od krawędzi, za którą jest niżej, rampa albo koniec mapy
 local MARGINES = 1 -- odstęp od pozostałych krawędzi kafelka
@@ -161,17 +161,15 @@ local function drzewo(los)
 	dodajWzor(p, wzor.Pien, k, odcien(los, wybierz(los, KORA), 0.06), true, wzor:GetAttribute("Promien") * k)
 	local liscie = odcien(los, wybierz(los, LISCIE), 0.08)
 	dodajWzor(p, wzor.Korona, k, liscie, false, 0)
-	dodajWzor(p, wzor.Korona, k, liscie, true, 0, true)
 	return p
 end
 
--- krzak: liście (kolidują tak samo jak korony drzew), czasem gałęzie (te nie kolidują)
+-- krzak: liście i czasem gałęzie, wszystko bez kolizji
 local function krzak(los)
 	local p = nowyPlan("Krzak", 3)
 	local wzor, k = WZORY["Krzak" .. los:NextInteger(1, KRZAKI_RODZAJE)], los:NextNumber(0.8, 1.3)
 	local liscie = odcien(los, wybierz(los, LISCIE), 0.08)
 	dodajWzor(p, wzor.Liscie, k, liscie, false, wzor:GetAttribute("Promien") * k)
-	dodajWzor(p, wzor.Liscie, k, liscie, true, 0, true)
 	if wzor:FindFirstChild("Galezie") then
 		dodajWzor(p, wzor.Galezie, k, odcien(los, wybierz(los, KORA), 0.06), false, 0)
 	end
