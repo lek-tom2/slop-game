@@ -1,6 +1,6 @@
 -- ReplicatedStorage.OknoSkrzyni: okno otwierania skrzynki (emotki z RS.ItemIcons zamiast grafik przedmiotów).
 -- pokaz(rodzic, dane, opcje) buduje okno w ScreenGui i gra animację (czasy od kliknięcia OPEN):
---   1) czekanie: skrzynia w oknie podskakuje i trzęsie się, iskierki, przycisk OPEN, dźwięk w pętli
+--   1) czekanie: skrzynia w oknie podskakuje i trzęsie się, iskierki, przycisk OPEN, dźwięk powtarzany z przerwą
 --   2) 0,00 s trzęsienie, coraz mocniejsze, spod wieka bije światło w kolorze Common
 --   3) pierwsze uderzenie dźwięku, wybuch: wieko odlatuje, robi obrót i ląduje otwarte
 --   4) z każdym uderzeniem kolejna rzadkość, od Common do wylosowanej: snopy w jej kolorze, a nad skrzynią
@@ -60,7 +60,9 @@ local BUTTONS_AT = 0.9 -- DROP / TAKE, after the reveal
 local BUTTONS_AFTER_SKIP = 0.45
 local SKIP_GUARD = 0.25 -- a double click on OPEN does not skip
 local LOOP_FADE = 0.5 -- the looped sound grows while the opening sound fades out
-local WAIT_FADE = 0.15 -- the looped sound of the closed chest goes quiet after OPEN
+local WAIT_REPEAT = 4.36 -- the sound of the closed chest starts again after this time: 3.16 s of sound, then a pause
+local WAIT_FADE = 0.15 -- it goes quiet after OPEN
+local CLOSE_FADE = 0.05 -- all sounds of the window stop after DROP / TAKE, this short fade only prevents a crackle
 
 local UNIT = PW / 200 -- 1 pixel of the preview animation
 local ITEM_POS = Vector2.new(SX, 262)
@@ -83,14 +85,14 @@ local FANS = {
 -- glosnosc: 0..1 (domyślnie 0.5); region: { od, do } w sekundach, gdy dźwięk jest fragmentem dłuższego pliku
 local CHEST_SOUNDS = "132163163847741" -- one upload with five sounds, silence between them
 M.DZWIEKI = {
-	beforeOpen = { id = CHEST_SOUNDS, region = { 0.25, 3.41 }, glosnosc = 0.35 }, -- pojawia się okno, potem w pętli do OPEN
+	beforeOpen = { id = CHEST_SOUNDS, region = { 0.25, 3.41 }, glosnosc = 0.35 }, -- od pojawienia się okna do OPEN, co WAIT_REPEAT sekund
 	-- otwieranie od OPEN do wybrzmienia, osobne dla każdej rzadkości (czasy: TIMES)
 	open1 = { id = CHEST_SOUNDS, region = { 4, 6.26 }, glosnosc = 0.35 }, -- Common
 	open2 = { id = CHEST_SOUNDS, region = { 7, 8.95 }, glosnosc = 0.35 }, -- Rare
 	open3 = { id = CHEST_SOUNDS, region = { 9.5, 13.75 }, glosnosc = 0.35 }, -- Epic
 	open4 = { id = CHEST_SOUNDS, region = { 14.5, 19.48 }, glosnosc = 0.35 }, -- Legendary
 	itemLoop = { id = "140658161366923", glosnosc = 0.12 }, -- w pętli, dopóki widać przedmiot, 1 s
-	choice = { id = "122727148845711", glosnosc = 0.35 }, -- DROP / TAKE
+	choice = { id = "122727148845711", region = { 0, 0.095 }, glosnosc = 0.35 }, -- DROP / TAKE: samo kliknięcie, dalej w pliku jest muzyka
 	klik = { id = "", glosnosc = 0.5 }, -- opcjonalnie: klik w OPEN / DROP / TAKE
 }
 local DZWIEKI = M.DZWIEKI
@@ -712,6 +714,7 @@ function M.pokaz(rodzic, dane, opcje)
 		slowFrom -= SLOW_SWAPS[firstSlow] * NOTE_TIME
 	end
 	local waitSound, openSound, loopSound
+	local waitAgain = 0 -- when the sound of the closed chest starts again
 	local openRegion = DZWIEKI["open" .. poziom].region
 	local openSoundStart = openRegion and openRegion[1] or 0 -- place of the opening sound in its file
 	local skipped = false
@@ -1134,6 +1137,13 @@ function M.pokaz(rodzic, dane, opcje)
 		local przes, kat, uniesienie = CFrame.identity, 0, 0
 
 		if faza == "wejscie" or faza == "czeka" then -- podskoki i kołysanie przed otwarciem
+			if t >= waitAgain then
+				waitAgain = t + WAIT_REPEAT
+				if waitSound then
+					waitSound:Destroy()
+				end
+				waitSound = graj("beforeOpen")
+			end
 			local ft = t - tFazy
 			local f = (t % 1.2) / 1.2
 			local skok = f < 0.3 and 0.35 * math.sin(f / 0.3 * math.pi) or 0
@@ -1161,9 +1171,10 @@ function M.pokaz(rodzic, dane, opcje)
 			local k = klamra((t - tFazy) / 0.2)
 			skalaOkna.Scale = baza * (1 - 0.25 * k)
 			tlo.BackgroundTransparency = 0.55 + 0.45 * k
+			local quiet = klamra((t - tFazy) / CLOSE_FADE)
 			for _, snd in { waitSound or false, openSound or false, loopSound or false } do
 				if snd then
-					snd.Volume *= 1 - k
+					snd.Volume *= 1 - quiet
 				end
 			end
 			if k >= 1 then
@@ -1219,10 +1230,6 @@ function M.pokaz(rodzic, dane, opcje)
 	skalaOkna.Scale = 0.6 * skalaBazowa()
 	ustawSkrzynie(CFrame.new(), 0)
 	polaczenie = RunService.Heartbeat:Connect(klatka)
-	waitSound = graj("beforeOpen")
-	if waitSound then
-		waitSound.Looped = true
-	end
 	calosc.Destroying:Connect(function()
 		if polaczenie.Connected then
 			polaczenie:Disconnect()

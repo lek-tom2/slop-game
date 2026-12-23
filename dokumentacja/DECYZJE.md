@@ -49,6 +49,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wokół przedmiotu nie ma kwadratu, tylko obwódka w kolorze rzadkości. Common jest zielony.
 - Nad skrzynią nie ma ceny, jest na górnym pasku.
 - Dźwięki wybiera właściciel. Nie dobieraj własnych.
+- Dźwięk przed OPEN powtarza się z przerwą. Po TAKE i DROP nie gra żadna muzyka, zostaje samo kliknięcie.
 
 ## Górny pasek
 
