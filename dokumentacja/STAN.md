@@ -10,6 +10,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] mapa, przyciski i okno skrzyni po usunięciu nieużywanego kodu (skrypty się wczytują, nic nie używa usuniętych nazw)
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
+- [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: w Play działają u jednego gracza na komputerze, także na rampach. Niesprawdzone: balans, FPS u gracza przy wielu mobach, telefon i kilku graczy
 - [ ] trzy kolory kryształków i ich łączenie
 - [ ] zasięg zbierania 15 studsów
 - [ ] poprawka kryształków, które czasem się nie pokazywały
@@ -25,6 +26,9 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 
 ## Odłożone
 
+- **Bolt, Aura i Slash** są na razie wyjęte z gry (issue 37). Ich kod został w `Ataki`, wracają po dopisaniu do `WEAPONS_IN_GAME`.
+- **Modele nowych broni.** Spear, Boomerang, Orbit Stones i Acid Flask są na razie prostymi klockami z `WeaponsView`.
+- **Sześć kolejnych broni** (Scatter Shot, Seeker, Spark Chain, Spike Mine, Meteor, Turret) ma w `Weapons` samo działanie, bez wyglądu, i nie jest w grze.
 - **Pełny restart po śmierci** (nowa mapa i nowe skrzynie). Właściciel powiedział, żeby jeszcze tego nie robić. Będzie wymagać budowania mapy w trakcie gry, nowych skrzyń w `Ataki` i odradzania sterowanego przez serwer. Nie ustalono, co z grą wieloosobową.
 - Grafiki przedmiotów w oknie skrzyni (pole `ikona` w `PRZEDMIOTY`). Teraz są emotki z `ReplicatedStorage.ItemIcons`.
 - Balans statystyk wrogów, broni i przedmiotów.
