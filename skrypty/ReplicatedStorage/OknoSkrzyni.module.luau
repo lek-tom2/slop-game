@@ -86,13 +86,13 @@ local FANS = {
 local CHEST_SOUNDS = "132163163847741" -- one upload with five sounds, silence between them
 M.DZWIEKI = {
 	-- od pojawienia się okna do OPEN: raz w całości, potem w pętli od 1/3 (tak chce właściciel; to ciche miejsce, nic nie trzaska)
-	beforeOpen = { id = CHEST_SOUNDS, region = { 0.25, 3.41 }, loopFrom = 1.3034, glosnosc = 0.35 },
+	beforeOpen = { id = CHEST_SOUNDS, region = { 0.25, 3.41 }, loopFrom = 1.3034, glosnosc = 0.245 },
 	-- otwieranie od OPEN do wybrzmienia, osobne dla każdej rzadkości (czasy: TIMES)
-	open1 = { id = CHEST_SOUNDS, region = { 4, 6.26 }, glosnosc = 0.35 }, -- Common
-	open2 = { id = CHEST_SOUNDS, region = { 7, 8.95 }, glosnosc = 0.35 }, -- Rare
-	open3 = { id = CHEST_SOUNDS, region = { 9.5, 13.75 }, glosnosc = 0.35 }, -- Epic
-	open4 = { id = CHEST_SOUNDS, region = { 14.5, 19.48 }, glosnosc = 0.35 }, -- Legendary
-	itemLoop = { id = "140658161366923", glosnosc = 0.12 }, -- w pętli, dopóki widać przedmiot, 1 s
+	open1 = { id = CHEST_SOUNDS, region = { 4, 6.26 }, glosnosc = 0.245 }, -- Common
+	open2 = { id = CHEST_SOUNDS, region = { 7, 8.95 }, glosnosc = 0.245 }, -- Rare
+	open3 = { id = CHEST_SOUNDS, region = { 9.5, 13.75 }, glosnosc = 0.245 }, -- Epic
+	open4 = { id = CHEST_SOUNDS, region = { 14.5, 19.48 }, glosnosc = 0.245 }, -- Legendary
+	itemLoop = { id = "140658161366923", glosnosc = 0.084 }, -- w pętli, dopóki widać przedmiot, 1 s
 }
 local DZWIEKI = M.DZWIEKI
 
