@@ -35,8 +35,8 @@ end
 local function add(l, name, template, x, z, angle)
 	table.insert(l, { element(name, template, CFrame.Angles(0, angle or 0, 0)), x, z })
 end
-local function addPillar(l, los, x, z) -- cały filar, co drugi z pęknięciem
-	add(l, "Kolumna", if los:NextNumber() < 0.5 then "RuinPillar" else "RuinPillarCracked", x, z, los:NextInteger(0, 3) * math.pi / 2)
+local function addPillar(l, los, x, z) -- cały filar, co drugi trochę niższy
+	add(l, "Kolumna", if los:NextNumber() < 0.5 then "RuinPillar" else "RuinPillarShort", x, z, los:NextInteger(0, 3) * math.pi / 2)
 end
 -- złamany filar; jego odłamek leży w stronę środka kafelka (we wzorze w stronę -X i trochę -Z)
 local function addBroken(l, x, z, template)

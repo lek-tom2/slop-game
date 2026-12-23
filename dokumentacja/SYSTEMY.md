@@ -119,7 +119,7 @@ Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztS
 Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
 - `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem` z 21 częściami w środku (robi go `budowanie/MobGolem.build.luau` z golema na wystawie).
-- `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w `ServerStorage.KopiaBudowle`.
+- `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w `ServerStorage.KopiaBudowle`, a wersja z pęknięciami w `ServerStorage.KopiaZPeknieciami`.
 - `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25`.
 - `MaterialService`: warianty materiałów poniżej.
 

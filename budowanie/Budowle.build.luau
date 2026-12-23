@@ -1,6 +1,7 @@
 -- BUDOWLE Z SZAREJ CEGŁY (wzory Ruin*, Wieza*, MurObronny*, Przeslo* w Mapa.Wzory). Zapis, jak powstały bryły.
 -- Bloki uruchamia się po kolei w edytorze (Edit), nigdy w Play. Pracują na roboczym folderze ServerStorage._KitWzory2
 -- i podglądzie workspace._KitPodglad, nie na mapie. Ostatni blok wkłada gotowe bryły do Mapa.Wzory.
+-- Żaden element nie ma pęknięć (prośba właściciela). FilarMalyPek to po prostu trochę niższy filar.
 -- Stone Gate i Stone Circle z tego pliku to propozycja, której właściciel nie wybrał. W grze zostają stare.
 
 -- KIT PROSTY: biblioteka (po uwagach Tomka: mniej zniszczen, nic nie wisi)
@@ -49,7 +50,6 @@ function L.zrob(nazwa,fn,skala)
 	B.d,B.t,B.o,B.m2=dop(B.b,Z),dop(B.c,PR),dop(B.g,Z),dop(B.m,Z)
 	function B.w(cf,f) local s=B.f B.f=s*cf f() B.f=s end
 	function B.stopnie(l) for _,q in l do B.t((q[1]+q[2])/2,q[3]+15,0,q[2]-q[1]+0.02,30,20) end end
-	function B.pek(sc,x,y,znak) B.w(sc,function() for i,a in {28,-34,22} do local dl=1.5 a*=(znak or 1) local dx,dy=math.sin(math.rad(a))*dl,-math.cos(math.rad(a))*dl B.t(x+dx/2,y+dy/2,0,0.3-i*0.04,dl+0.2,0.5,C,o(0,0,a)) x+=dx y+=dy end end) end
 	function B.rog(x,y,z,r) B.t(x,y,z,r,r,r,PR,o(35,45,0)) end
 	function B.kamien(x,z,sx,sy,sz,kat,k) B.o(x,sy/2-0.15,z,sx,sy,sz,k,o(3,kat,4)) end
 	function B.filar(w,H,zl)
@@ -105,15 +105,15 @@ zrob("Wall",function(B)
 	B.d(0,0.7,0,11,1.4,4.2) B.d(0,1.8,0,10.4,0.9,3.4,J) B.d(0,8.4,0,9.8,13.2,2.4) B.d(0,8,0,10.4,0.9,3.2,J) B.d(0,15.2,0,10.6,1,3.5,J)
 	for _,x in {-4,4} do B.d(x,4.9,0,1.8,5.6,3.4) end
 	B.t(-1,11,0,1.7,2.8,8) B.t(-1,12.4,0,8,1.7,1.7,PR,o(0,90,0),CYL)
-	B.stopnie({{2.6,4,13},{4,6,10.8}}) B.pek(CFrame.new(0,0,1.2),0.6,7,1) B.kamien(4.2,3.4,2,1.4,1.6,25)
+	B.stopnie({{2.6,4,13},{4,6,10.8}}) B.kamien(4.2,3.4,2,1.4,1.6,25)
 end)
 zrob("Gate",function(B)
 	for _,s in {-1,1} do B.w(CFrame.new(5.6*s,0,0),function() B.filar(3.2,11.6) end) end
 	B.d(0,12.5,0,15,1.9,3.6) B.d(0,13.8,0,16.4,0.9,4.8,J) B.d(0,12.6,0,2,2.3,4.3,J)
-	B.rog(8.4,14.4,2.6,2.6) B.pek(CFrame.new(5.6,0,1.6),0.2,8.8,-1) B.kamien(8.6,3,1.8,1.2,1.4,30)
+	B.rog(8.4,14.4,2.6,2.6) B.kamien(8.6,3,1.8,1.2,1.4,30)
 end)
 zrob("Column",function(B)
-	B.filar(3.9,16.4,true) B.pek(CFrame.new(0,0,1.95),-0.6,15,1)
+	B.filar(3.9,16.4,true)
 	B.w(CFrame.new(5.6,1.55,3.4)*o(0,-32,0),function() B.o(0,0,0,4.4,3.4,3.4) B.o(2.5,0.15,0,1,4,4,J) end)
 end)
 for nr=1,2 do zrob(if nr==1 then "Aqueduct" else "Broken Aqueduct",function(B)
@@ -121,7 +121,7 @@ for nr=1,2 do zrob(if nr==1 then "Aqueduct" else "Broken Aqueduct",function(B)
 	for _,s in {-1,1} do B.d(0,14.3,1.55*s,14,1.4,0.9) B.d(5.55*s,0.7,0,2.9,1.4,5.2) B.d(5.6*s,1.8,0,2.8,0.8,4.4,J) B.d(5.55*s,7,0,2.9,0.9,4.6,J) end
 	B.d(0,12.1,0,1.9,2.3,4.4,J)
 	B.t(0,3,0,9.2,8,9) B.t(0,7,0,9,9.2,9.2,PR,o(0,90,0),CYL)
-	B.pek(CFrame.new(-5.8,0,1.8),0.2,11.6,1)
+	
 	if nr==1 then B.t(3.6,15.2,1.6,2.2,1.6,2) else
 		B.stopnie({{-2.2,2.6,6},{-3.6,-2.2,12},{-4.8,-3.6,13.7},{2.6,3.8,13.1}})
 		B.o(0.2,0.95,0.6,3.4,2.2,3,J,o(3,24,5)) B.kamien(-2,2.6,1.8,1.3,1.5,50)
@@ -131,7 +131,7 @@ for nr=1,2 do zrob(if nr==1 then "Castle Wall" else "Broken Castle Wall",functio
 	B.d(0,0.7,0,13,1.4,4.2) B.d(0,1.8,0,13,0.8,3.4,J) B.d(0,5,0,13,6.6,2.4) B.d(0,8.6,0,13,0.9,4,J) B.d(0,9.4,1.3,13,0.8,1.3)
 	for i=0,3 do local x=-4.9+i*3.27 B.d(x,10.3,1.3,1.9,1.4,1.3) B.d(x,11.2,1.3,2.2,0.5,1.7,J) for _,z in {1.5,-1.5} do B.d(x,7.8,z,0.9,0.9,1,J) end end
 	for _,x in {-1.6,1.7} do B.t(x,5,0,0.6,2.4,8) end
-	B.pek(CFrame.new(0,0,1.2),4,7,1)
+	
 	if nr==1 then B.kamien(4.8,3,1.8,1.2,1.4,20) else B.stopnie({{-2.9,0.1,9},{0.1,2.6,7.2},{2.6,4.6,5.2},{4.6,7,3.4}}) B.kamien(3.6,3.2,2.4,1.6,1.8,25) B.kamien(5.6,2.6,1.6,1.2,1.4,60,J) end
 end) end
 for nr=1,2 do zrob(if nr==1 then "Tower" else "Ruined Tower",function(B)
@@ -143,18 +143,18 @@ for nr=1,2 do zrob(if nr==1 then "Tower" else "Ruined Tower",function(B)
 	end) end
 	B.d(0,4.2,4.4,4.4,5.2,1.4) B.d(0,7.1,4.5,1.2,1,1.7,J)
 	local gl=if nr==2 then 5 else 3 B.t(0,3.6,4.6,2.6,4,gl,C) B.t(0,5.5,4.6,gl,2.6,2.6,C,o(0,90,0),CYL)
-	B.pek(CFrame.new(0,0,4.2),2.2,12.8,1)
+	
 	if nr==1 then B.d(0,14.4,0,10.8,1.1,10.8,J) B.d(0,15.9,0,10.2,2,10.2) B.t(0,20.5,0,7.4,11,7.4) B.kamien(6,5.4,1.8,1.2,1.4,30)
 	else B.t(0,13.3,0,5.8,22,5.8) B.t(4.6,28.7,0,5.6,30,20) B.t(9.4,26.2,0,8.2,30,20) B.t(4,27.4,-5,8,30,8.2)
 		B.kamien(6.4,3,2.6,1.7,2,25) B.kamien(6,5.4,1.8,1.3,1.5,60,J) B.o(0.9,2.7,-0.8,2.4,1.4,1.8,J,o(3,35,3)) end
 end) end
 zrob("FilarMaly",function(B) B.filar(3.2,14.6) B.rog(2.6,14.6,2.6,1.9) end)
-zrob("FilarMalyPek",function(B) B.filar(3.2,13.6) B.pek(CFrame.new(0,0,1.6),0,11.4,1) end)
+zrob("FilarMalyPek",function(B) B.filar(3.2,13.6) end)
 zrob("FilarMalyZlamany",function(B) B.filar(3.2,8.4,true) B.w(CFrame.new(4.4,1.25,2.6)*o(0,-32,0),function() B.o(0,0,0,3.4,2.8,2.8) B.o(1.9,0.15,0,0.9,3.4,3.4,J) end) end)
 zrob("MurA",function(B)
 	B.d(0,0.6,0,12,1.2,3.8) B.d(0,1.6,0,11.6,0.8,3.2,J) B.d(0,6.9,0,11.2,9.9,2.3) B.d(0,7.6,0,11.6,0.8,3,J) B.d(0,12.2,0,11.8,0.9,3.3,J)
 	B.d(-4.8,4.6,0,1.7,5.4,3.2) B.t(-0.6,4.4,0,2.2,2.4,8) B.t(-0.6,5.6,0,8,2.2,2.2,PR,o(0,90,0),CYL)
-	B.stopnie({{0.4,2.6,10.2},{2.6,4.6,8},{4.6,7,5.4}}) B.pek(CFrame.new(0,0,1.15),2.4,6.6,1) B.kamien(4.6,2.9,1.9,1.3,1.5,25)
+	B.stopnie({{0.4,2.6,10.2},{2.6,4.6,8},{4.6,7,5.4}}) B.kamien(4.6,2.9,1.9,1.3,1.5,25)
 end)
 zrob("MurB",function(B)
 	B.d(0,0.6,0,9,1.2,3.8) B.d(0,1.6,0,8.6,0.8,3.2,J) B.d(0,5,0,8.2,7,2.3) B.d(-3.2,3.9,0,1.7,4.2,3.2) B.d(0,6,0,8.6,0.8,3,J)
@@ -167,7 +167,7 @@ for i,q in {{},{{-6,-2.4,15.4},{-2.4,1.4,13.6},{1.4,6,12}},{{-6,-1.4,11.4},{-1.4
 	if i<=2 then B.d(0,7.7,0,2.8,0.7,3.4,J) B.t(0,9.3,0,1.6,2.6,8) B.t(0,10.6,0,8,1.6,1.6,PR,o(0,90,0),CYL) end
 	if i==1 then B.d(0,14.2,0,11,0.9,3.8,J) for _,x in {-3.2,0,3.2} do B.d(x,15.3,0.9,1.9,1.5,1.4) B.d(x,16.2,0.9,2.2,0.5,1.8,J) end end
 	B.stopnie(q) if i==2 or i==4 then B.kamien(1.6,3,1.9,1.3,1.5,30) end
-	if i==3 then B.pek(CFrame.new(0,0,1.2),-2.6,10.6,1) end
+	if i==3 then end
 	for _,s in {-1,1} do B.w(CFrame.new(0,0,-17)*o(0,15*s,0),function() B.t(5*s,10,17,10,40,14,Z) end) end
 end) end
 return table.concat(L.out,"\n")
@@ -193,7 +193,7 @@ zrob("Stone Gate",function(B)
 	local b,c=B.b,B.c B.b,B.c={}, {}
 	B.b,B.c=b,c
 	B.o(0,11.3,0,11.6,2.2,3.3,A) B.o(0,12.6,0,8.4,0.6,2.7,E)
-	B.pek(CFrame.new(-3.6,0,1.28),0.3,7.6,1)
+	
 	B.m2(-1.6,12.9,0.6,4.4,1.8,2.6,nil,o(4,18,3)) B.m2(-4.6,0.7,1.3,2.6,1.6,2.4,nil,o(5,25,4))
 end,true)
 zrob("KragZlamany",function(B)
@@ -218,19 +218,19 @@ return table.concat(L.out,"\n")
 
 -- ===== NASTEPNY BLOK (uruchamiac po kolei w Edit) =====
 
--- KIT PROSTY: poprawki 1 (proste ubytki rogow, bez mchu przy podstawie Stone Gate, bez uciętej rysy na Broken Castle Wall)
+-- KIT PROSTY: poprawki 1 (proste ubytki rogow, bez mchu przy podstawie Stone Gate)
 local SS=game:GetService("ServerStorage") local F=SS._KitWzory2
 local L=require(SS._KitLib2:Clone()) local o,J,zrob=L.o,L.J,L.zrob
 zrob("Gate",function(B)
 	for _,s in {-1,1} do B.w(CFrame.new(5.6*s,0,0),function() B.filar(3.2,11.6) end) end
 	B.d(0,12.5,0,15,1.9,3.6) B.d(0,13.8,0,16.4,0.9,4.8,J) B.d(0,12.6,0,2,2.3,4.3,J)
-	B.t(8,14,2.2,2.2,1.2,1.8) B.pek(CFrame.new(5.6,0,1.6),0.2,10,-1) B.kamien(8.6,3,1.8,1.2,1.4,30)
+	B.t(8,14,2.2,2.2,1.2,1.8) B.kamien(8.6,3,1.8,1.2,1.4,30)
 end)
 zrob("FilarMaly",function(B) B.filar(3.2,14.6) B.t(2.4,14.5,2.4,1.7,1.4,1.7) end)
 zrob("Broken Castle Wall",function(B)
 	B.d(0,0.7,0,13,1.4,4.2) B.d(0,1.8,0,13,0.8,3.4,J) B.d(0,5,0,13,6.6,2.4) B.d(0,8.6,0,13,0.9,4,J) B.d(0,9.4,1.3,13,0.8,1.3)
 	for i=0,3 do local x=-4.9+i*3.27 B.d(x,10.3,1.3,1.9,1.4,1.3) B.d(x,11.2,1.3,2.2,0.5,1.7,J) for _,z in {1.5,-1.5} do B.d(x,7.8,z,0.9,0.9,1,J) end end
-	B.t(-1.6,5,0,0.6,2.4,8) B.pek(CFrame.new(0,0,1.2),-4.6,7,1)
+	B.t(-1.6,5,0,0.6,2.4,8)
 	B.stopnie({{-2.9,0.1,9},{0.1,2.6,7.2},{2.6,4.6,5.2},{4.6,7,3.4}}) B.kamien(3.6,3.2,2.4,1.6,1.8,25) B.kamien(5.6,2.6,1.6,1.2,1.4,60,J)
 end)
 F["Stone Gate"].Mech:Destroy()
@@ -257,7 +257,7 @@ local L=require(SS._KitLib2:Clone()) local J,zrob=L.J,L.zrob
 zrob("Gate",function(B)
 	for _,s in {-1,1} do B.w(CFrame.new(5.6*s,0,0),function() B.filar(3.2,11.6) end) end
 	B.d(0,12.5,0,15,1.9,3.6) B.d(0,13.8,0,16.4,0.9,4.8,J) B.d(0,12.6,0,2,2.3,4.3,J)
-	B.t(8.3,14,2.6,1.6,1.4,1.6) B.pek(CFrame.new(5.6,0,1.6),0.2,10,-1) B.kamien(8.6,3,1.8,1.2,1.4,30)
+	B.t(8.3,14,2.6,1.6,1.4,1.6) B.kamien(8.6,3,1.8,1.2,1.4,30)
 end)
 zrob("FilarMaly",function(B) B.filar(3.2,14.6) B.t(2.4,14.3,2.4,1.7,1.6,1.7) end)
 for _,n in {"Ruins: House","Ruins: Colonnade","Ruins: Round Tower","Ruins: Gate Wall","Aqueduct Ruins","Castle"} do for _,c in F[n]:GetChildren() do if c.Name=="Gate" or c.Name=="FilarMaly" then local d=F[c.Name]:Clone() d:PivotTo(c.PrimaryPart:GetPivot()) d.Parent=F[n] c:Destroy() end end end
@@ -274,7 +274,7 @@ local target = game:GetService("ServerScriptService").Mapa.Wzory
 local NAMES = {
 	["Tower"] = "Wieza1", ["Ruined Tower"] = "Wieza2", ["Castle Wall"] = "MurObronny1", ["Broken Castle Wall"] = "MurObronny2",
 	["Aqueduct"] = "Przeslo1", ["Broken Aqueduct"] = "Przeslo2", ["Gate"] = "RuinGate", ["Wall"] = "RuinWall",
-	["Column"] = "RuinColumn", ["Rubble"] = "RuinRubble", ["FilarMaly"] = "RuinPillar", ["FilarMalyPek"] = "RuinPillarCracked",
+	["Column"] = "RuinColumn", ["Rubble"] = "RuinRubble", ["FilarMaly"] = "RuinPillar", ["FilarMalyPek"] = "RuinPillarShort",
 	["FilarMalyZlamany"] = "RuinPillarBroken", ["MurA"] = "RuinWallTall", ["MurB"] = "RuinWallLow",
 	["Wycinek1"] = "RuinRing1", ["Wycinek2"] = "RuinRing2", ["Wycinek3"] = "RuinRing3", ["Wycinek4"] = "RuinRing4", ["Wycinek5"] = "RuinRing5",
 }

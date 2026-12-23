@@ -5,7 +5,6 @@ local SS = game:GetService("ServerStorage")
 local W = workspace.WystawaBETA
 local DOKLADNA, PUDELKO = Enum.CollisionFidelity.PreciseConvexDecomposition, Enum.CollisionFidelity.Box
 local JASNY, ZWYKLY, CIEMNY = Color3.new(0.92, 0.92, 0.92), Color3.new(0.8, 0.8, 0.82), Color3.new(0.38, 0.38, 0.42)
-local los = Random.new(31)
 local stary = W:FindFirstChild("MOSSY RUINS")
 local folder = Instance.new("Folder")
 folder.Name = "MOSSY RUINS"
@@ -55,17 +54,7 @@ local function odejmij(b, lista, d)
 	u.Parent = rob
 	return u
 end
--- pęknięcie: łamana z cienkich wcięć; sciana = CFrame z osią +Z na zewnątrz, (x, y) = początek na ścianie
-local function pekniecie(tnij, sciana, x, y, n)
-	local znak = if los:NextNumber() < 0.5 then 1 else -1
-	for i = 1, n do
-		znak = -znak
-		local kat, dl = znak * los:NextNumber(18, 48), los:NextNumber(1.4, 2.2)
-		local dx, dy = math.sin(math.rad(kat)) * dl, -math.cos(math.rad(kat)) * dl
-		table.insert(tnij, { cf = sciana * CFrame.new(x + dx / 2, y + dy / 2, 0) * o(0, 0, kat), s = Vector3.new(0.36 - i * 0.03, dl + 0.25, 0.8), kolor = CIEMNY })
-		x, y = x + dx, y + dy
-	end
-end
+-- Pęknięcia (łamane z cienkich wcięć) usunięte na prośbę właściciela, nie dodawaj ich.
 -- znak z kresek wyrytych w ścianie: { x, y, sx, sy }
 local function znak(tnij, sciana, x, y, kreski)
 	for _, k in kreski do
@@ -116,9 +105,6 @@ do -- 1) złamany filar: kikut z ukośnym przełomem, obok leży górna część
 		{ cf = L * CFrame.new(-5.3, 1, 0) * o(10, 15, 28), s = Vector3.new(2.8, 9, 9), kolor = CIEMNY }, { cf = L * CFrame.new(6.8, 3.8, 3.2) * o(30, 20, 35), s = Vector3.new(2.6, 2.6, 2.6), kolor = CIEMNY },
 		K(0, 7, 2.8, 2.6, 4, 0.7), K(0, 7, -2.8, 2.6, 4, 0.7), K(2.8, 7, 0, 0.7, 4, 2.6), K(-2.8, 7, 0, 0.7, 4, 2.6),
 	}
-	pekniecie(t, PRZOD * CFrame.new(0, 0, 2.8), 0.6, 13.5, 5)
-	pekniecie(t, o(0, -90, 0) * CFrame.new(0, 0, 2.8), 0.4, 14, 5)
-	pekniecie(t, L * CFrame.new(0, 0, 2.6) * o(0, 0, 90), 0.8, 3.6, 4)
 	table.insert(gotowe, zbuduj("Broken Pillar", b, t, { K(5.6, 0.6, 6.2, 2, 1.4, 1.7, nil, o(8, 35, 6)), K(-5.8, 0.5, 3.6, 1.5, 1.2, 1.4, JASNY, o(12, 70, 10)), K(3.8, 0.4, 7.6, 1, 0.9, 1, nil, o(20, 10, 30)) }, {
 		K(-3.4, 2, 3.2, 5, 4.8, 5.4, nil, o(20, 35, 15)), K(-1.8, 14, -1, 4, 4.4, 4.6, nil, o(12, 20, 10)), K(-2.8, 9, 1.8, 1.6, 6, 2, nil, o(6, 15, 8)),
 		{ cf = L * CFrame.new(1.4, 2.4, -0.4) * o(12, 20, 8), s = Vector3.new(5.6, 2.6, 4.2), kolor = ZWYKLY }, { cf = L * CFrame.new(6, 2.6, -2.4) * o(20, 10, 15), s = Vector3.new(3, 4, 3), kolor = ZWYKLY },
@@ -145,9 +131,6 @@ do -- 2) łuk na dwóch filarach, z kluczem i wyszczerbionym gzymsem
 		K(9.4, 9.5, 2.3, 1.7, 3, 1.7, CIEMNY, o(15, 40, 12)), K(-4.7, 5.4, 2.4, 1.5, 2.2, 1.5, CIEMNY, o(20, 30, 20)), K(-10.4, 1.2, 3.4, 2, 1.9, 2, CIEMNY, o(25, 35, 10)) } do
 		table.insert(t, k)
 	end
-	pekniecie(t, CFrame.new(-7, 0, 2.25), 0.6, 13, 5)
-	pekniecie(t, CFrame.new(6.6, 0, 2), 0.4, 22, 4)
-	pekniecie(t, CFrame.new(7, 0, -2.25) * TYL, 0.2, 12, 5)
 	table.insert(gotowe, zbuduj("Mossy Arch", b, t, { K(11.6, 0.8, 3, 2.6, 1.9, 2, nil, o(8, 30, 8)), K(10, 0.5, 5.4, 1.5, 1.2, 1.4, JASNY, o(14, 60, 10)), K(2.6, 0.4, 2.8, 1.2, 0.9, 1.1, nil, o(16, 20, 24)) }, {
 		K(-5.4, 23.8, 0.6, 7, 3.4, 5.6, nil, o(8, 14, 6)), K(-3.6, 20.6, 2.2, 2, 6, 2, nil, o(5, 10, 10)), K(4.6, 23.6, -1.4, 4, 2.2, 4, nil, o(10, 25, 8)),
 		K(-8.6, 2.2, 2.4, 4.4, 5, 5, nil, o(18, 30, 12)), K(-8.8, 7, 1.8, 1.6, 7, 2, nil, o(6, 12, 8)), K(8.4, 1.6, 2.6, 4.6, 3, 4, nil, o(15, 25, 18)), K(8.8, 14.6, 1.8, 2.4, 2.6, 3.6, nil, o(12, 18, 8)),
@@ -166,9 +149,6 @@ do -- 3) mur z łukowym oknem, przyporami i schodkowo rozpadniętą górą
 			table.insert(t, K(k[1], k[2], z, 1.7, 0.9, 0.8, CIEMNY))
 		end
 	end
-	pekniecie(t, CFrame.new(0, 0, 1.5), 1, 13.4, 5)
-	pekniecie(t, CFrame.new(0, 0, 1.5), 7.4, 10, 4)
-	pekniecie(t, CFrame.new(0, 0, -1.5) * TYL, 7.4, 13.6, 5)
 	table.insert(gotowe, zbuduj("Mossy Wall", b, t, { K(9.4, 0.9, 4.6, 3, 2, 2.2, nil, o(8, 25, 6)), K(6.4, 0.6, 4.4, 1.8, 1.4, 1.5, JASNY, o(12, 60, 10)), K(12.8, 0.7, 1, 1.9, 1.6, 2.2, nil, o(10, 15, 16)), K(10.6, 0.4, 6.8, 1.1, 0.9, 1, nil, o(20, 35, 20)), K(-5.4, 0.4, 3.8, 1.2, 1, 1.1, nil, o(14, 40, 12)) }, {
 		K(-8, 16.6, 0.8, 6, 3.6, 4, nil, o(10, 15, 8)), K(-9.6, 13.4, 2, 2, 7, 2, nil, o(6, 14, 6)), K(4.6, 13.2, 0.4, 6.4, 3.4, 3.4, nil, o(6, 12, -8)), K(2.4, 10.4, 1.4, 1.4, 5, 1.4, nil, o(4, 10, 9)),
 		K(-9.6, 2.4, 2, 5, 5, 3.6, nil, o(16, 20, 14)), K(6.8, 2.2, 2, 6.4, 4, 3.4, nil, o(12, 14, 10)), K(-3, 5.4, 1.8, 3.4, 1.8, 2, nil, o(8, 12, 6)), K(9.4, 6.4, -1, 3.4, 3, 3.4, nil, o(15, 20, 10)),
@@ -191,8 +171,6 @@ do -- 4) obelisk: zwężający się słup z ostrym czubkiem i wyrytymi znakami
 		K(-5.4, 1.6, -4.4, 2, 2, 2.8, CIEMNY, o(15, 25, 30)), K(3.6, 4, 3.8, 1.7, 1.7, 1.7, CIEMNY, o(30, 40, 20)), K(1.4, 29, 0.6, 2, 2, 3, CIEMNY, o(10, 20, 35)) } do
 		table.insert(t, k)
 	end
-	pekniecie(t, CFrame.new(0, 5.6, 3.2) * o(-4.2, 0, 0), 1.5, 18.4, 4)
-	pekniecie(t, o(0, -90, 0) * CFrame.new(0, 5.6, 3.2) * o(-4.2, 0, 0), -1.5, 11, 5)
 	table.insert(gotowe, zbuduj("Mossy Obelisk", b, t, { K(6.8, 0.6, 4.4, 2, 1.5, 1.8, nil, o(10, 30, 8)), K(5, 0.5, 7, 1.5, 1.1, 1.3, JASNY, o(12, 65, 14)), K(-6.8, 0.4, 3.4, 1.3, 1, 1.2, nil, o(16, 25, 20)) }, {
 		K(-4, 2.4, 4, 6, 5, 5, nil, o(18, 35, 14)), K(-2.8, 8.4, 2.6, 2, 8, 2.2, nil, o(6, 18, 8)), K(4, 3, -3.4, 4.6, 4.4, 5, nil, o(14, 25, 18)), K(2.6, 17, -1.4, 1.8, 6, 3, nil, o(8, 14, 6)), K(-1.4, 25.6, 0.8, 2.4, 3.4, 2.8, nil, o(14, 20, 12)), K(3.6, 1.4, 4.6, 3, 2, 2.6, nil, o(10, 30, 12)),
 	}))
@@ -214,9 +192,6 @@ do -- 5) ołtarz na schodkach, za nim płyta ze znakiem, po bokach dwa słupki (
 		K(-9.8, 1, 7.6, 2.8, 2, 2.6, CIEMNY, o(20, 35, 14)), K(3, 2.2, 5.6, 2.6, 1.4, 1.4, CIEMNY, o(18, 12, 10)), K(9.8, 0.9, -4, 1.8, 1.9, 3, CIEMNY, o(15, 20, 25)), K(-3, 1, 7.9, 2.2, 1.2, 1.4, CIEMNY, o(20, 15, 8)), K(-6, 9.4, 4.4, 1.2, 2, 1.2, CIEMNY, o(15, 40, 10)) } do
 		table.insert(t, k)
 	end
-	pekniecie(t, plyta, -2.7, 14, 4)
-	pekniecie(t, CFrame.new(-7, 0, 4.5), 0.3, 10.8, 3)
-	pekniecie(t, CFrame.new(0, 0, -5.7) * TYL, 1, 13.6, 6)
 	table.insert(gotowe, zbuduj("Mossy Altar", b, t, { K(8.8, 1.7, 6, 2.2, 1.5, 1.8, nil, o(10, 35, 8)), K(11, 0.6, 5.4, 1.9, 1.4, 1.6, JASNY, o(12, 20, 14)), K(5, 3, 3.6, 1.2, 1, 1.1, nil, o(16, 45, 12)), K(-10.6, 0.4, 5, 1.2, 1, 1.1, nil, o(14, 30, 20)) }, {
 		K(-7.6, 2, 5, 6, 4, 5, nil, o(14, 30, 10)), K(-7, 11.8, 3, 2.6, 3.4, 2.4, nil, o(12, 20, 10)), K(-2.6, 15.4, -4.6, 4.6, 3, 4, nil, o(8, 14, 12)), K(-3.2, 11.6, -4.2, 1.6, 6, 2, nil, o(4, 10, 6)), K(-3, 7.6, 1, 3.6, 2.6, 3.4, nil, o(12, 18, 10)),
 		K(6.6, 1.8, -4.4, 6, 4.2, 6, nil, o(12, 25, 14)), K(4.6, 1.4, 6, 5, 1.9, 3, nil, o(8, 15, 8)), K(7, 8.6, 3.4, 2.6, 2.4, 2.6, nil, o(12, 15, 20)),

@@ -62,8 +62,9 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Trawa pikselowa, zróżnicowana i rzadka. Ilość zmniejszano dwa razy na prośbę.
 - Skały dwa razy większe niż na początku.
 - Ruiny tylko w większych grupach.
-- Budowle z szarej cegły są proste: najwyżej jedno pęknięcie na element, mało zniszczeń, nic nie lewituje. Bardziej zniszczona wersja została odrzucona jako przekombinowana.
-- Stone Gate i Stone Circle zostają w starej wersji.
+- Żadna struktura nie ma pęknięć (ciemnych łamanych linii), także ruiny z mchem, Stone Gate i Stone Circle. Nie dodawaj ich.
+- Budowle z szarej cegły są proste: mało zniszczeń, nic nie lewituje. Bardziej zniszczona wersja została odrzucona jako przekombinowana.
+- Stone Gate i Stone Circle zostają w starej wersji, tylko bez pęknięć.
 - Wioska i cmentarz usunięte, bo nie pasują. Nie proponuj ich ponownie. Podobają się Stone Circle i konstrukcje z mchem.
 - Zamiast muru na brzegu są góry i niewidzialna ściana. Poprzednia mapa jest zachowana w `ServerStorage.MapaZMurem` i ma tam zostać.
 
