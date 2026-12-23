@@ -210,13 +210,17 @@ Piksele.obrys(button, EMPTY_EDGE, 3)
 local buttonText = label(button, UDim2.new(), UDim2.fromScale(1, 1), 16)
 
 local panel = group("Stats", Vector2.new(1, 0), UDim2.fromOffset(300, 0))
-panel.AutomaticSize = Enum.AutomaticSize.Y
 panel.BackgroundTransparency = 0.1
 panel.Visible = false
 Piksele.obrys(panel, EMPTY_EDGE, 3)
-local list = box(panel, UDim2.new(), UDim2.fromScale(1, 0))
+local list = Instance.new("ScrollingFrame") -- scrolls when the screen is too short for every row
 list.BackgroundTransparency = 1
-list.AutomaticSize = Enum.AutomaticSize.Y
+list.BorderSizePixel = 0
+list.Size = UDim2.fromScale(1, 1)
+list.ScrollingDirection = Enum.ScrollingDirection.Y
+list.ScrollBarThickness = 6
+list.CanvasSize = UDim2.new()
+list.Parent = panel
 local layout = Instance.new("UIListLayout")
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = list
@@ -227,6 +231,12 @@ padding.Parent = list
 
 local loadout = { weapons = {}, items = {}, upgrades = {} }
 local maxHealth = 100
+local contentHeight, maxPanelHeight = 0, math.huge
+
+local function sizePanel()
+	panel.Size = UDim2.fromOffset(300, math.min(contentHeight, maxPanelHeight))
+	list.CanvasSize = UDim2.fromOffset(0, contentHeight)
+end
 
 local function updatePanel()
 	if not panel.Visible then
@@ -238,8 +248,10 @@ local function updatePanel()
 		end
 	end
 	local order = 0
+	contentHeight = 16 -- top and bottom padding
 	local function line(height)
 		order += 1
+		contentHeight += height
 		local f = box(list, UDim2.new(), UDim2.new(1, 0, 0, height))
 		f.BackgroundTransparency = 1
 		f.LayoutOrder = order
@@ -287,6 +299,7 @@ local function updatePanel()
 			row(item.name, "x" .. item.count)
 		end
 	end
+	sizePanel()
 end
 
 local function toggle()
@@ -385,9 +398,15 @@ local function layoutScreen()
 	end
 	left.Position = UDim2.fromOffset(14, barHeight + 10)
 	panel.Position = UDim2.new(1, -14, 0, barHeight + 10)
+	-- on touch screens the panel ends above the jump button
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local bottomMargin = touch and size.Y * 0.28 or 14
+	maxPanelHeight = math.max(120, (size.Y - barHeight - 10 - bottomMargin) / factor)
+	sizePanel()
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutScreen)
 GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(layoutScreen)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layoutScreen)
 layoutScreen()
 
 player:GetAttributeChangedSignal("Loadout"):Connect(updateLoadout)

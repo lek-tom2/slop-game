@@ -56,6 +56,14 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 - Cienki pasek expa, pod nim z lewej czas, złoto i zabici, z prawej cena skrzyni i level. Środek ma zostać pusty.
 
+## Ekwipunek na ekranie
+
+- Bronie są w lewym górnym rogu, a nad albo pod nimi całe HP i tarcza.
+- Przedmioty ze skrzyń są na samym dole.
+- Po 4 sloty na bronie i na przedmioty.
+- Statystyki są w menu, a na początek mogą być rozwijanym panelem w grze.
+- Co się dzieje przy pełnych slotach, właściciel nie ustalił. Teraz skrzynie dają tylko posiadane przedmioty (wybór AI, można zmienić).
+
 ## Mapa
 
 - Drzewa rozłożone równo po całej mapie, bez skupisk, około 160.

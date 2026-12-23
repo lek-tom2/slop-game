@@ -67,6 +67,8 @@ Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu a
 
 - **Bronie:** `Pocisk` (Bolt, na start, celuje w 3D w najbliższego widocznego moba), `Aura`, `Ciecie` (Slash). Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
 - **Ulepszenia:** Boots, Heart, Power, Clock, do 5 poziomu.
+- **Sloty:** 4 na bronie i 4 na rodzaje przedmiotów (`SLOT_LIMIT`). Gdy bronie są pełne, karty nie proponują nowej. Gdy 4 rodzaje przedmiotów są zajęte, skrzynie losują tylko z posiadanych.
+- **Ekwipunek u gracza:** serwer wysyła go atrybutem `Loadout` (JSON: bronie, przedmioty, ulepszenia, statystyki) z `publishLoadout`. Wywołaj ją po każdej zmianie ekwipunku.
 - **Exp na kolejny level:** `5 + level * 5`.
 - **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
 - **Przedmioty:** 11 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
@@ -88,7 +90,8 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem. |
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki. |
-| `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
+| `MobyHUD` | Górny pasek i wybór kart (mysz albo klawisze 1, 2, 3). |
+| `LoadoutHUD` | HP, tarcza i 4 sloty broni w lewym górnym rogu, 4 sloty przedmiotów na dole, panel statystyk (przycisk STATS, C albo krzyżak w górę). Wyłącza domyślny pasek życia Robloksa. Pasek SHIELD to redukcja obrażeń z atrybutu `Pancerz`, nie osobne punkty. Ikony broni są w tabeli `WEAPON_ICONS`: nowa broń wymaga tam wpisu. |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `AdminPanel` | Panel admina, część bety. |
@@ -112,7 +115,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyRuch` (Unreliable), `MobyZdarzenia` | serwer do klienta | moby, tworzone przy starcie gry |
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
 
-Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina.
+Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztSkrzynki`, `Loadout`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina.
 
 ## Czego nie ma w repozytorium
 
