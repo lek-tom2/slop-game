@@ -1,0 +1,265 @@
+-- Tests of ServerScriptService.Weapons outside Roblox. Run: testy/run.sh (it puts the modules in front of this file).
+local OWNER = "player"
+local DT = 1 / 60
+
+local function enemy(x, z, hp, y)
+	return { Position = Vector3.new(x, y or 1.5, z), Parent = "world", hp = hp or 1e9, hits = 0, taken = 0 }
+end
+
+-- same rules as Moby.wPromieniu and Moby.obrazenia, enemies are 2.5 studs wide
+local function setup(enemies, ground)
+	local world = {
+		groundHeight = ground or function()
+			return 0
+		end,
+		enemiesInRadius = function(p, radius)
+			local result = {}
+			for _, e in enemies do
+				if e.Parent and (e.Position - p).Magnitude <= radius + 1.25 then
+					table.insert(result, e)
+				end
+			end
+			return result
+		end,
+		damage = function(e, amount, owner)
+			assert(owner == OWNER, "wrong owner")
+			assert(e.Parent, "hit a dead enemy")
+			e.hits += 1
+			e.taken += amount
+			e.hp -= amount
+			if e.hp <= 0 then
+				e.Parent = nil
+				return true
+			end
+			return false
+		end,
+	}
+	return Weapons.new(world), { Position = Vector3.new(0, 3.5, 0), Parent = "character" }
+end
+
+local function run(system, seconds)
+	for _ = 1, math.round(seconds / DT) do
+		system:update(DT)
+	end
+end
+
+local function near(a, b)
+	assert(math.abs(a - b) < 1e-6, `expected {b}, got {a}`)
+end
+
+local wall = function(x) -- a hill between x = 8 and x = 12
+	return if x > 8 and x < 12 then 40 else 0
+end
+
+local tests = {}
+
+function tests.config_is_complete()
+	local n = 0
+	for id, c in Weapons.Config do
+		n += 1
+		assert(#c.name > 0 and #c.description > 0 and c.cooldown > 0 and c.damage > 0, id)
+		for key, value in c do
+			assert(type(value) ~= "table" or #value == 5, id .. "." .. key .. " needs 5 levels")
+		end
+	end
+	assert(n == 10, "expected 10 weapons")
+end
+
+function tests.every_weapon_hits_on_every_level_and_ends()
+	for id, c in Weapons.Config do
+		for level = 1, 5 do
+			local near1, near2 = enemy(6, 0), enemy(7, 1)
+			local system, root = setup({ near1, near2 })
+			if id == "SpikeMine" then
+				root.Position = Vector3.new(6, 3.5, 0)
+			end
+			assert(system:fire(id, OWNER, root, c.damage, level), id)
+			run(system, 25)
+			assert(near1.hits + near2.hits > 0, id .. " hit nobody on level " .. level)
+			assert(#system.objects == 0, id .. " left objects")
+		end
+	end
+end
+
+function tests.nothing_goes_through_the_ground()
+	for _, id in { "Boomerang", "Spear", "ScatterShot", "Seeker", "SparkChain", "AcidFlask", "Turret" } do
+		local hidden = enemy(16, 0)
+		local system, root = setup({ hidden }, wall)
+		assert(system:fire(id, OWNER, root, 1, 5) == (id == "Turret"), id .. " aimed through a hill")
+		run(system, 10)
+		assert(hidden.hits == 0, id)
+	end
+	-- already flying shots stop on the hill too
+	for _, id in { "Boomerang", "Spear", "ScatterShot" } do
+		local visible, hidden = enemy(5, 0), enemy(16, 0)
+		local system, root = setup({ visible, hidden }, wall)
+		system:fire(id, OWNER, root, 1, 1)
+		run(system, 5)
+		assert(visible.hits > 0 and hidden.hits == 0, id)
+	end
+end
+
+function tests.no_enemies_no_shot()
+	for id in Weapons.Config do
+		local system, root = setup({})
+		local always = id == "OrbitStones" or id == "SpikeMine" or id == "Turret"
+		assert(system:fire(id, OWNER, root, 1, 1) == always, id)
+	end
+end
+
+function tests.boomerang_hits_twice()
+	local e = enemy(15, 0)
+	local system, root = setup({ e })
+	system:fire("Boomerang", OWNER, root, 9, 1)
+	run(system, 5)
+	assert(e.hits == 2)
+end
+
+function tests.spear_stops_after_pierce_limit()
+	local list = {}
+	for i = 1, 8 do
+		list[i] = enemy(i * 5, 0)
+	end
+	local system, root = setup(list)
+	system:fire("Spear", OWNER, root, 1, 1)
+	run(system, 3)
+	assert(list[4].hits == 1 and list[5].hits == 0)
+end
+
+function tests.scatter_does_more_up_close()
+	local close, far = enemy(3, 0), enemy(18, 0)
+	for _, e in { close, far } do
+		local system, root = setup({ e })
+		system:fire("ScatterShot", OWNER, root, 1, 1)
+		run(system, 2)
+	end
+	assert(close.hits > far.hits and far.hits >= 1, `{close.hits} {far.hits}`)
+end
+
+function tests.seeker_takes_farthest_and_retargets()
+	local close, far, next_ = enemy(5, 0), enemy(40, 0), enemy(40, 12)
+	local system, root = setup({ close, far, next_ })
+	next_.Position = Vector3.new(38, 1.5, 5)
+	system:fire("Seeker", OWNER, root, 1, 1)
+	run(system, 0.8)
+	far.Parent = nil -- somebody else killed it
+	run(system, 5)
+	assert(close.hits == 0 and far.hits == 0 and next_.hits == 1)
+end
+
+function tests.chain_jumps_with_falloff_and_never_repeats()
+	local list = {}
+	for i = 1, 6 do
+		list[i] = enemy(i * 8, 0)
+	end
+	local system, root = setup(list)
+	system:fire("SparkChain", OWNER, root, 10, 1)
+	near(list[1].taken, 10)
+	near(list[4].taken, 10 * 0.85 ^ 3)
+	assert(list[5].hits == 0)
+end
+
+function tests.orbit_follows_player_and_does_not_stack()
+	local e = enemy(107, 0)
+	local system, root = setup({ e })
+	system:fire("OrbitStones", OWNER, root, 1, 1)
+	root.Position = Vector3.new(100, 3.5, 0)
+	run(system, 1)
+	system:fire("OrbitStones", OWNER, root, 1, 1)
+	assert(#system.objects == 1)
+	run(system, 2.5)
+	assert(#system.objects == 1, "second attack should extend the first")
+	assert(e.hits >= 5 and e.hits <= 7, tostring(e.hits))
+	run(system, 1)
+	assert(#system.objects == 0)
+end
+
+function tests.mines_wait_and_have_a_limit()
+	local system, root = setup({})
+	for _ = 1, 10 do
+		system:fire("SpikeMine", OWNER, root, 1, 1)
+		run(system, 0.1)
+	end
+	assert(#system.objects == 6)
+end
+
+function tests.acid_ticks()
+	local e = enemy(10, 0)
+	local system, root = setup({ e })
+	system:fire("AcidFlask", OWNER, root, 4, 1)
+	run(system, 0.5)
+	assert(e.hits == 0, "still flying")
+	run(system, 5)
+	assert(e.hits == 6 and e.taken == 24)
+end
+
+function tests.meteor_picks_the_crowd()
+	local alone = enemy(5, 0)
+	local list = { alone }
+	for i = 1, 5 do
+		list[i + 1] = enemy(-30, i)
+	end
+	local system, root = setup(list)
+	system:fire("Meteor", OWNER, root, 40, 1)
+	run(system, 2)
+	assert(alone.hits == 0)
+	for i = 2, 6 do
+		assert(list[i].hits == 1)
+	end
+end
+
+function tests.turret_stays_and_limit_is_two()
+	local e = enemy(10, 0)
+	local system, root = setup({ e })
+	for _ = 1, 3 do
+		system:fire("Turret", OWNER, root, 1, 1)
+	end
+	system:update(DT)
+	root.Position = Vector3.new(500, 3.5, 0)
+	run(system, 7)
+	assert(e.hits >= 16 and e.hits <= 18, tostring(e.hits)) -- 2 turrets, 9 shots each at most
+end
+
+function tests.kills_clear_and_leaving()
+	for id in Weapons.Config do
+		local list = {}
+		for i = 1, 20 do
+			list[i] = enemy(3 + i % 5, i % 4, 1)
+		end
+		local system, root = setup(list)
+		for _ = 1, 5 do
+			system:fire(id, OWNER, root, 5, 5) -- damage() above fails on a dead enemy
+			run(system, 0.3)
+		end
+		system:fire(id, OWNER, root, 5, 5)
+		system:clear(OWNER)
+		system:update(DT)
+		assert(#system.objects == 0, id)
+		system:fire("SpikeMine", OWNER, root, 5, 5)
+		root.Parent = nil
+		system:update(DT)
+		assert(#system.objects == 0, id)
+	end
+end
+
+function tests.slow_frames_do_not_skip_enemies()
+	for _, id in { "Spear", "Boomerang", "ScatterShot", "Seeker" } do
+		local e = enemy(12, 0)
+		local system, root = setup({ e })
+		system:fire(id, OWNER, root, 1, 1)
+		for _ = 1, 20 do
+			system:update(0.25)
+		end
+		assert(e.hits > 0, id)
+	end
+end
+
+local failed = 0
+for name, test in tests do
+	local ok, message = pcall(test)
+	print((if ok then "ok    " else "FAIL  ") .. name .. (if ok then "" else ": " .. tostring(message)))
+	if not ok then
+		failed += 1
+	end
+end
+assert(failed == 0, failed .. " tests failed")

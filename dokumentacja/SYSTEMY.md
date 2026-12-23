@@ -72,6 +72,32 @@ Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu a
 - **Przedmioty:** 11 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
 - Pociski zatrzymuje ziemia (`podZiemia`), a celowanie pomija moby zasłonięte ziemią (`czystyStrzal`). Użyj obu w każdej nowej broni strzelającej. Drzewa, skały i ruiny pocisków nie zatrzymują.
 
+### Weapons (niepodłączone)
+
+10 nowych broni, sama logika bez grafiki. **Żaden skrypt gry ich nie używa**: nie ma ich w kartach ani w `Ataki`. Liczby, nazwy i opisy na karty są w `Weapons.Config`, działanie w `Weapons`. Kod jest po angielsku.
+
+| Id | Nazwa | Co robi | Odstęp | Obrażenia |
+| --- | --- | --- | --- | --- |
+| `Boomerang` | Boomerang | przecina moby w locie i drugi raz, gdy wraca | 1,6 s | 9 |
+| `Spear` | Spear | przebija kilka mobów w linii | 1,8 s | 18 |
+| `ScatterShot` | Scatter Shot | wachlarz 5 pocisków na krótki dystans | 1,4 s | 5 za pocisk |
+| `Seeker` | Seeker | goni najdalszego moba, bliższe omija | 1,2 s | 14 |
+| `SparkChain` | Spark Chain | piorun skacze po 4 mobach, coraz słabszy | 1,6 s | 10 |
+| `OrbitStones` | Orbit Stones | kamienie krążą wokół gracza przez 3 s | 5 s | 7 za trafienie |
+| `SpikeMine` | Spike Mine | zostawia miny, które wybuchają pod mobami | 2,5 s | 20 |
+| `AcidFlask` | Acid Flask | kałuża kwasu rani przez 3 s | 4 s | 4 co 0,5 s |
+| `Meteor` | Meteor | po 1 s spada na największy tłum | 5 s | 40 |
+| `Turret` | Turret | wieżyczka stoi 6 s i strzela sama | 8 s | 8 za strzał |
+
+Podłączenie w `Ataki`, gdy zapadnie decyzja:
+
+1. `local weapons = Weapons.new({ enemiesInRadius = Moby.wPromieniu, damage = Moby.obrazenia, groundHeight = Mapa.wysokosc })`.
+2. Dodać bronie do `BRONIE` (`cooldown` to `co`, `damage` to `obrazenia`), a do `FUNKCJE` funkcję, która woła `weapons:fire(id, g, hrp, obr, poz)`. Wynik `false` oznacza brak celu.
+3. W Heartbeat wołać `weapons:update(dt)`, ale nie podczas pauzy, a w `reset(g)` wołać `weapons:clear(g)`.
+4. Grafika: rzeczy, które trwają (pociski, kamienie, miny, kałuże), są w `weapons.objects` z polem `kind` i pozycją. Piorun `SparkChain` trafia od razu, więc jego efekt trzeba dodać w `FIRE.SparkChain`.
+
+Testy bez Robloksa: `testy/run.sh` (potrzebny program `luau`).
+
 ### Kulki (kryształki expa)
 
 Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
