@@ -215,17 +215,4 @@ levelUp.OnClientEvent:Connect(function(karty, level)
 	klawisze.Enabled = true
 end)
 
----------------------------------------------------------------- przedmioty (okno otwierania skrzynki: StarterPlayerScripts.OknoSkrzyni)
-
--- lista przedmiotów po prawej
-local listaP = tekst(gui, UDim2.fromOffset(220, 300), UDim2.new(1, -232, 0.3, 0), "")
-listaP.TextSize = 18
-listaP.LineHeight = 1.2
-listaP.TextXAlignment = Enum.TextXAlignment.Right
-listaP.TextYAlignment = Enum.TextYAlignment.Top
-local function odswiezPrzedmioty()
-	local t = gracz:GetAttribute("Przedmioty") or ""
-	listaP.Text = t ~= "" and ("ITEMS\n" .. t) or ""
-end
-gracz:GetAttributeChangedSignal("Przedmioty"):Connect(odswiezPrzedmioty)
-odswiezPrzedmioty()
+-- sloty broni i przedmiotów, HP i statystyki: StarterPlayerScripts.LoadoutHUD

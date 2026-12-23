@@ -4,6 +4,7 @@
 -- Moby dają też złoto, za które otwiera się skrzynie (model z otwieranym wiekiem) z losowymi przedmiotami.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 local TweenService = game:GetService("TweenService")
 local RS = game:GetService("ReplicatedStorage")
 local Moby = require(script.Parent:WaitForChild("Moby"))
@@ -13,6 +14,7 @@ local Kulki = require(script.Parent:WaitForChild("Kulki"))
 local levelUp = RS:WaitForChild("LevelUp") -- serwer -> klient: karty; klient -> serwer: wybór
 
 local MAX_POZIOM = 5
+local SLOT_LIMIT = 4 -- ile rodzajów broni i ile rodzajów przedmiotów może mieć gracz
 local EXP_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = 25 }
 local function expNaLevel(level)
 	return 5 + level * 5
@@ -64,7 +66,11 @@ folder.Parent = workspace
 local stan = {} -- [Player] = { bronie = {nazwa = poziom}, ulepszenia = {nazwa = poziom}, nastepny = {}, karty = nil, doWyboru = 0 }
 
 local function nowyStan()
-	return { bronie = { Pocisk = 1 }, ulepszenia = {}, przedmioty = {}, otwarte = 0, nastepny = {}, karty = nil, doWyboru = 0 }
+	return {
+		bronie = { Pocisk = 1 }, ulepszenia = {}, przedmioty = {},
+		weaponOrder = { "Pocisk" }, itemOrder = {}, -- kolejność zdobycia = kolejność slotów na HUD
+		otwarte = 0, nastepny = {}, karty = nil, doWyboru = 0,
+	}
 end
 
 local function ile(s, id)
@@ -82,6 +88,70 @@ local function odswiezPauze()
 	Moby.pauza = pauza
 end
 
+local function mnoznikObrazen(s)
+	return (1 + 0.15 * (s.ulepszenia.Sila or 0)) * (1 + 0.1 * ile(s, "Kamyk") + 0.12 * ile(s, "Ostrze") + 0.6 * ile(s, "Korona"))
+end
+local function mnoznikCzasu(s)
+	return 0.9 ^ (s.ulepszenia.Zegar or 0) * 0.92 ^ ile(s, "Klepsydra")
+end
+local function predkoscBiegu(s)
+	return 16 * (1 + 0.1 * (s.ulepszenia.Buty or 0) + 0.1 * ile(s, "Sandaly") + 0.1 * ile(s, "SerceSmoka"))
+end
+local function mnoznikZlota(s)
+	return 1 + 0.15 * ile(s, "Sakiewka") + 0.6 * ile(s, "Korona")
+end
+local function kolorRzadkosci(nazwa)
+	for _, r in RZADKOSCI_P do
+		if r.nazwa == nazwa then
+			return r.kolor
+		end
+	end
+	return Color3.new(1, 1, 1)
+end
+
+-- wszystko, co pokazuje LoadoutHUD: sloty broni i przedmiotów oraz statystyki (atrybut "Loadout", JSON)
+local function publishLoadout(g)
+	local s = stan[g]
+	local weapons, items, upgrades = {}, {}, {}
+	for _, id in s.weaponOrder do
+		table.insert(weapons, { id = id, name = BRONIE[id].nazwa, level = s.bronie[id] })
+	end
+	for _, id in s.itemOrder do
+		for _, p in PRZEDMIOTY do
+			if p.id == id then
+				table.insert(items, {
+					name = p.nazwa,
+					count = s.przedmioty[id],
+					color = kolorRzadkosci(p.rzadkosc):ToHex(),
+					icon = p.ikona or "",
+				})
+			end
+		end
+	end
+	for id, level in s.ulepszenia do
+		table.insert(upgrades, { name = ULEPSZENIA[id].nazwa, level = level })
+	end
+	table.sort(upgrades, function(a, b)
+		return a.name < b.name
+	end)
+	g:SetAttribute("Loadout", HttpService:JSONEncode({
+		slots = SLOT_LIMIT,
+		weapons = weapons,
+		items = items,
+		upgrades = upgrades,
+		stats = {
+			damage = mnoznikObrazen(s),
+			attackSpeed = 1 / mnoznikCzasu(s),
+			moveSpeed = predkoscBiegu(s) / 16,
+			gold = mnoznikZlota(s),
+			hpPerKill = ile(s, "Kiel"),
+			extraBolts = ile(s, "Kolczan"),
+			pickupRange = Kulki.PROMIEN,
+			chests = s.otwarte,
+		},
+	}))
+end
+
 local function ustawExp(g, exp, level)
 	g:SetAttribute("Exp", exp)
 	g:SetAttribute("Level", level)
@@ -95,7 +165,7 @@ local function reset(g)
 	g:SetAttribute("Zloto", 0)
 	g:SetAttribute("Pancerz", 0)
 	g:SetAttribute("KosztSkrzynki", KOSZT_SKRZYNKI)
-	g:SetAttribute("Przedmioty", "")
+	publishLoadout(g)
 	odswiezPauze()
 end
 
@@ -114,18 +184,6 @@ Players.PlayerRemoving:Connect(function(g)
 	odswiezPauze()
 end)
 
-local function mnoznikObrazen(s)
-	return (1 + 0.15 * (s.ulepszenia.Sila or 0)) * (1 + 0.1 * ile(s, "Kamyk") + 0.12 * ile(s, "Ostrze") + 0.6 * ile(s, "Korona"))
-end
-local function mnoznikCzasu(s)
-	return 0.9 ^ (s.ulepszenia.Zegar or 0) * 0.92 ^ ile(s, "Klepsydra")
-end
-local function predkoscBiegu(s)
-	return 16 * (1 + 0.1 * (s.ulepszenia.Buty or 0) + 0.1 * ile(s, "Sandaly") + 0.1 * ile(s, "SerceSmoka"))
-end
-local function mnoznikZlota(s)
-	return 1 + 0.15 * ile(s, "Sakiewka") + 0.6 * ile(s, "Korona")
-end
 local function statBroni(s, nazwa)
 	local b = BRONIE[nazwa]
 	local poz = s.bronie[nazwa]
@@ -137,6 +195,9 @@ local function losujKarty(s)
 	for nazwa, b in BRONIE do
 		local poz = s.bronie[nazwa]
 		if not poz then
+			if #s.weaponOrder >= SLOT_LIMIT then
+				continue -- wszystkie sloty broni zajęte
+			end
 			table.insert(pula, { typ = "bron", id = nazwa, tytul = b.nazwa, opis = "NEW WEAPON: " .. b.opis })
 		elseif poz < MAX_POZIOM then
 			table.insert(pula, { typ = "bron", id = nazwa, tytul = b.nazwa .. " " .. (poz + 1), opis = "+30% damage, faster attacks" })
@@ -178,6 +239,9 @@ end
 local function zastosuj(g, karta)
 	local s = stan[g]
 	if karta.typ == "bron" then
+		if not s.bronie[karta.id] then
+			table.insert(s.weaponOrder, karta.id)
+		end
 		s.bronie[karta.id] = (s.bronie[karta.id] or 0) + 1
 	else
 		s.ulepszenia[karta.id] = (s.ulepszenia[karta.id] or 0) + 1
@@ -187,6 +251,7 @@ local function zastosuj(g, karta)
 			hum.Health = hum.MaxHealth
 		end
 	end
+	publishLoadout(g)
 end
 
 levelUp.OnServerEvent:Connect(function(g, numer)
@@ -415,51 +480,39 @@ local skrzynki = workspace:FindFirstChild("Skrzynki") or Instance.new("Folder")
 skrzynki.Name = "Skrzynki"
 skrzynki.Parent = workspace
 
-local function kolorRzadkosci(nazwa)
-	for _, r in RZADKOSCI_P do
-		if r.nazwa == nazwa then
-			return r.kolor
+local function losujPrzedmiot(s)
+	-- wszystkie sloty przedmiotów zajęte: skrzynia daje tylko to, co gracz już ma
+	local pelne = #s.itemOrder >= SLOT_LIMIT
+	local pule = {}
+	for _, p in PRZEDMIOTY do
+		if not pelne or ile(s, p.id) > 0 then
+			pule[p.rzadkosc] = pule[p.rzadkosc] or {}
+			table.insert(pule[p.rzadkosc], p)
 		end
 	end
-	return Color3.new(1, 1, 1)
-end
-
-local function losujPrzedmiot()
 	local suma = 0
 	for _, r in RZADKOSCI_P do
-		suma += r.szansa
+		if pule[r.nazwa] then
+			suma += r.szansa
+		end
 	end
 	local x = math.random() * suma
-	local rzadkosc = RZADKOSCI_P[1].nazwa
 	for _, r in RZADKOSCI_P do
-		x -= r.szansa
-		if x <= 0 then
-			rzadkosc = r.nazwa
-			break
+		local pula = pule[r.nazwa]
+		if pula then
+			x -= r.szansa
+			if x <= 0 then
+				return pula[math.random(1, #pula)]
+			end
 		end
 	end
-	local pula = {}
-	for _, p in PRZEDMIOTY do
-		if p.rzadkosc == rzadkosc then
-			table.insert(pula, p)
-		end
-	end
-	return pula[math.random(1, #pula)]
-end
-
-local function opiszPrzedmioty(s)
-	local linie = {}
-	for _, p in PRZEDMIOTY do
-		local n = ile(s, p.id)
-		if n > 0 then
-			table.insert(linie, p.nazwa .. " x" .. n)
-		end
-	end
-	return table.concat(linie, "\n")
 end
 
 local function dajPrzedmiot(g, p)
 	local s = stan[g]
+	if ile(s, p.id) == 0 then
+		table.insert(s.itemOrder, p.id)
+	end
 	s.przedmioty[p.id] = ile(s, p.id) + 1
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
@@ -471,7 +524,7 @@ local function dajPrzedmiot(g, p)
 		hum.WalkSpeed = predkoscBiegu(s)
 	end
 	g:SetAttribute("Pancerz", 1 - 0.92 ^ ile(s, "Tarcza"))
-	g:SetAttribute("Przedmioty", opiszPrzedmioty(s))
+	publishLoadout(g)
 end
 
 -- MODEL SKRZYNI: ReplicatedStorage.ModelSkrzyni.
@@ -566,7 +619,8 @@ local function otworz(g, skrzynka)
 	s.otwarte += 1
 	g:SetAttribute("Zloto", math.floor(s.zlotoDokladne))
 	g:SetAttribute("KosztSkrzynki", KOSZT_SKRZYNKI * 2 ^ s.otwarte)
-	local p = losujPrzedmiot()
+	publishLoadout(g)
+	local p = losujPrzedmiot(s)
 	local kolor = kolorRzadkosci(p.rzadkosc)
 	-- łup czeka w oknie skrzynki: gra stoi, dopóki gracz nie kliknie ZABIERZ albo WYRZUĆ
 	s.lup = p
