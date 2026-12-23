@@ -480,7 +480,7 @@ local PRZ_STOPIEN = 1.2 -- niższe rzeczy (drobny gruz) mob po prostu przechodzi
 local PRZ_PRZEJSCIE = 3 -- gdy pod czymś jest tyle wolnego miejsca nad ziemią, mob przechodzi pod spodem
 local POLE_ZASIEG = 6 -- >= promień największego moba (golem 4) + OBJAZD
 local OBJAZD = 1.5 -- z takim zapasem mob zaczyna skręcać wzdłuż przeszkody
-local PRZ_MAX_WSPIN = 8 -- na wyższe przeszkody (np. pnie drzew razem z koroną) mob się nie wspina, tylko je obchodzi
+local PRZ_MAX_WSPIN = 8 -- na wyższe przeszkody (np. pnie drzew) mob się nie wspina, tylko je obchodzi
 local KL = 8192
 local function klucz(ix, iz)
 	return (ix + 4096) * KL + (iz + 4096)
@@ -535,7 +535,9 @@ local function zbudujPrzeszkody()
 							zajeta = not (pod and pod.Position.Y > g + PRZ_PRZEJSCIE)
 						end
 						if zajeta then
-							zajete[k] = w.Position.Y
+							-- drzewo liczy się w całości na wysokość pnia, żeby moby nie wchodziły na korzenie i niskie gałęzie
+							local pien = w.Instance
+							zajete[k] = if pien.Parent.Name == "Drzewo" then pien.Position.Y + pien.Size.Y / 2 else w.Position.Y
 						end
 					end
 					licznik += 1

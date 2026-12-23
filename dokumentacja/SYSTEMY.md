@@ -31,7 +31,7 @@ Dla innych skryptów:
 - `Mapa.czyWolne(x, z, promien)`: czy można tu coś postawić.
 - `Mapa.punktStartu()`: losowe miejsce startu.
 
-Ważne: środek każdego kafelka (10 studsów) i wejścia na rampy muszą zostać puste. Liście drzew i krzaków mają osobną, niewidoczną bryłę kolizji, żeby kamera nie przeskakiwała za każdym drzewem.
+Ważne: środek każdego kafelka (10 studsów) i wejścia na rampy muszą zostać puste. Liście drzew i krzaków nie mają kolizji (gracz, moby i kamera przez nie przechodzą), twardy jest tylko pień z gałęziami.
 
 ### Moby
 
@@ -52,7 +52,7 @@ Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`.
 - **Daleko od graczy:** powyżej 180 studsów mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 256 idzie 1,5 raza szybciej. Gdy co najmniej 60% mobów jest dalej niż 180, znikają najstarsze z nich, bez nagrody.
 - **Ruch w pionie:** spadają z normalną grawitacją, wspinają się 12 studsów na sekundę.
 - **Stosy:** szybszy mob wchodzi na wolniejszego tylko wtedy, gdy ten stoi na ziemi albo na co najmniej dwóch innych. Z tego wychodzą niskie piramidy, nie wieże.
-- **Przeszkody:** ozdoby mapy są po starcie zamieniane na siatkę co 1 stud. Mob wybiera, co szybsze: obejść czy wejść. Na przeszkody wyższe niż 8 studsów się nie wspina.
+- **Przeszkody:** ozdoby mapy są po starcie zamieniane na siatkę co 1 stud. Mob wybiera, co szybsze: obejść czy wejść. Na przeszkody wyższe niż 8 studsów się nie wspina. Drzewo liczy się na wysokość całego pnia, więc moby je obchodzą, a przez liście i krzaki przechodzą.
 - **Dotyk:** bryła moba musi stykać się z postacią w poziomie i w pionie przez 0,1 s. Potem mob bije co 0,8 s (slime) albo 1,2-1,25 s (reszta), golem co 1,5 s. Po ciosie gracz jest nietykalny przez 0,3 s.
 
 Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycja, promien)`, `Moby.Zabity.Event` (mob, rodzaj, pozycja, zabojca), `Moby.pauza`, `Moby.czas()`, `Moby.liczba()`, `Moby.wyczysc()`.
