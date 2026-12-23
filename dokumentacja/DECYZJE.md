@@ -32,6 +32,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Kolory: 1-4 niebieski, 5-24 fioletowy, od 25 czerwony.
 - Zasięg zbierania 15 studsów.
 - Exp dolicza się dopiero, gdy kryształek doleci.
+- Dźwięk zbierania („Sopel”) i jego głośność (`M.VOLUME` 0,025) wybrał właściciel.
 - Kryształki łączą się po czasie i z dala od gracza. Dokładne liczby (2 sztuki, 10 s, 40 studsów, kwadrat 14) dobrało AI, można je zmieniać.
 
 ## Bronie i karty

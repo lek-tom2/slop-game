@@ -5,6 +5,8 @@
 -- w ReplicatedStorage: KrysztalExp (niebieski, 1-4), KrysztalExp5 (fioletowy, 5-24), KrysztalExp25 (czerwony, od 25).
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
+local CrystalSound = require(RS:WaitForChild("CrystalSound"))
+local JA = game:GetService("Players").LocalPlayer
 local ZDALNE = RS:WaitForChild("KulkiZdarzenia")
 local WZOR = RS:WaitForChild("KrysztalExp")
 local WZORY = { WZOR, RS:WaitForChild("KrysztalExp5"), RS:WaitForChild("KrysztalExp25") } -- [kolor]
@@ -21,8 +23,10 @@ local folder = Instance.new("Folder")
 folder.Name = "Kulki"
 folder.Parent = workspace
 
-local kulki = {} -- [id] = { czesc, p, faza, od }
-local lecace = {} -- { czesc, p, gracz, od }
+CrystalSound.preload()
+
+local kulki = {} -- [id] = { czesc, p, faza, od, kolor }
+local lecace = {} -- { czesc, p, gracz, od, kolor }
 local klatka, czas = 0, 0 -- czas stoi w pauzie, tak jak lot na serwerze
 
 local function usun(id)
@@ -53,7 +57,7 @@ ZDALNE.OnClientEvent:Connect(function(wszystko, usuniete, zebrane, nowe)
 			c.CFrame = CFrame.new(p)
 			c.Parent = folder
 			-- przy pełnej liście (wejście do gry) bez wyskoku
-			kulki[id] = { czesc = c, p = p, faza = math.random() * 6.28, od = if wszystko then 0 else zegar }
+			kulki[id] = { czesc = c, p = p, faza = math.random() * 6.28, od = if wszystko then 0 else zegar, kolor = kolor }
 		end
 	end
 	-- po nowych: kulka może powstać i zostać zebrana w tej samej wiadomości
@@ -62,7 +66,7 @@ ZDALNE.OnClientEvent:Connect(function(wszystko, usuniete, zebrane, nowe)
 			local k = kulki[id]
 			if k then
 				kulki[id] = nil
-				table.insert(lecace, { czesc = k.czesc, p = k.czesc.Position, gracz = z[1], od = czas })
+				table.insert(lecace, { czesc = k.czesc, p = k.czesc.Position, gracz = z[1], od = czas, kolor = k.kolor })
 			end
 		end
 	end
@@ -109,6 +113,9 @@ RunService.PreRender:Connect(function(dt)
 		if u >= 1 or not hrp then
 			l.czesc:Destroy()
 			table.remove(lecace, i)
+			if hrp and l.gracz == JA then
+				CrystalSound.play(l.kolor) -- doleciał do mnie
+			end
 		else
 			table.insert(czesci, l.czesc)
 			table.insert(ramki, obrot + l.p:Lerp(hrp.Position, u * u))
