@@ -39,6 +39,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Pociski celują także w górę i w dół.
 - Nic rzuconego ani wystrzelonego nie przechodzi przez ziemię.
 - Karty można wybierać klawiszami 1, 2, 3.
+- Te liczby ustalił właściciel (powodu nie podał): Boots +10% szybkości, Lucky Pebble +10% obrażeń, Light Sandals +10% szybkości, Bandage +20 max HP, Crown +60% obrażeń i +60% złota. Opis i działanie w `Ataki` mają się zgadzać, więc zmieniaj je razem.
 
 ## Skrzynie
 

@@ -25,7 +25,7 @@ local BRONIE = {
 	Ciecie = { nazwa = "Slash", opis = "Cuts enemies in front of you", co = 1.5, obrazenia = 15, dlugosc = 12, szerokosc = 5 },
 }
 local ULEPSZENIA = {
-	Buty = { nazwa = "Boots", opis = "+15% move speed" },
+	Buty = { nazwa = "Boots", opis = "+10% move speed" },
 	Serce = { nazwa = "Heart", opis = "+25 max HP and full heal" },
 	Sila = { nazwa = "Power", opis = "+15% damage for all weapons" },
 	Zegar = { nazwa = "Clock", opis = "Weapons attack 10% faster" },
@@ -41,16 +41,16 @@ local RZADKOSCI_P = {
 }
 -- ikona: obrazek przedmiotu w oknie skrzynki ("rbxassetid://..."); brak/pusta = emotka z RS.ItemIcons (beta)
 local PRZEDMIOTY = {
-	{ id = "Kamyk", nazwa = "Lucky Pebble", rzadkosc = "Common", opis = "+5% damage" },
-	{ id = "Sandaly", nazwa = "Light Sandals", rzadkosc = "Common", opis = "+5% move speed" },
-	{ id = "Bandaz", nazwa = "Bandage", rzadkosc = "Common", opis = "+10 max HP" },
+	{ id = "Kamyk", nazwa = "Lucky Pebble", rzadkosc = "Common", opis = "+10% damage" },
+	{ id = "Sandaly", nazwa = "Light Sandals", rzadkosc = "Common", opis = "+10% move speed" },
+	{ id = "Bandaz", nazwa = "Bandage", rzadkosc = "Common", opis = "+20 max HP" },
 	{ id = "Sakiewka", nazwa = "Coin Pouch", rzadkosc = "Common", opis = "+15% gold from enemies" },
 	{ id = "Ostrze", nazwa = "Blade", rzadkosc = "Rare", opis = "+12% damage" },
 	{ id = "Klepsydra", nazwa = "Hourglass", rzadkosc = "Rare", opis = "Weapons attack 8% faster" },
 	{ id = "Tarcza", nazwa = "Shield", rzadkosc = "Rare", opis = "-8% damage taken" },
 	{ id = "Kiel", nazwa = "Vampire Fang", rzadkosc = "Epic", opis = "+1 HP per kill" },
 	{ id = "Kolczan", nazwa = "Quiver", rzadkosc = "Epic", opis = "+1 bolt per shot" },
-	{ id = "Korona", nazwa = "Crown", rzadkosc = "Legendary", opis = "+30% damage, +30% gold" },
+	{ id = "Korona", nazwa = "Crown", rzadkosc = "Legendary", opis = "+60% damage, +60% gold" },
 	{ id = "SerceSmoka", nazwa = "Dragon Heart", rzadkosc = "Legendary", opis = "+50 max HP, +10% speed" },
 }
 local KOSZT_SKRZYNKI = 10 -- pierwsza skrzynka; każda następna x2 (10, 20, 40...)
@@ -115,16 +115,16 @@ Players.PlayerRemoving:Connect(function(g)
 end)
 
 local function mnoznikObrazen(s)
-	return (1 + 0.15 * (s.ulepszenia.Sila or 0)) * (1 + 0.05 * ile(s, "Kamyk") + 0.12 * ile(s, "Ostrze") + 0.3 * ile(s, "Korona"))
+	return (1 + 0.15 * (s.ulepszenia.Sila or 0)) * (1 + 0.1 * ile(s, "Kamyk") + 0.12 * ile(s, "Ostrze") + 0.6 * ile(s, "Korona"))
 end
 local function mnoznikCzasu(s)
 	return 0.9 ^ (s.ulepszenia.Zegar or 0) * 0.92 ^ ile(s, "Klepsydra")
 end
 local function predkoscBiegu(s)
-	return 16 * (1 + 0.15 * (s.ulepszenia.Buty or 0) + 0.05 * ile(s, "Sandaly") + 0.1 * ile(s, "SerceSmoka"))
+	return 16 * (1 + 0.1 * (s.ulepszenia.Buty or 0) + 0.1 * ile(s, "Sandaly") + 0.1 * ile(s, "SerceSmoka"))
 end
 local function mnoznikZlota(s)
-	return 1 + 0.15 * ile(s, "Sakiewka") + 0.3 * ile(s, "Korona")
+	return 1 + 0.15 * ile(s, "Sakiewka") + 0.6 * ile(s, "Korona")
 end
 local function statBroni(s, nazwa)
 	local b = BRONIE[nazwa]
@@ -463,7 +463,7 @@ local function dajPrzedmiot(g, p)
 	s.przedmioty[p.id] = ile(s, p.id) + 1
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
-		local dodatkoweHp = (p.id == "Bandaz" and 10) or (p.id == "SerceSmoka" and 50) or 0
+		local dodatkoweHp = (p.id == "Bandaz" and 20) or (p.id == "SerceSmoka" and 50) or 0
 		if dodatkoweHp > 0 then
 			hum.MaxHealth += dodatkoweHp
 			hum.Health += dodatkoweHp
