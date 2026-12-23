@@ -67,10 +67,10 @@ Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu a
 
 - **Bronie w grze** (`WEAPONS_IN_GAME`): Spear (na start, `START_WEAPON`), Boomerang, Orbit Stones i Acid Flask. Ich działanie jest w module `Weapons`, opisanym niżej. Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
 - **Na razie wyjęte z gry:** `Pocisk` (Bolt, celuje w 3D w najbliższego widocznego moba), `Aura` i `Ciecie` (Slash). Ich kod został w `Ataki`, a dopisanie nazwy do `WEAPONS_IN_GAME` przywraca broń.
-- **Ulepszenia:** Boots, Heart, Power, Clock, do 5 poziomu.
+- **Ulepszenia:** Boots, Heart, Power, Clock do 5 poziomu i Air Jump do 2 (pole `max`).
 - **Exp na kolejny level:** `5 + level * 5`.
 - **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
-- **Przedmioty:** 11 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
+- **Przedmioty:** 12 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
 - Pociski zatrzymuje ziemia (`podZiemia`), a celowanie pomija moby zasłonięte ziemią (`czystyStrzal`). Użyj obu w każdej nowej broni strzelającej (w `Weapons` to samo robią `underground` i `clearShot`). Drzewa, skały i ruiny pocisków nie zatrzymują.
 
 ### Weapons
@@ -113,10 +113,21 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `WeaponsView` | Rysuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. |
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki. |
+| `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop, dodatkowe skoki. Opis niżej. |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `AdminPanel` | Panel admina, część bety. |
+
+### Movement (prototyp)
+
+Zasady są w `ReplicatedStorage.MovementModel` (same liczby, bez obiektów), a wszystkie wartości w `ReplicatedStorage.MovementConfig`. `Movement` co klatkę podaje Humanoidowi kierunek i prędkość, więc **`WalkSpeed` ustawiony przez serwer nie zmienia już prędkości gracza**. Serwer steruje ruchem przez atrybuty `MoveSpeed`, `ExtraJumps` i `Choosing`.
+
+- Ślizg: krótkie pchnięcie na starcie, na płaskim powoli hamuje, w dół rampy przyspiesza, pod górę zwalnia. Najwięcej 3,2 prędkości biegu.
+- Bunnyhop: skok do 0,2 s po lądowaniu zachowuje całą prędkość i dodaje 4%, do 1,75 prędkości biegu. Więcej dają tylko rampy.
+- Dodatkowe skoki: karta Air Jump (najwyżej 2 poziomy) i przedmiot Spring Socks (bez limitu).
+- Postać w ślizgu używa animacji siedzenia awatara, bo nie ma jeszcze własnej.
+- Prędkość liczy klient, jak przy zwykłym chodzeniu. Serwer jej nie sprawdza.
 
 ## Wspólne (`ReplicatedStorage`)
 
@@ -138,7 +149,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
 | `WeaponEvents` | serwer do klienta | co rysuje `WeaponsView`, tworzone przy starcie gry |
 
-Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina.
+Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina.
 
 ## Czego nie ma w repozytorium
 

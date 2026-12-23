@@ -42,6 +42,10 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Karty można wybierać klawiszami 1, 2, 3.
 - Te liczby ustalił właściciel (powodu nie podał): Boots +10% szybkości, Lucky Pebble +10% obrażeń, Light Sandals +10% szybkości, Bandage +20 max HP, Crown +60% obrażeń i +60% złota. Opis i działanie w `Ataki` mają się zgadzać, więc zmieniaj je razem.
 
+## Ruch
+
+- Wzorem ma być ruch z Megabonka: ślizg pod Ctrl, bunnyhop, dodatkowy skok z karty i ze skrzynki (właściciel, 23.12.2026). Na razie prototyp do oceny. Wszystkie liczby, nazwy Air Jump i Spring Socks oraz rzadkość Rare dobrało AI, można je zmieniać.
+
 ## Skrzynie
 
 - 50 na całą mapę, ustawione raz na początku, nie wokół gracza.
