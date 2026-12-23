@@ -43,8 +43,9 @@ Moby to zakotwiczone części bez Humanoida, przesuwane przez serwer. Dzięki te
 | `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 8 | 6 | 20 | 2 | 2 |
 | `Mumia` | mumia | 30 | 6.5 | 10 | 15 | 3 | 3 |
 | `Wojownik` | szkielet wojownik | 45 | 10 | 12 | 15 | 4 | 4 |
+| `Golem` | golem, tylko z panelu admina (beta) | 200 | 5 | 25 | brak | 25 | 25 |
 
-Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`. Wszystkie rodzaje pojawiają się od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`.
+Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`. Wszystkie rodzaje z wagą pojawiają się od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`.
 
 - **Limit:** 250 mobów (`MAX_MOBOW`), w panelu admina 1-500.
 - **Pojawianie:** zwykle 100-120 studsów od gracza, nigdy bliżej niż 70, przed biegnącym do 40% dalej.
@@ -52,9 +53,11 @@ Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`.
 - **Ruch w pionie:** spadają z normalną grawitacją, wspinają się 12 studsów na sekundę.
 - **Stosy:** szybszy mob wchodzi na wolniejszego tylko wtedy, gdy ten stoi na ziemi albo na co najmniej dwóch innych. Z tego wychodzą niskie piramidy, nie wieże.
 - **Przeszkody:** ozdoby mapy są po starcie zamieniane na siatkę co 1 stud. Mob wybiera, co szybsze: obejść czy wejść. Na przeszkody wyższe niż 8 studsów się nie wspina.
-- **Dotyk:** bryła moba musi stykać się z postacią w poziomie i w pionie przez 0,1 s. Potem mob bije co 0,8 s (slime) albo 1,2-1,25 s (reszta). Po ciosie gracz jest nietykalny przez 0,3 s.
+- **Dotyk:** bryła moba musi stykać się z postacią w poziomie i w pionie przez 0,1 s. Potem mob bije co 0,8 s (slime) albo 1,2-1,25 s (reszta), golem co 1,5 s. Po ciosie gracz jest nietykalny przez 0,3 s.
 
 Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycja, promien)`, `Moby.Zabity.Event` (mob, rodzaj, pozycja, zabojca), `Moby.pauza`, `Moby.czas()`, `Moby.liczba()`, `Moby.wyczysc()`.
+
+**Golem** ma kilka części: serwer rusza jedną niewidoczną bryłą (8 x 10,5 x 8), a `MobyWidok` dosuwa do niej 21 widocznych części. Inne moby nie wchodzą mu na głowę (`bezWchodzenia`), a naraz może żyć najwyżej 10 (`maxNaraz`). Nie ma animacji chodu. Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
 
 **Sieć:** części mobów leżą na serwerze w `ServerStorage.MobySerwer` i nie trafiają do graczy. Serwer wysyła 20 razy na sekundę skrót ruchu (10 bajtów na moba), a klient rysuje własne kopie. **Zmiana wyglądu części na serwerze nie będzie widoczna u graczy.** Błysk, rzut i zniknięcie idą przez `MobyZdarzenia`.
 
@@ -73,7 +76,7 @@ Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu a
 
 Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 
-- Kolor zależy od ilości expa w środku: 1-4 niebieski, 5-24 fioletowy, od 25 czerwony. Dziś moby dają 1-4, więc fioletowe i czerwone powstają tylko z łączenia.
+- Kolor zależy od ilości expa w środku: 1-4 niebieski, 5-24 fioletowy, od 25 czerwony. Losowane moby dają 1-4, więc u nich fioletowe i czerwone powstają tylko z łączenia. Golem daje 25, czyli od razu czerwony.
 - Zbieranie: 15 studsów w poziomie, 21 w pionie. Kryształek leci 0,3 s i dopiero wtedy exp się dolicza. Śmierć w trakcie lotu oznacza utratę tego expa.
 - Łączenie: co najmniej 2 kryształki, blisko siebie (kwadrat 14 studsów), leżące 10 s i dalej niż 40 studsów od każdego gracza. Exp się sumuje i nie przepada.
 - Exp dostaje ten, kto zebrał, a nie ten, kto zabił.
@@ -114,7 +117,7 @@ Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztS
 
 Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
-- `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro`.
+- `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem` z 21 częściami w środku (robi go `budowanie/MobGolem.build.luau` z golema na wystawie).
 - `ServerScriptService.Mapa.Wzory`: 51 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin).
 - `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25`.
 - `MaterialService`: warianty materiałów poniżej.
