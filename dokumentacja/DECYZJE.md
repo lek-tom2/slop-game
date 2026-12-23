@@ -56,6 +56,17 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 - Cienki pasek expa, pod nim z lewej czas, złoto i zabici, z prawej cena skrzyni i level. Środek ma zostać pusty.
 
+## Ekwipunek na ekranie
+
+- Właściciel wybrał z 5 makiet wariant C: duże sloty broni, pod nimi mniejsze sloty ulepszeń, pod nimi grube paski HP i tarczy.
+- Po 4 sloty na bronie i na ulepszenia statystyk z leveli.
+- Przedmioty ze skrzyń są na samym dole i nie mają limitu.
+- Statystyki są w menu, a na początek mogą być rozwijanym panelem w grze.
+- Czcionka zostaje Arcade, wszędzie (wybrana z 6 propozycji). W HUD-ie napisy są odrobinę większe (18).
+- HUD ma być mniejszy niż w pierwszej wersji wariantu C.
+- Ramki w lewym górnym rogu: „kryształy” (nr 4 z 5 makiet) z poziomem w tabliczce pod ramką (opcja B z 5). Zastępują płaskie ramki z wariantu C, układ zostaje.
+- Przycisk „[C] STATS” usunięty. Statystyki otwiera zakładka przy prawej krawędzi po najechaniu myszką.
+
 ## Mapa
 
 - Drzewa rozłożone równo po całej mapie, bez skupisk, około 160.
