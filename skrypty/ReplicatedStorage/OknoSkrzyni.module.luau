@@ -1,6 +1,6 @@
 -- ReplicatedStorage.OknoSkrzyni: okno otwierania skrzynki (emotki z RS.ItemIcons zamiast grafik przedmiotów).
 -- pokaz(rodzic, dane, opcje) buduje okno w ScreenGui i gra animację (czasy od kliknięcia OPEN):
---   1) czekanie: skrzynia w oknie podskakuje i trzęsie się, iskierki, przycisk OPEN, dźwięk powtarzany z przerwą
+--   1) czekanie: skrzynia w oknie podskakuje i trzęsie się, iskierki, przycisk OPEN, dźwięk w pętli
 --   2) 0,00 s trzęsienie, coraz mocniejsze, spod wieka bije światło w kolorze Common
 --   3) pierwsze uderzenie dźwięku, wybuch: wieko odlatuje, robi obrót i ląduje otwarte
 --   4) z każdym uderzeniem kolejna rzadkość, od Common do wylosowanej: snopy w jej kolorze, a nad skrzynią
@@ -60,8 +60,7 @@ local BUTTONS_AT = 0.9 -- DROP / TAKE, after the reveal
 local BUTTONS_AFTER_SKIP = 0.45
 local SKIP_GUARD = 0.25 -- a double click on OPEN does not skip
 local LOOP_FADE = 0.5 -- the looped sound grows while the opening sound fades out
-local WAIT_REPEAT = 4.36 -- the sound of the closed chest starts again after this time: 3.16 s of sound, then a pause
-local WAIT_FADE = 0.15 -- it goes quiet after OPEN
+local WAIT_FADE = 0.15 -- the looped sound of the closed chest goes quiet after OPEN
 local CLOSE_FADE = 0.05 -- all sounds of the window stop after DROP / TAKE, this short fade only prevents a crackle
 
 local UNIT = PW / 200 -- 1 pixel of the preview animation
@@ -82,17 +81,18 @@ local FANS = {
 }
 
 -- DŹWIĘKI: wpisz ID ("rbxassetid://123" albo sam numer). Puste = cisza.
--- glosnosc: 0..1 (domyślnie 0.5); region: { od, do } w sekundach, gdy dźwięk jest fragmentem dłuższego pliku
+-- glosnosc: 0..1 (domyślnie 0.5); region: { od, do } w sekundach, gdy dźwięk jest fragmentem dłuższego pliku;
+-- loopFrom: miejsce w pliku, od którego zaczyna się każde powtórzenie (bez niego od początku fragmentu)
 local CHEST_SOUNDS = "132163163847741" -- one upload with five sounds, silence between them
 M.DZWIEKI = {
-	beforeOpen = { id = CHEST_SOUNDS, region = { 0.25, 3.41 }, glosnosc = 0.35 }, -- od pojawienia się okna do OPEN, co WAIT_REPEAT sekund
+	-- od pojawienia się okna do OPEN: raz w całości, potem w pętli od 1/3 (tak chce właściciel; to ciche miejsce, nic nie trzaska)
+	beforeOpen = { id = CHEST_SOUNDS, region = { 0.25, 3.41 }, loopFrom = 1.3034, glosnosc = 0.35 },
 	-- otwieranie od OPEN do wybrzmienia, osobne dla każdej rzadkości (czasy: TIMES)
 	open1 = { id = CHEST_SOUNDS, region = { 4, 6.26 }, glosnosc = 0.35 }, -- Common
 	open2 = { id = CHEST_SOUNDS, region = { 7, 8.95 }, glosnosc = 0.35 }, -- Rare
 	open3 = { id = CHEST_SOUNDS, region = { 9.5, 13.75 }, glosnosc = 0.35 }, -- Epic
 	open4 = { id = CHEST_SOUNDS, region = { 14.5, 19.48 }, glosnosc = 0.35 }, -- Legendary
 	itemLoop = { id = "140658161366923", glosnosc = 0.12 }, -- w pętli, dopóki widać przedmiot, 1 s
-	choice = { id = "122727148845711", region = { 0, 0.095 }, glosnosc = 0.35 }, -- DROP / TAKE: samo kliknięcie, dalej w pliku jest muzyka
 	klik = { id = "", glosnosc = 0.5 }, -- opcjonalnie: klik w OPEN / DROP / TAKE
 }
 local DZWIEKI = M.DZWIEKI
@@ -177,7 +177,7 @@ local function newSound(d)
 	if d.region then
 		snd.PlaybackRegionsEnabled = true
 		snd.PlaybackRegion = NumberRange.new(d.region[1], d.region[2])
-		snd.LoopRegion = snd.PlaybackRegion
+		snd.LoopRegion = NumberRange.new(d.loopFrom or d.region[1], d.region[2])
 		snd.TimePosition = d.region[1] -- without this a sound that is still loading starts from the beginning of the file
 	end
 	return snd
@@ -198,14 +198,13 @@ function M.preload()
 	end
 	ContentProvider:PreloadAsync(sounds)
 end
-local function graj(nazwa, rodzic)
-	rodzic = rodzic or rodzicDzwiekow
+local function graj(nazwa)
 	local d = DZWIEKI[nazwa]
-	if not d or not d.id or d.id == "" or not rodzic or not rodzic.Parent then
+	if not d or not d.id or d.id == "" or not rodzicDzwiekow or not rodzicDzwiekow.Parent then
 		return nil
 	end
 	local snd = newSound(d)
-	snd.Parent = rodzic
+	snd.Parent = rodzicDzwiekow
 	snd.Ended:Connect(function()
 		snd:Destroy()
 	end)
@@ -714,7 +713,6 @@ function M.pokaz(rodzic, dane, opcje)
 		slowFrom -= SLOW_SWAPS[firstSlow] * NOTE_TIME
 	end
 	local waitSound, openSound, loopSound
-	local waitAgain = 0 -- when the sound of the closed chest starts again
 	local openRegion = DZWIEKI["open" .. poziom].region
 	local openSoundStart = openRegion and openRegion[1] or 0 -- place of the opening sound in its file
 	local skipped = false
@@ -940,13 +938,11 @@ function M.pokaz(rodzic, dane, opcje)
 	end
 	bWyrzuc.MouseButton1Click:Connect(function()
 		if faza == "odslona" and t - tFazy > buttonsAt() then
-			graj("choice", rodzic) -- not in the window, because it is about to disappear
 			zamknij("wyrzuc")
 		end
 	end)
 	bZabierz.MouseButton1Click:Connect(function()
 		if faza == "odslona" and t - tFazy > buttonsAt() then
-			graj("choice", rodzic)
 			zamknij("zabierz")
 		end
 	end)
@@ -1137,13 +1133,6 @@ function M.pokaz(rodzic, dane, opcje)
 		local przes, kat, uniesienie = CFrame.identity, 0, 0
 
 		if faza == "wejscie" or faza == "czeka" then -- podskoki i kołysanie przed otwarciem
-			if t >= waitAgain then
-				waitAgain = t + WAIT_REPEAT
-				if waitSound then
-					waitSound:Destroy()
-				end
-				waitSound = graj("beforeOpen")
-			end
 			local ft = t - tFazy
 			local f = (t % 1.2) / 1.2
 			local skok = f < 0.3 and 0.35 * math.sin(f / 0.3 * math.pi) or 0
@@ -1230,6 +1219,10 @@ function M.pokaz(rodzic, dane, opcje)
 	skalaOkna.Scale = 0.6 * skalaBazowa()
 	ustawSkrzynie(CFrame.new(), 0)
 	polaczenie = RunService.Heartbeat:Connect(klatka)
+	waitSound = graj("beforeOpen")
+	if waitSound then
+		waitSound.Looped = true
+	end
 	calosc.Destroying:Connect(function()
 		if polaczenie.Connected then
 			polaczenie:Disconnect()
