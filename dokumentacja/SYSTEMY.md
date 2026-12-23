@@ -98,7 +98,8 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 - `Piksele`: klocki pikselowego UI i czcionka Arcade (najostrzejsza w rozmiarach 8, 16, 24, 32).
 - `PasekHUD`: wygląd górnego paska.
 - `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
-- `OknoSkrzyni`: okno otwierania skrzyni z animacją. Dźwięki są w tabeli `M.DZWIEKI`.
+- `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz to stałe na górze pliku, a zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`.
+- `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawioną `ikona` w `Ataki` pokazuje obrazek po wylosowaniu, bez obwódki.
 - `RuchMobow`: dane animacji. Plik tworzy `tekstury/generuj_ruch.pl`, nie poprawiaj go ręcznie.
 
 ## Połączenia

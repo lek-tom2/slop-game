@@ -34,12 +34,12 @@ local ULEPSZENIA = {
 -- złoto za moby i przedmioty ze skrzynek
 local ZLOTO_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = 25 }
 local RZADKOSCI_P = {
-	{ nazwa = "Common", szansa = 60, kolor = Color3.fromRGB(190, 190, 190) },
+	{ nazwa = "Common", szansa = 60, kolor = Color3.fromRGB(86, 227, 162) },
 	{ nazwa = "Rare", szansa = 28, kolor = Color3.fromRGB(70, 140, 255) },
 	{ nazwa = "Epic", szansa = 10, kolor = Color3.fromRGB(170, 70, 255) },
 	{ nazwa = "Legendary", szansa = 2, kolor = Color3.fromRGB(255, 170, 0) },
 }
--- ikona: obrazek przedmiotu w oknie skrzynki ("rbxassetid://..."); brak/pusta = kolorowy kwadrat rzadkości
+-- ikona: obrazek przedmiotu w oknie skrzynki ("rbxassetid://..."); brak/pusta = emotka z RS.ItemIcons (beta)
 local PRZEDMIOTY = {
 	{ id = "Kamyk", nazwa = "Lucky Pebble", rzadkosc = "Common", opis = "+5% damage" },
 	{ id = "Sandaly", nazwa = "Light Sandals", rzadkosc = "Common", opis = "+5% move speed" },

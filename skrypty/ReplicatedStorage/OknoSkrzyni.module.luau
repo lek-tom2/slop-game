@@ -1,20 +1,23 @@
--- ReplicatedStorage.OknoSkrzyni: okno otwierania skrzynki (wersja testowa, bez grafik przedmiotów).
--- pokaz(rodzic, dane, opcje) buduje okno w ScreenGui i gra animację:
+-- ReplicatedStorage.OknoSkrzyni: okno otwierania skrzynki (emotki z RS.ItemIcons zamiast grafik przedmiotów).
+-- pokaz(rodzic, dane, opcje) buduje okno w ScreenGui i gra animację (czasy od kliknięcia OPEN):
 --   1) czekanie: skrzynia w oknie podskakuje i trzęsie się, iskierki, przycisk OPEN
---   2) otwarcie: wieko odskakuje, w górę bije snop światła, wylatują monetki
---   3) ruletka: w snopie lecą kwadraty w kolorach rzadkości, kwadrat łupu miga między kolorami i zwalnia
---   4) odsłona: błysk, potrząśnięcie, konfetti i smugi, obracające się promienie, napisy, DROP / TAKE
+--   2) 0,00 s trzęsienie, coraz mocniejsze, spod wieka bije światło w kolorze Common
+--   3) 0,70 s wybuch: wieko odlatuje, robi obrót i ląduje otwarte
+--   4) od 0,75 s co 0,9 s kolejna rzadkość, od Common do wylosowanej: snopy w jej kolorze, a nad skrzynią
+--      przeskakują przedmioty; poprzedni przedmiot rozpada się na piksele
+--   5) w wylosowanej rzadkości przeskakiwanie zwalnia i staje na wylosowanym przedmiocie
+--   6) odsłona: błysk, promienie, gwiazda, nazwa i opis pisane po literze, DROP / TAKE
 -- Wygląd 8-bitowy: ramki, czcionka i cząstki z pikseli (RS.Piksele); sama skrzynia to model 3D (tak chce Tomek).
--- Rzadszy łup = dłuższa ruletka, więcej cząstek, mocniejszy błysk i potrząśnięcie.
 --
 -- dane: { nazwa, rzadkosc, opis, kolor, poziom = 1..4, kolory = { kolory wszystkich rzadkości }, ikona = "" }
---   ikona: "" = sam kolorowy kwadrat (placeholder); "rbxassetid://..." = obrazek w tym kwadracie.
+--   ikona: "" = emotka (beta); "rbxassetid://..." = obrazek wylosowanego przedmiotu.
 -- opcje: { wybor = function("zabierz" | "wyrzuc") end, autoOtworz = sekundy (tylko do testów) }
 -- Zwraca sterowanie: { tempo = 1 (0 zatrzymuje animację, np. do zrzutów), zamknij = function() end }
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local ModelSkrzyni = require(RS:WaitForChild("ModelSkrzyni"))
 local Piksele = require(RS:WaitForChild("Piksele"))
+local ItemIcons = require(RS:WaitForChild("ItemIcons"))
 local siatka = Piksele.siatka
 
 local M = {}
@@ -23,19 +26,50 @@ local SZ, WY, RAMKA = 480, 620, 12 -- okno razem z metalową ramką
 local PW, PH = SZ - 2 * RAMKA, WY - 2 * RAMKA -- panel w środku: 456 x 596
 local PASEK_H = 92 -- dolny ciemny pasek z przyciskami
 local SX = PW / 2
-local KW = Vector2.new(SX, 250) -- środek kwadratu łupu (i promieni)
 local TEAL = Color3.fromRGB(14, 59, 59)
 local ZLOTO = Color3.fromRGB(255, 205, 60)
 local BIALY = Color3.new(1, 1, 1)
 local CZCIONKA = Piksele.CZCIONKA
 
-local VP_W, VP_H, VP_Y = 340, 250, 392 -- okno 3D ze skrzynią
+local VP_W, VP_H, VP_Y = PW, 460, 392 -- okno 3D ze skrzynią (wysokie, bo wieko odlatuje w górę)
+local VP_FOV = math.deg(2 * math.atan(math.tan(math.rad(18)) * VP_H / 250)) -- skrzynia ma ten sam rozmiar co w oknie 250 px z kątem 36
+local LIGHT = Color3.fromRGB(255, 245, 225)
+
+-- timing of the animation, in seconds after OPEN
+local BURST_TIME = 0.7 -- the lid flies off
+local LID_FLIGHT = 0.6
+local FIRST_TIER, TIER_TIME = 0.75, 0.9 -- first rarity, time of each rarity
+local FLIGHT_TIME = 0.3 -- item flying out of the chest
+local WARNING_TIME = 0.3 -- chest shivering before the next rarity
+local SWAP_TIME = 0.1 -- item change
+local SLOW_FROM = 0.6 -- last rarity: fast changes for this long, then these pauses
+local SLOW_SWAPS = { 0.12, 0.14, 0.17, 0.21, 0.26, 0.32 }
+local LAND_AFTER = 1.82 -- = SLOW_FROM + sum of SLOW_SWAPS
+local REVEAL_AFTER = 0.4 -- from the drawn item stopping to its name
+local BUTTONS_AT = 0.9 -- DROP / TAKE, after the reveal
+
+local UNIT = PW / 200 -- 1 pixel of the preview animation
+local ITEM_POS = Vector2.new(SX, 262)
+local ITEM_SIZE = 76
+local REVEAL_SCALE = 1.2
+local BEAM_BLOCKS, BEAM_LENGTH, BEAM_WIDTH = 7, 520, 46
+local RING_SQUARES = 28
+local MAX_PARTICLES = 200
+local SILVER = Color3.fromRGB(205, 215, 235)
+local TIER_NAMES = { "COMMON", "RARE", "EPIC", "LEGENDARY" }
+-- beams of each rarity: { angle in degrees, brightness }
+local FANS = {
+	{ { 0, 1 }, { -18, 0.3 }, { 18, 0.3 } },
+	{ { 0, 1 }, { -13, 0.6 }, { 13, 0.6 } },
+	{ { 0, 1 }, { -16.5, 0.7 }, { 16.5, 0.7 }, { -33, 0.6 }, { 33, 0.6 } },
+	{ { 0, 1 }, { -16, 0.8 }, { 16, 0.8 }, { -32, 0.7 }, { 32, 0.7 }, { -48, 0.6 }, { 48, 0.6 }, { -64, 0.6 }, { 64, 0.6 } },
+}
 
 -- DŹWIĘKI: wpisz ID ("rbxassetid://123" albo sam numer). Puste = cisza.
 -- glosnosc: 0..1 (domyślnie 0.5)
 M.DZWIEKI = {
 	okno = { id = "81854516699634", glosnosc = 0.5 }, -- pojawia się okno ze skrzynią
-	otwarcie_ruletka = { id = "108415819228450", glosnosc = 0.6 }, -- od kliknięcia OPEN, ok. 1,5 s: whoosh otwarcia + narastanie ruletki
+	otwarcie_ruletka = { id = "108415819228450", glosnosc = 0.6 }, -- gdy wieko odlatuje (0,7 s po OPEN), ok. 1,5 s: whoosh otwarcia + narastanie ruletki
 	odslona = { id = "98414993632694", glosnosc = 0.7 }, -- w chwili odsłony łupu, ok. 1,6 s
 	klik = { id = "", glosnosc = 0.5 }, -- opcjonalnie: klik w OPEN / DROP / TAKE
 }
@@ -184,9 +218,6 @@ function M.pokaz(rodzic, dane, opcje)
 	local kolor = dane.kolor or BIALY
 	local poziom = math.clamp(dane.poziom or 1, 1, 4)
 	local kolory = dane.kolory and #dane.kolory > 0 and dane.kolory or { kolor }
-	local idxCelu = table.find(kolory, kolor) or 1
-	local moc = 1 + 0.6 * (poziom - 1) -- mnożnik cząstek
-	local czasRuletki = 1.1 + 0.35 * (poziom - 1) -- + 0,4 s otwierania: odsłona 1,5 s po OPEN (rzadsze dłużej)
 
 	-- stare okno (gdyby jakieś zostało) znika
 	local stare = rodzic:FindFirstChild("OknoSkrzyni")
@@ -256,20 +287,20 @@ function M.pokaz(rodzic, dane, opcje)
 		ZIndex = 52,
 	})
 
-	-- promienie (wachlarz), obracają się wokół kwadratu łupu
-	local promienie = {}
+	-- rays behind the item, only during the reveal
+	local rays = {}
 	for i = 0, 11 do
-		local dlugi = i % 2 == 0
+		local long = i % 2 == 0
 		local r = ramka(panel, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(KW.X, KW.Y),
-			Size = UDim2.fromOffset(dlugi and 1100 or 760, dlugi and 46 or 24),
+			Position = UDim2.fromOffset(ITEM_POS.X, ITEM_POS.Y),
+			Size = UDim2.fromOffset(long and 1100 or 760, long and 46 or 24),
 			BackgroundColor3 = kolor,
-			BackgroundTransparency = 1,
+			Visible = false,
 			ZIndex = 53,
 		})
-		gradient(r, { { 0, 1 }, { 0.3, 0.85 }, { 0.5, 0.15 }, { 0.7, 0.85 }, { 1, 1 } }, 0)
-		table.insert(promienie, { r = r, kat = i * 15 })
+		gradient(r, { { 0, 1 }, { 0.3, 0.9 }, { 0.5, 0.4 }, { 0.7, 0.9 }, { 1, 1 } }, 0)
+		table.insert(rays, { frame = r, angle = i * 15 })
 	end
 
 	-- skrzynia: nasz model w oknie 3D
@@ -279,12 +310,12 @@ function M.pokaz(rodzic, dane, opcje)
 	vp.Size = UDim2.fromOffset(VP_W, VP_H)
 	vp.BackgroundTransparency = 1
 	vp.Ambient = Color3.fromRGB(150, 150, 150)
-	vp.LightColor = Color3.fromRGB(255, 245, 225)
+	vp.LightColor = LIGHT
 	vp.LightDirection = Vector3.new(-0.6, -1, 0.7)
 	vp.ZIndex = 54
 	vp.Parent = panel
 	local kam = Instance.new("Camera")
-	kam.FieldOfView = 36
+	kam.FieldOfView = VP_FOV
 	kam.CFrame = CFrame.lookAt(Vector3.new(2.2, 4.6, -7.6), Vector3.new(0, 1.55, 0))
 	kam.Parent = vp
 	vp.CurrentCamera = kam
@@ -300,80 +331,136 @@ function M.pokaz(rodzic, dane, opcje)
 		end
 	end
 	model.Parent = vp
-	-- środek wylotu skrzyni w pikselach panelu (z tego miejsca bije snop)
+	-- punkt skrzyni w pikselach panelu
 	local function naEkran(punkt)
 		local w = kam.CFrame:PointToObjectSpace(punkt)
-		local f = math.tan(math.rad(kam.FieldOfView / 2))
+		local f = math.tan(math.rad(VP_FOV / 2))
 		local x = (w.X / -w.Z) / (f * VP_W / VP_H)
 		local y = (w.Y / -w.Z) / f
 		return Vector2.new(SX - VP_W / 2 + (1 + x) * VP_W / 2, VP_Y - VP_H / 2 + (1 - y) * VP_H / 2)
 	end
-	local usta = naEkran(Vector3.new(0, H, 0))
-	local swiecenie -- neonowe dno skrzyni po otwarciu
+	local usta = naEkran(Vector3.new(0, H, 0)) -- środek wylotu skrzyni, stąd biją snopy
+	local neon -- glowing inside of the chest, appears after OPEN
 
-	-- snop światła z wylotu do góry
-	local snop = ramka(panel, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromOffset(usta.X, usta.Y),
-		Size = UDim2.fromOffset(0, 0),
-		BackgroundColor3 = kolor,
-		ZIndex = 55,
-	})
-	gradient(snop, { { 0, 1 }, { 0.25, 0.65 }, { 0.5, 0.05 }, { 0.75, 0.65 }, { 1, 1 } }, 0)
-	local rdzen = ramka(snop, {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromScale(0.3, 1),
-		BackgroundColor3 = BIALY,
-		ZIndex = 55,
-	})
-	gradient(rdzen, { { 0, 1 }, { 0.5, 0 }, { 1, 1 } }, 0)
+	-- light beams: each is a stack of blocks, narrow and bright at the mouth, wide and faint at the end.
+	-- The frame is centred on the mouth (rotation turns around the centre), only its upper half is filled.
+	local beams = {}
+	for i = 1, 9 do
+		local b = ramka(panel, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(usta.X, usta.Y),
+			Size = UDim2.new(),
+			BackgroundTransparency = 1,
+			Visible = false,
+			ZIndex = 55,
+		})
+		local blocks = {}
+		for j = 1, BEAM_BLOCKS do
+			blocks[j] = ramka(b, {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.fromScale(0.5, 0.5 - (j - 1) / BEAM_BLOCKS / 2),
+				Size = UDim2.fromScale(0.3 + 0.7 * (j - 1) / (BEAM_BLOCKS - 1), 0.5 / BEAM_BLOCKS),
+				BackgroundColor3 = kolor,
+			})
+		end
+		beams[i] = { frame = b, blocks = blocks }
+	end
 	local wylot = ramka(panel, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(usta.X, usta.Y),
-		Size = UDim2.fromOffset(0, 0),
+		Size = UDim2.new(),
 		BackgroundColor3 = kolor,
 		BackgroundTransparency = 0.35,
 		ZIndex = 55,
 	})
 	gradient(wylot, { { 0, 1 }, { 0.5, 0 }, { 1, 1 } }, 0)
 
-	-- kwadrat łupu (placeholder obrazka) z poświatą
-	local poswiata = ramka(panel, {
+	-- twelve-pointed star behind the item, only during the reveal
+	local star = ramka(panel, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(KW.X, KW.Y),
-		Size = UDim2.fromOffset(0, 0),
-		BackgroundColor3 = kolor,
-		BackgroundTransparency = 0.5,
+		Position = UDim2.fromOffset(ITEM_POS.X, ITEM_POS.Y),
+		Size = UDim2.fromOffset(200, 200),
+		BackgroundTransparency = 1,
+		Visible = false,
 		ZIndex = 56,
 	})
-	local kwadrat = ramka(panel, {
+	local starScale = Instance.new("UIScale")
+	starScale.Parent = star
+	for i = 0, 11 do
+		local long = i % 2 == 0
+		local spike = ramka(star, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(16, long and 184 or 140),
+			BackgroundTransparency = 1,
+			Rotation = i * 30,
+		})
+		for j, width in { 1, 0.5, 0.25 } do
+			ramka(spike, {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.fromScale(0.5, 0.2 - (j - 1) * 0.0667 + 0.0667),
+				Size = UDim2.fromScale(width, 0.07),
+				BackgroundColor3 = kolor:Lerp(BIALY, 0.25),
+			})
+		end
+	end
+
+	-- the item: silhouette in the rarity colour, the emoji (or picture), white silhouette for flashes
+	local item = ramka(panel, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(KW.X, KW.Y),
-		Size = UDim2.fromOffset(0, 0),
-		BackgroundColor3 = kolor,
+		Size = UDim2.fromOffset(ITEM_SIZE, ITEM_SIZE),
+		BackgroundTransparency = 1,
 		Visible = false,
 		ZIndex = 57,
 	})
-	local obrysKw = obrys(kwadrat, BIALY, 4)
-	gradient(kwadrat, nil, 90, ColorSequence.new(BIALY, Color3.fromRGB(170, 170, 170)))
-	local blikKw = ramka(kwadrat, {
-		Position = UDim2.fromScale(0.12, 0.1),
-		Size = UDim2.fromScale(0.32, 0.12),
-		BackgroundColor3 = BIALY,
-		BackgroundTransparency = 0.45,
-		ZIndex = 57,
-	})
+	local itemScale = Instance.new("UIScale")
+	itemScale.Parent = item
+	local function silhouetteLayer(z)
+		return { holder = ramka(item, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = z }), frames = {} }
+	end
+	local outline, whiteout = silhouetteLayer(1), silhouetteLayer(3)
+	whiteout.holder.Visible = false
+	local emojiLabel = Instance.new("TextLabel")
+	emojiLabel.BackgroundTransparency = 1
+	emojiLabel.FontFace = CZCIONKA
+	emojiLabel.TextColor3 = BIALY
+	emojiLabel.TextSize = math.round(ITEM_SIZE * ItemIcons.TEXT_SIZE)
+	emojiLabel.Size = UDim2.fromScale(1, 1)
+	emojiLabel.ZIndex = 2
+	emojiLabel.Parent = item
+	local picture
 	if dane.ikona and dane.ikona ~= "" then
-		local obraz = Instance.new("ImageLabel")
-		obraz.BackgroundTransparency = 1
-		obraz.Image = dane.ikona
-		obraz.ResampleMode = Enum.ResamplerMode.Pixelated
-		obraz.AnchorPoint = Vector2.new(0.5, 0.5)
-		obraz.Position = UDim2.fromScale(0.5, 0.5)
-		obraz.Size = UDim2.fromScale(0.85, 0.85)
-		obraz.ZIndex = 58
-		obraz.Parent = kwadrat
+		picture = Instance.new("ImageLabel")
+		picture.BackgroundTransparency = 1
+		picture.Image = dane.ikona
+		picture.ResampleMode = Enum.ResamplerMode.Pixelated
+		picture.Size = UDim2.fromScale(1, 1)
+		picture.Visible = false
+		picture.ZIndex = 2
+		picture.Parent = item
+	end
+	local function drawSilhouette(layer, rects, color)
+		for i, r in rects do
+			local f = layer.frames[i]
+			if not f then
+				f = ramka(layer.holder, {})
+				layer.frames[i] = f
+			end
+			-- a little overlap, so no gaps show between the rectangles
+			f.Position = UDim2.fromScale(r[1] / ItemIcons.GRID, r[2] / ItemIcons.GRID)
+			f.Size = UDim2.fromScale((r[3] + 0.1) / ItemIcons.GRID, (r[4] + 0.1) / ItemIcons.GRID)
+			f.BackgroundColor3 = color
+			f.Visible = true
+		end
+		for i = #rects + 1, #layer.frames do
+			layer.frames[i].Visible = false
+		end
+	end
+	local shownEmoji
+	local function showEmoji(emoji, color)
+		shownEmoji = emoji
+		emojiLabel.Text = emoji
+		drawSilhouette(outline, ItemIcons.silhouette(emoji), color)
 	end
 
 	-- cząstki (nad wszystkim oprócz napisów i paska)
@@ -383,15 +470,61 @@ function M.pokaz(rodzic, dane, opcje)
 		ZIndex = 58,
 	})
 
+	-- expanding pixel rings (two are enough: they last at most 0.35 s)
+	local rings = {}
+	for i = 1, 2 do
+		local ring = { squares = {}, age = 1, life = 0 }
+		for j = 1, RING_SQUARES do
+			ring.squares[j] = ramka(warstwaCzastek, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				BackgroundColor3 = BIALY,
+				Visible = false,
+			})
+		end
+		rings[i] = ring
+	end
+	local nextRing = 1
+	local function startRing(pos, from, to, grow, life)
+		local ring = rings[nextRing]
+		nextRing = nextRing % #rings + 1
+		ring.pos, ring.from, ring.to, ring.grow, ring.life, ring.age = pos, from * UNIT, to * UNIT, grow, life, 0
+	end
+	local function updateRings(dt)
+		for _, ring in rings do
+			if ring.age < ring.life then
+				ring.age += dt
+				local on = ring.age < ring.life
+				local q = klamra(ring.age / ring.grow)
+				local radius = ring.from + (ring.to - ring.from) * outCubic(q)
+				local size = math.max(4, siatka(14 * (1 - ring.age / ring.life), 4))
+				for j, s in ring.squares do
+					local a = j / RING_SQUARES * math.pi * 2
+					s.Visible = on
+					s.Size = UDim2.fromOffset(size, size)
+					s.Position = UDim2.fromOffset(siatka(ring.pos.X + math.cos(a) * radius, 4), siatka(ring.pos.Y + math.sin(a) * radius, 4))
+				end
+			end
+		end
+	end
+
+	-- small sparkles circling the revealed item
+	local orbiters = {}
+	for i = 1, 6 do
+		orbiters[i] = ramka(warstwaCzastek, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = i % 2 == 0 and BIALY or kolor:Lerp(BIALY, 0.4),
+			Visible = false,
+		})
+	end
+
 	-- napisy u góry
 	local lRzadkosc = napis(panel, string.upper(dane.rzadkosc or ""), 18, 40, 40, kolor, 60)
 	local lNazwa = napis(panel, dane.nazwa or "", 66, 32, 32, BIALY, 60)
-	local lOpis = napis(panel, dane.opis or "", 104, 36, 24, Color3.fromRGB(190, 230, 225), 60)
-	local napisy = { { lRzadkosc, 18, 0.15 }, { lNazwa, 66, 0.27 }, { lOpis, 104, 0.39 } }
-	for _, n in napisy do
-		n[1].TextTransparency = 1
-		n[1].TextStrokeTransparency = 1
-	end
+	local lOpis = napis(panel, dane.opis or "", 104, 44, 22, Color3.fromRGB(190, 230, 225), 60)
+	lRzadkosc.Visible, lNazwa.Visible, lOpis.Visible = false, false, false
+	-- small rarity name above the item while it is rolling
+	local tierLabel = napis(panel, "", ITEM_POS.Y - 74, 18, 18, kolor, 60)
+	tierLabel.Visible = false
 
 	-- dolny pasek z przyciskami
 	local pasek = ramka(panel, {
@@ -423,36 +556,24 @@ function M.pokaz(rodzic, dane, opcje)
 	})
 
 	---------------------------------------------------------------- cząstki
-	local czastki = {}
+	-- frames are reused: a finished particle goes back to `spare` instead of being destroyed
+	local czastki, spare = {}, {}
 	local function czastka(c)
-		if #czastki > 320 then
+		if #czastki >= MAX_PARTICLES then
 			return
 		end
-		local g = ramka(warstwaCzastek, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.fromOffset(c.w, c.h),
-			BackgroundColor3 = c.kolor,
-			ZIndex = 58,
-		})
-		if c.obrys then
-			c.uis = obrys(g, c.obrys, c.grubosc or 2)
-		end
+		local g = table.remove(spare) or ramka(warstwaCzastek, { AnchorPoint = Vector2.new(0.5, 0.5) })
+		g.Size = UDim2.fromOffset(c.w, c.h)
+		g.BackgroundColor3 = c.kolor
+		g.Position = UDim2.fromOffset(c.x, c.y)
+		g.Visible = true
 		c.g, c.zycie = g, 0
 		c.vx, c.vy = c.vx or 0, c.vy or 0
 		c.grav, c.opor = c.grav or 0, c.opor or 0
 		table.insert(czastki, c)
-		g.Position = UDim2.fromOffset(c.x, c.y)
-		return c
 	end
 	local function los(a, b)
 		return a + math.random() * (b - a)
-	end
-	local KOLORY_KONFETTI = { ZLOTO, BIALY, Color3.fromRGB(255, 90, 140), Color3.fromRGB(80, 220, 255), Color3.fromRGB(120, 240, 120) }
-	local function moneta(x, y, vx, vy)
-		czastka({
-			x = x, y = y, vx = vx, vy = vy, grav = 900, w = 12, h = 12, kolor = ZLOTO,
-			obrys = Color3.fromRGB(170, 105, 10), max = los(0.9, 1.3), obrot = los(8, 16),
-		})
 	end
 	local function iskra(x, y, k, rozm)
 		czastka({
@@ -460,14 +581,38 @@ function M.pokaz(rodzic, dane, opcje)
 			max = los(0.5, 0.9), migotanie = true,
 		})
 	end
+	-- coin or silver crystal floating slowly up out of the chest
+	local function floater()
+		czastka({
+			x = usta.X + los(-75, 75), y = usta.Y - los(0, 20), vx = los(-22, 22), vy = los(-75, -40), w = 10, h = 12,
+			kolor = math.random() < 0.65 and ZLOTO or SILVER, max = los(1.3, 2.1), obrot = los(5, 9),
+		})
+	end
+	-- burst in all directions
+	local function burst(pos, count, color, slow, fast, grav)
+		for _ = 1, count do
+			local a, v = los(0, math.pi * 2), los(slow, fast)
+			local s = los(5, 11)
+			czastka({
+				x = pos.X, y = pos.Y, vx = math.cos(a) * v, vy = math.sin(a) * v, grav = grav, opor = 2, w = s, h = s,
+				kolor = math.random() < 0.6 and color or BIALY, max = los(0.4, 0.9),
+			})
+		end
+	end
+	-- thin vertical streak flying up
+	local function streak(x, y, color)
+		czastka({ x = x, y = y, vy = -los(280, 620), opor = 0.8, w = 4, h = los(16, 44), kolor = color, max = los(0.35, 0.7) })
+	end
 	local function aktualizujCzastki(dt)
 		for i = #czastki, 1, -1 do
 			local c = czastki[i]
 			c.zycie += dt
 			local k = c.zycie / c.max
 			if k >= 1 then
-				c.g:Destroy()
-				table.remove(czastki, i)
+				c.g.Visible = false
+				table.insert(spare, c.g)
+				czastki[i] = czastki[#czastki]
+				czastki[#czastki] = nil
 				continue
 			end
 			c.vy += c.grav * dt
@@ -479,7 +624,7 @@ function M.pokaz(rodzic, dane, opcje)
 			local g = c.g
 			g.Position = UDim2.fromOffset(siatka(c.x, 4), siatka(c.y, 4))
 			local w, h = c.w, c.h
-			if c.obrot then -- moneta/konfetti obraca się (zwęża w poziomie)
+			if c.obrot then -- moneta obraca się (zwęża w poziomie)
 				w = w * math.max(0.15, math.abs(math.cos(c.zycie * c.obrot)))
 			end
 			if c.migotanie then
@@ -488,51 +633,189 @@ function M.pokaz(rodzic, dane, opcje)
 			end
 			g.Size = UDim2.fromOffset(math.max(4, siatka(w, 4)), math.max(4, siatka(h, 4)))
 			-- pod koniec życia mruga zamiast płynnie zanikać
-			local zanik = k > 0.7 and math.floor(c.zycie * 20) % 2 == 0 and 1 or 0
-			g.BackgroundTransparency = zanik
-			if c.uis then
-				c.uis.Transparency = zanik
+			g.Visible = k <= 0.7 or math.floor(c.zycie * 20) % 2 == 1
+		end
+	end
+
+	---------------------------------------------------------------- stan animacji
+	local faza, t, tFazy = "wejscie", 0, 0
+	local wybrano = false
+	local polaczenie
+	local doIskry, toFloater, toStreak = 0, 0, 0
+
+	local function tierColor(level)
+		return kolory[level] or kolor
+	end
+	local function tierStart(level)
+		return FIRST_TIER + TIER_TIME * (level - 1)
+	end
+	local landTime = tierStart(poziom) + LAND_AFTER
+	local revealTime = landTime + REVEAL_AFTER
+
+	local flash = { time = -10, peak = 0, length = 1 }
+	local shake = { time = -10, power = 0, length = 1 }
+	local function startFlash(peak, length)
+		flash.time, flash.peak, flash.length = t, peak, length
+	end
+	local function startShake(power, length)
+		shake.time, shake.power, shake.length = t, power, length
+	end
+
+	local tier, tierTime = 0, 0 -- current rarity level and the moment it started
+	local swapTime, slowSwap = -10, false -- last item change
+	local landed = false
+	local hopTime = -10
+
+	local function setNeon(color)
+		neon.Color = color
+		wylot.BackgroundColor3 = color
+	end
+
+	-- lays out the fan of a rarity level; its length is then animated by setBeams
+	local activeBeams = 0
+	local function layBeams(fan, color)
+		activeBeams = #fan
+		for i, b in beams do
+			local spec = fan[i]
+			b.frame.Visible = false
+			if spec then
+				b.frame.Rotation = spec[1]
+				for j, block in b.blocks do
+					local fade = (j - 1) / (BEAM_BLOCKS - 1)
+					block.BackgroundColor3 = color:Lerp(BIALY, 0.25 * (1 - fade))
+					block.BackgroundTransparency = 1 - spec[2] * (0.62 - 0.44 * fade)
+				end
+			end
+		end
+	end
+	local function setBeams(length, width)
+		for i = 1, activeBeams do
+			beams[i].frame.Visible = length > 1 and width > 1
+			beams[i].frame.Size = UDim2.fromOffset(width, length * 2)
+		end
+	end
+
+	---------------------------------------------------------------- zdarzenia po OPEN
+	local events = {} -- { time after OPEN, function }, sorted by time
+	local function at(time, fn)
+		table.insert(events, { time, fn })
+	end
+
+	at(0, function()
+		neon = ModelSkrzyni.czesc(model, "Part", Vector3.new(ModelSkrzyni.SZER - 0.3, 0.1, D - 0.3), CFrame.new(0, H - 0.03, 0), tierColor(1), Enum.Material.Neon)
+		table.insert(czesci, { neon, neon.CFrame, false })
+		setNeon(tierColor(1))
+		layBeams({ { -14, 0.8 }, { 0, 1 }, { 14, 0.8 } }, tierColor(1))
+	end)
+
+	at(BURST_TIME, function()
+		graj("otwarcie_ruletka")
+		startFlash(0.55, 0.3)
+		startShake(10, 0.45)
+		startRing(usta, 6, 32, 0.25, 0.35)
+		burst(usta - Vector2.new(0, 10), 50, tierColor(1), 120, 520, 350)
+		for _ = 1, 7 do
+			floater()
+		end
+		layBeams(FANS[1], tierColor(1))
+	end)
+
+	local finalEmoji = ItemIcons.forItem(dane.nazwa, poziom)
+	local lastPick -- two changes in a row never show the same item
+	for level = 1, poziom do
+		local start, color = tierStart(level), tierColor(level)
+		at(start, function()
+			if level > 1 then -- the previous item falls apart
+				local pos = item.Position
+				local from = Vector2.new(pos.X.Offset, pos.Y.Offset)
+				burst(from, 34, tierColor(level - 1), 60, 330, 500)
+				startRing(from, 5, 18, 0.15, 0.2)
+				startFlash(0.2, 0.2)
+				hopTime = t
+			end
+			tier, tierTime = level, t
+			setNeon(color)
+			vp.LightColor = LIGHT:Lerp(color, 0.25)
+			layBeams(FANS[level] or FANS[1], color)
+			tierLabel.Text = level == poziom and lRzadkosc.Text or TIER_NAMES[level]
+			tierLabel.TextColor3 = color
+			item.Visible = true
+		end)
+		-- item changes
+		local function swapAt(time, slow)
+			at(time, function()
+				local pick
+				repeat -- the drawn item does not show while the changes slow down
+					pick = ItemIcons.random(level, lastPick)
+				until not slow or pick ~= finalEmoji
+				lastPick = pick
+				showEmoji(lastPick, color)
+				swapTime, slowSwap = t, slow
+			end)
+		end
+		local fast = level == poziom and SLOW_FROM or TIER_TIME
+		for i = 0, math.round(fast / SWAP_TIME) - 1 do
+			swapAt(start + i * SWAP_TIME, false)
+		end
+		if level == poziom then
+			local time = start + SLOW_FROM
+			for _, wait in SLOW_SWAPS do -- each picture stays a little longer than the one before
+				swapAt(time, true)
+				time += wait
 			end
 		end
 	end
 
-	---------------------------------------------------------------- ruletka: kiedy kwadrat zmienia kolor (coraz wolniej)
-	local zmiany = {}
-	local N = 15 + poziom * 2
-	local nastepny = idxCelu
-	for k = N, 1, -1 do
-		local idx = nastepny
-		if k < N then
-			repeat
-				idx = math.random(1, #kolory)
-			until #kolory == 1 or idx ~= nastepny
+	at(landTime, function()
+		landed = true
+		showEmoji(finalEmoji, kolor)
+		if picture then
+			picture.Visible, emojiLabel.Visible, outline.holder.Visible = true, false, false
+		else
+			drawSilhouette(whiteout, ItemIcons.silhouette(shownEmoji), BIALY)
+			whiteout.holder.Visible = true
 		end
-		zmiany[k] = { czas = czasRuletki * ((k - 1) / (N - 1)) ^ 1.7, idx = idx }
-		nastepny = idx
-	end
+		startRing(ITEM_POS, 12, 28, 0.2, 0.22)
+		for _ = 1, 14 do
+			iskra(ITEM_POS.X + los(-55, 55), ITEM_POS.Y + los(-55, 55), math.random() < 0.5 and kolor or BIALY, los(5, 11))
+		end
+	end)
 
-	---------------------------------------------------------------- przebieg
-	local faza, t, tFazy = "wejscie", 0, 0
-	local kolorTeraz = kolor
-	local ostatniaZmiana, ostatniIdx = -1, 0
-	local katPromieni = 0
-	local doIskry, doKwadratu = 0, 0
-	local wybrano = false
-	local polaczenie
+	at(revealTime, function()
+		faza, tFazy = "odslona", t
+		graj("odslona")
+		startFlash(0.4, 0.25)
+		startShake(8, 0.4)
+		startRing(ITEM_POS, 10, 34, 0.18, 0.28)
+		for _ = 1, 40 do
+			streak(ITEM_POS.X + los(-85, 85), ITEM_POS.Y + los(-20, 60), kolor:Lerp(BIALY, los(0, 0.4)))
+		end
+		for i = 1, 14 do -- flat shards to both sides
+			czastka({
+				x = ITEM_POS.X, y = ITEM_POS.Y + los(-30, 30), vx = (i % 2 == 0 and 1 or -1) * los(350, 800), opor = 2.5,
+				w = los(14, 30), h = 4, kolor = math.random() < 0.6 and kolor or BIALY, max = los(0.3, 0.55),
+			})
+		end
+		burst(ITEM_POS, 24, kolor, 150, 500, 300)
+		star.Visible = true
+		lRzadkosc.Visible, lNazwa.Visible, lOpis.Visible = true, true, true
+		lNazwa.MaxVisibleGraphemes, lOpis.MaxVisibleGraphemes = 0, 0
+		for _, r in rays do
+			r.frame.Visible = true
+		end
+	end)
+	table.sort(events, function(a, b)
+		return a[1] < b[1]
+	end)
+	local nextEvent = 1
+	local openTime = 0
 
 	local function nowaFaza(f)
 		faza, tFazy = f, t
 	end
-	local function ustawKolor(k)
-		kolorTeraz = k
-		snop.BackgroundColor3 = k
-		wylot.BackgroundColor3 = k
-		for _, p in promienie do
-			p.r.BackgroundColor3 = k
-		end
-		if swiecenie then
-			swiecenie.Color = k
-		end
+	local function open()
+		openTime = t
+		nowaFaza("otwiera")
 	end
 
 	local function zamknij(w)
@@ -551,24 +834,23 @@ function M.pokaz(rodzic, dane, opcje)
 
 	bOtworz.MouseButton1Click:Connect(function()
 		if faza == "czeka" or faza == "wejscie" then
-			nowaFaza("otwiera")
-			graj("otwarcie_ruletka")
+			open()
 		end
 	end)
 	bWyrzuc.MouseButton1Click:Connect(function()
-		if faza == "odslona" and t - tFazy > 0.6 then
+		if faza == "odslona" and t - tFazy > BUTTONS_AT then
 			zamknij("wyrzuc")
 		end
 	end)
 	bZabierz.MouseButton1Click:Connect(function()
-		if faza == "odslona" and t - tFazy > 0.6 then
+		if faza == "odslona" and t - tFazy > BUTTONS_AT then
 			zamknij("zabierz")
 		end
 	end)
 
-	-- skrzynia w oknie: przesunięcie/obrót całości i kąt wieka
-	local function ustawSkrzynie(przes, katWieka)
-		local zw = przes * zawias * CFrame.Angles(katWieka, 0, 0)
+	-- skrzynia w oknie: przesunięcie/obrót całości, kąt wieka i jego uniesienie nad zawias
+	local function ustawSkrzynie(przes, katWieka, uniesienie)
+		local zw = przes * CFrame.new(0, uniesienie or 0, 0) * zawias * CFrame.Angles(katWieka, 0, 0)
 		for _, c in czesci do
 			c[1].CFrame = c[3] and zw * c[2] or przes * c[2]
 		end
@@ -582,206 +864,229 @@ function M.pokaz(rodzic, dane, opcje)
 		return math.min(1, (a.Y - 24) / WY, (a.X - 24) / SZ)
 	end
 
+	-- chest between OPEN and the end: placement, lid angle in degrees, lid height
+	local function chestPose(a)
+		if a < BURST_TIME then
+			local p = a / BURST_TIME
+			local move = CFrame.new(0.09 * p * math.sin(a * 75), 0.22 * p * math.abs(math.sin(a * 22)), 0)
+				* CFrame.Angles(0, 0, 0.05 * p * math.sin(a * 60))
+			return move, 2 + 6 * p * math.abs(math.sin(a * 38)), 0
+		end
+		-- shivers harder and harder just before the next rarity
+		local move = CFrame.new(0, 0.04 * math.sin(t * 2), 0)
+		if tier > 0 and tier < poziom then
+			local p = klamra((a - (tierStart(tier + 1) - WARNING_TIME)) / WARNING_TIME)
+			move *= CFrame.new(0.1 * p * math.sin(t * 80), 0, 0) * CFrame.Angles(0, 0, 0.04 * p * math.sin(t * 65))
+		end
+		local hop = klamra((t - hopTime) / 0.25)
+		move *= CFrame.new(0, 0.3 * math.sin(hop * math.pi), 0)
+		if faza == "odslona" or faza == "zamykanie" then
+			move *= CFrame.Angles(0, 0, 0.03 * math.sin((a - revealTime) * 3))
+		end
+		local q = (a - BURST_TIME) / LID_FLIGHT
+		if q < 1 then
+			return move, (105 + 360) * outCubic(q), 2.6 * math.sin(math.pi * q)
+		end
+		local b = a - BURST_TIME - LID_FLIGHT
+		return move, 105 - 12 * math.exp(-7 * b) * math.cos(28 * b), 0
+	end
+
+	-- everything between OPEN and the reveal
+	local function rollFrame(a, dt)
+		sOtworz.Scale = 1 - klamra(a / 0.15)
+		bOtworz.Visible = a < 0.15
+
+		if a < BURST_TIME then
+			local p = a / BURST_TIME
+			setBeams(siatka((40 + 55 * p) * (0.8 + 0.2 * math.sin(a * 40)), 4), 24)
+			wylot.Size = UDim2.fromOffset(siatka(190 * p, 4), 8)
+			doIskry -= dt
+			if doIskry <= 0 then
+				doIskry = 0.05
+				iskra(usta.X + los(-90, 90), usta.Y + los(-20, 25), math.random() < 0.6 and tierColor(1) or BIALY, los(4, 8))
+			end
+			return
+		end
+
+		local since = t - tierTime
+		wylot.Size = UDim2.fromOffset(siatka(200 + 16 * math.sin(t * 15), 8), 20)
+		if tier == 0 then
+			setBeams(BEAM_LENGTH * outCubic(klamra((a - BURST_TIME) / 0.05)), BEAM_WIDTH)
+			return
+		end
+		-- in Common the fan already shines since the burst, the next ones grow from zero
+		setBeams(BEAM_LENGTH * (tier == 1 and 1 or outCubic(klamra(since / 0.3))), BEAM_WIDTH)
+
+		-- flight out of the chest, then gentle swaying
+		local q = klamra(since / FLIGHT_TIME)
+		local pos = usta:Lerp(ITEM_POS, outBack(q))
+		local sway = q >= 1 and 5 * math.sin((since - FLIGHT_TIME) * 4) or 0
+		item.Position = UDim2.fromOffset(pos.X, pos.Y + sway)
+		item.Rotation = q < 1 and 360 * outCubic(q) or 0
+		local scale = 1 / 3 + 2 / 3 * q
+		if landed then
+			local after = a - landTime
+			scale = 1.35 - 0.35 * outCubic(klamra(after / 0.3))
+			local white = klamra(after / 0.15)
+			whiteout.holder.Visible = not picture and white < 1
+			for _, f in whiteout.frames do
+				f.BackgroundTransparency = 0.2 + 0.8 * white
+			end
+		elseif slowSwap then
+			scale = 1.1 - 0.1 * klamra((t - swapTime) / 0.1)
+		end
+		itemScale.Scale = scale
+
+		local shown = klamra((since - 0.25) / 0.15)
+		tierLabel.Visible = shown > 0
+		tierLabel.TextTransparency, tierLabel.TextStrokeTransparency = 1 - shown, 1 - shown
+
+		-- the glow blinks between this rarity and the next one just before the change
+		if tier < poziom and a > tierStart(tier + 1) - WARNING_TIME then
+			setNeon(tierColor(math.floor(a * 24) % 2 == 0 and tier or tier + 1))
+		end
+		if tier == poziom then -- slight zoom while the items slow down
+			kam.FieldOfView = VP_FOV / (1 + 0.03 * klamra((since - SLOW_FROM) / 1.2))
+		end
+
+		-- streaks and sparks from the mouth, more for rarer levels
+		toStreak -= dt
+		if toStreak <= 0 then
+			toStreak = 0.07 / (0.6 + 0.4 * tier)
+			streak(usta.X + los(-60, 60), usta.Y - los(0, 30), tierColor(tier):Lerp(BIALY, los(0, 0.5)))
+		end
+		doIskry -= dt
+		if doIskry <= 0 then
+			doIskry = 0.08 / (0.6 + 0.4 * tier)
+			iskra(usta.X + los(-130, 130), usta.Y - los(-10, 230), math.random() < 0.6 and tierColor(tier) or BIALY, los(4, 9))
+		end
+	end
+
+	-- the item is known: name, description, buttons
+	local function revealFrame(ft, dt)
+		local gone = klamra(ft / 0.2)
+		setBeams(BEAM_LENGTH, BEAM_WIDTH * (1 - gone))
+		tierLabel.TextTransparency, tierLabel.TextStrokeTransparency = gone, gone
+		tierLabel.Visible = gone < 1
+		wylot.Size = UDim2.fromOffset(siatka(180 + 10 * math.sin(t * 4), 8), 20)
+
+		whiteout.holder.Visible = false
+		local scale = REVEAL_SCALE * (1.9 - 0.9 * outCubic(klamra(ft / 0.45)))
+		local y = ITEM_POS.Y + 5 * math.sin(ft * 2.2)
+		itemScale.Scale = scale
+		item.Rotation = 0
+		item.Position = UDim2.fromOffset(ITEM_POS.X, y)
+		star.Position = item.Position
+		starScale.Scale = outBack(klamra(ft / 0.35)) * (1 + 0.05 * math.sin(ft * 5))
+		star.Rotation = ft * 12
+		local show = klamra(ft / 0.3)
+		for _, r in rays do
+			r.frame.Rotation = siatka(r.angle + ft * 14, 1)
+			r.frame.BackgroundTransparency = 1 - 0.55 * show
+		end
+		for i, o in orbiters do
+			local a = ft * 1.6 + i / #orbiters * math.pi * 2
+			local s = siatka(9 * math.abs(math.sin(ft * 4 + i * 1.7)), 4)
+			o.Visible = show >= 1 and s > 0
+			o.Size = UDim2.fromOffset(s, s)
+			o.Position = UDim2.fromOffset(siatka(ITEM_POS.X + math.cos(a) * 84, 4), siatka(y + math.sin(a) * 60, 4))
+		end
+
+		lRzadkosc.Position = UDim2.fromOffset(SX, siatka(18 - 70 * (1 - outBack(klamra(ft / 0.35))), 2))
+		lNazwa.MaxVisibleGraphemes = math.max(0, math.floor((ft - 0.3) * 30))
+		lOpis.MaxVisibleGraphemes = math.max(0, math.floor((ft - 0.7) * 40))
+
+		-- przyciski wjeżdżają od dołu
+		local kb = klamra((ft - BUTTONS_AT) / 0.3)
+		bWyrzuc.Visible, bZabierz.Visible = kb > 0, kb > 0
+		local yb = PASEK_H / 2 + 90 * (1 - outBack(kb))
+		bWyrzuc.Position = UDim2.fromOffset(PW / 2 - 100, yb)
+		bZabierz.Position = UDim2.fromOffset(PW / 2 + 100, yb)
+
+		doIskry -= dt
+		if doIskry <= 0 then
+			doIskry = 0.16 - 0.025 * poziom
+			local a, r = los(0, math.pi * 2), los(70, 130)
+			iskra(ITEM_POS.X + math.cos(a) * r, ITEM_POS.Y + math.sin(a) * r, math.random() < 0.5 and kolor or BIALY, los(5, 10))
+		end
+	end
+
 	local function klatka(dtPrawdziwe)
 		local dt = math.min(dtPrawdziwe, 1 / 20) * ster.tempo
 		if dt <= 0 then
 			return
 		end
 		t += dt
-		local ft = t - tFazy
 		local baza = skalaBazowa()
-		katPromieni += dt * 14
+		local przes, kat, uniesienie = CFrame.identity, 0, 0
 
-		-- skrzynia: podskok i kołysanie przed otwarciem, potem spokojne "oddychanie"
-		local kat = ModelSkrzyni.KAT_OTWARCIA
-		local przes
-		if faza == "wejscie" or faza == "czeka" then
+		if faza == "wejscie" or faza == "czeka" then -- podskoki i kołysanie przed otwarciem
+			local ft = t - tFazy
 			local f = (t % 1.2) / 1.2
 			local skok = f < 0.3 and 0.35 * math.sin(f / 0.3 * math.pi) or 0
-			kat = 0
 			przes = CFrame.new(0, skok, 0) * CFrame.Angles(0, 0, 0.06 * math.sin(t * 3))
-		else
-			przes = CFrame.new(0, 0.04 * math.sin(t * 2), 0)
-		end
-
-		if faza == "wejscie" then
-			local k = klamra(ft / 0.3)
-			skalaOkna.Scale = baza * (0.6 + 0.4 * outBack(k))
-			tlo.BackgroundTransparency = 1 - 0.45 * k
-			if k >= 1 then
-				nowaFaza("czeka")
-			end
-		elseif faza == "czeka" then
-			skalaOkna.Scale = baza
-			sOtworz.Scale = 1 + 0.04 * math.sin(t * 6)
-			doIskry -= dt
-			if doIskry <= 0 then
-				doIskry = 0.18
-				iskra(usta.X + los(-90, 90), usta.Y + los(-60, 30), math.random() < 0.5 and ZLOTO or BIALY, los(4, 8))
-			end
-			if opcje.autoOtworz and ft >= opcje.autoOtworz then
-				nowaFaza("otwiera")
-			end
-			if faza == "otwiera" then
-				graj("otwarcie_ruletka")
-			end
-		elseif faza == "otwiera" then
-			skalaOkna.Scale = baza
-			ft = t - tFazy
-			sOtworz.Scale = 1 - klamra(ft / 0.15)
-			bOtworz.Visible = ft < 0.15
-			kat = ModelSkrzyni.KAT_OTWARCIA * outBack(klamra(ft / 0.35))
-			przes = CFrame.new(0, 0.3 * math.sin(klamra(ft / 0.3) * math.pi), 0)
-			if not swiecenie then
-				swiecenie = ModelSkrzyni.czesc(model, "Part", Vector3.new(ModelSkrzyni.SZER - 0.3, 0.1, D - 0.3), CFrame.new(0, H - 0.03, 0), kolor, Enum.Material.Neon)
-				table.insert(czesci, { swiecenie, swiecenie.CFrame, false })
-				for _ = 1, math.floor(8 * moc) do
-					moneta(usta.X + los(-30, 30), usta.Y - 10, los(-220, 220), los(-650, -380))
+			if faza == "wejscie" then
+				local k = klamra(ft / 0.3)
+				skalaOkna.Scale = baza * (0.6 + 0.4 * outBack(k))
+				tlo.BackgroundTransparency = 1 - 0.45 * k
+				if k >= 1 then
+					nowaFaza("czeka")
 				end
-			end
-			local k = klamra((ft - 0.08) / 0.3)
-			snop.Size = UDim2.fromOffset(110 * outCubic(k), (usta.Y + 20) * outCubic(k))
-			wylot.Size = UDim2.fromOffset(siatka(200 * k, 4), siatka(20 * k, 4))
-			if ft >= 0.4 then
-				nowaFaza("ruletka")
-			end
-		elseif faza == "ruletka" then
-			-- kolor kwadratu: ostatnia zmiana, która już nastąpiła
-			local idx = zmiany[1].idx
-			local tZm = 0
-			for _, z in zmiany do
-				if z.czas <= ft then
-					idx, tZm = z.idx, z.czas
+			else
+				skalaOkna.Scale = baza
+				sOtworz.Scale = 1 + 0.04 * math.sin(t * 6)
+				doIskry -= dt
+				if doIskry <= 0 then
+					doIskry = 0.18
+					iskra(usta.X + los(-90, 90), usta.Y + los(-60, 30), math.random() < 0.5 and ZLOTO or BIALY, los(4, 8))
 				end
-			end
-			if idx ~= ostatniIdx or tZm ~= ostatniaZmiana then
-				ostatniIdx, ostatniaZmiana = idx, tZm
-				ustawKolor(kolory[idx])
-				kwadrat.BackgroundColor3 = kolory[idx]
-				poswiata.BackgroundColor3 = kolory[idx]
-			end
-			kwadrat.Visible = true
-			local pop = 1 + 0.2 * (1 - klamra((ft - tZm) / 0.12))
-			local wejscie = outBack(klamra(ft / 0.25))
-			local rozm = siatka(78 * pop * wejscie, 4)
-			kwadrat.Size = UDim2.fromOffset(rozm, rozm)
-			poswiata.Size = UDim2.fromOffset(rozm * 1.5, rozm * 1.5)
-			poswiata.BackgroundTransparency = 0.6 + 0.1 * math.sin(t * 20)
-			-- snop pulsuje, promienie słabo
-			local szer = siatka(110 + 14 * math.sin(t * 22), 8)
-			snop.Size = UDim2.fromOffset(szer, usta.Y + 20)
-			wylot.Size = UDim2.fromOffset(siatka(200 + 20 * math.sin(t * 15), 8), 20)
-			for _, p in promienie do
-				p.r.Rotation = siatka(p.kat + katPromieni * 2, 5)
-				p.r.BackgroundTransparency = 0.55 + 0.1 * math.sin(t * 10)
-			end
-			-- w snopie lecą kwadraty w kolorach rzadkości (jak przewijane przedmioty)
-			local zwolnienie = 1 - klamra(ft / czasRuletki) * 0.7
-			doKwadratu -= dt
-			if doKwadratu <= 0 then
-				doKwadratu = 0.06 / zwolnienie
-				local r = los(16, 30)
-				czastka({
-					x = usta.X + los(-28, 28), y = usta.Y - 8, vx = los(-25, 25), vy = -los(330, 520) * zwolnienie,
-					opor = 0.6, w = r, h = r, kolor = kolory[math.random(1, #kolory)], obrys = BIALY, grubosc = 2,
-					max = los(0.7, 1),
-				})
-			end
-			doIskry -= dt
-			if doIskry <= 0 then
-				doIskry = 0.04 / moc
-				iskra(usta.X + los(-140, 140), usta.Y - los(0, 320), math.random() < 0.5 and kolorTeraz or ZLOTO, los(4, 9))
-				if math.random() < 0.12 then
-					moneta(usta.X + los(-30, 30), usta.Y - 10, los(-180, 180), los(-560, -350))
+				if opcje.autoOtworz and ft >= opcje.autoOtworz then
+					open()
 				end
-			end
-			if ft >= czasRuletki then
-				nowaFaza("odslona")
-				graj("odslona")
-				ustawKolor(kolor)
-				kwadrat.BackgroundColor3 = kolor
-				poswiata.BackgroundColor3 = kolor
-					-- wybuch: konfetti, smugi, monety
-				for _ = 1, math.floor(36 * moc) do
-					local a = los(0, math.pi * 2)
-					local v = los(250, 650)
-					czastka({
-						x = KW.X, y = KW.Y, vx = math.cos(a) * v * 1.3, vy = math.sin(a) * v - 200, grav = 700, opor = 1.6,
-						w = los(7, 11), h = los(10, 16), kolor = math.random() < 0.35 and kolor or KOLORY_KONFETTI[math.random(1, #KOLORY_KONFETTI)],
-						obrot = los(6, 14), max = los(1.2, 2),
-					})
-				end
-				for _ = 1, math.floor(16 * moc) do
-					local a = los(0, math.pi * 2)
-					local v = los(700, 1200)
-					czastka({
-						x = KW.X, y = KW.Y, vx = math.cos(a) * v, vy = math.sin(a) * v, opor = 3.2,
-						w = 8, h = 8, kolor = math.random() < 0.5 and ZLOTO or kolor, max = los(0.45, 0.7),
-					})
-				end
-				for _ = 1, math.floor(6 * moc) do
-					moneta(KW.X + los(-20, 20), KW.Y, los(-300, 300), los(-500, -200))
-				end
-			end
-		elseif faza == "odslona" then
-			-- błysk i potrząśnięcie
-			local szczyt = ({ 0.35, 0.2, 0.08, 0 })[poziom]
-			blysk.BackgroundTransparency = szczyt + (1 - szczyt) * outCubic(klamra(ft / 0.4))
-			local sila = (6 + 4 * (poziom - 1)) * (1 - klamra(ft / 0.45))
-			okno.Position = UDim2.new(0.5, siatka(los(-sila, sila), 4), 0.5, siatka(los(-sila, sila), 4))
-			skalaOkna.Scale = baza
-			-- snop się zwija, zostaje poświata wylotu
-			local z = klamra(ft / 0.3)
-			snop.Size = UDim2.fromOffset(110 * (1 - z) ^ 2, (usta.Y + 20) * (1 - 0.3 * z))
-			wylot.Size = UDim2.fromOffset(siatka(180 + 10 * math.sin(t * 4), 8), 20)
-			-- duży kwadrat łupu z obwódką i poświatą
-			local rozm = siatka(78 + (128 - 78) * outBack(klamra(ft / 0.35)), 4)
-			local unos = siatka(6 * math.sin(t * 2.2), 4)
-			kwadrat.Size = UDim2.fromOffset(rozm, rozm)
-			kwadrat.Position = UDim2.fromOffset(KW.X, KW.Y + unos)
-			obrysKw.Thickness = 5
-			poswiata.Size = UDim2.fromOffset(siatka(rozm * 1.6 + 10 * math.sin(t * 3), 8), siatka(rozm * 1.6 + 10 * math.sin(t * 3), 8))
-			poswiata.Position = kwadrat.Position
-			poswiata.BackgroundTransparency = 0.55 + 0.08 * math.sin(t * 3)
-			-- obracające się promienie w kolorze rzadkości
-			local wejscieP = klamra(ft / 0.3)
-			for _, p in promienie do
-				p.r.Rotation = siatka(p.kat + katPromieni, 5)
-				p.r.BackgroundTransparency = 1 - wejscieP * (0.75 + 0.1 * math.sin(t * 2 + p.kat))
-			end
-			-- napisy zjeżdżają z góry
-			for _, n in napisy do
-				local k = klamra((ft - n[3]) / 0.3)
-				n[1].Position = UDim2.fromOffset(SX, siatka(n[2] - 60 * (1 - outBack(k)), 2))
-				n[1].TextTransparency = 1 - klamra((ft - n[3]) / 0.15)
-				n[1].TextStrokeTransparency = n[1].TextTransparency
-			end
-			-- przyciski wjeżdżają od dołu
-			local kb = klamra((ft - 0.45) / 0.3)
-			bWyrzuc.Visible, bZabierz.Visible = ft >= 0.45, ft >= 0.45
-			local yb = PASEK_H / 2 + 90 * (1 - outBack(kb))
-			bWyrzuc.Position = UDim2.fromOffset(PW / 2 - 100, yb)
-			bZabierz.Position = UDim2.fromOffset(PW / 2 + 100, yb)
-			-- iskierki wokół łupu
-			doIskry -= dt
-			if doIskry <= 0 then
-				doIskry = 0.12 / moc
-				local a = los(0, math.pi * 2)
-				local r = los(70, 120)
-				iskra(KW.X + math.cos(a) * r, KW.Y + math.sin(a) * r, math.random() < 0.5 and kolor or BIALY, los(5, 10))
 			end
 		elseif faza == "zamykanie" then
-			local k = klamra(ft / 0.2)
+			local k = klamra((t - tFazy) / 0.2)
 			skalaOkna.Scale = baza * (1 - 0.25 * k)
 			tlo.BackgroundTransparency = 0.55 + 0.45 * k
-			okno.Visible = k < 1
 			if k >= 1 then
 				polaczenie:Disconnect()
 				calosc:Destroy()
 				return
 			end
+			if neon then
+				przes, kat, uniesienie = chestPose(t - openTime)
+				kat = math.rad(kat)
+			end
+		else
+			local a = t - openTime
+			while events[nextEvent] and events[nextEvent][1] <= a do
+				events[nextEvent][2]()
+				nextEvent += 1
+			end
+			skalaOkna.Scale = baza
+			tlo.BackgroundTransparency = 0.55
+			if faza == "odslona" then
+				revealFrame(t - tFazy, dt)
+			else
+				rollFrame(a, dt)
+				if a > BURST_TIME then
+					toFloater -= dt
+					if toFloater <= 0 then
+						toFloater = 0.25
+						floater()
+					end
+				end
+			end
+			przes, kat, uniesienie = chestPose(a)
+			kat = math.rad(kat)
+
+			local power = shake.power * (1 - klamra((t - shake.time) / shake.length))
+			local tremble = a < BURST_TIME and 3 * a / BURST_TIME * math.sin(a * 70) or 0
+			okno.Position = UDim2.new(0.5, los(-power, power) + tremble, 0.5, los(-power, power))
+			blysk.BackgroundTransparency = 1 - flash.peak * (1 - klamra((t - flash.time) / flash.length))
 		end
-		ustawSkrzynie(przes, kat)
+		ustawSkrzynie(przes, kat, uniesienie)
+		updateRings(dt)
 		aktualizujCzastki(dt)
 	end
 

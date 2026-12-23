@@ -45,6 +45,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - 50 na całą mapę, ustawione raz na początku, nie wokół gracza.
 - Okno otwiera się od razu po naciśnięciu E, ale animacja zachowuje swoją długość i przycisk OPEN.
 - Sama skrzynia w oknie zostaje modelem 3D, reszta okna jest 8-bitowa.
+- Animacja awansuje przez rzadkości od Common do wylosowanej, a nazwa przedmiotu pojawia się dopiero na końcu. Poprzedni przedmiot rozpada się na piksele.
+- Wokół przedmiotu nie ma kwadratu, tylko obwódka w kolorze rzadkości. Common jest zielony.
 - Nad skrzynią nie ma ceny, jest na górnym pasku.
 - Dźwięki wybiera właściciel. Nie dobieraj własnych.
 
