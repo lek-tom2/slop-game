@@ -51,7 +51,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wokół przedmiotu nie ma kwadratu, tylko obwódka w kolorze rzadkości. Common jest zielony.
 - Nad skrzynią nie ma ceny, jest na górnym pasku.
 - Dźwięki wybiera właściciel. Nie dobieraj własnych.
-- Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i DROP nie mają dźwięku i od razu ucinają muzykę.
+- Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i DROP nie mają dźwięku i od razu ucinają muzykę. Dźwięki skrzyni grają na 70% pierwszej głośności (0,245, a `itemLoop` 0,084).
 
 ## Górny pasek
 
