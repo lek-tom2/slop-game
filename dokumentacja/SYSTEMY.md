@@ -67,7 +67,7 @@ Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu a
 
 - **Bronie:** `Pocisk` (Bolt, na start, celuje w 3D w najbliższego widocznego moba), `Aura`, `Ciecie` (Slash). Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
 - **Ulepszenia:** Boots, Heart, Power, Clock, do 5 poziomu.
-- **Sloty:** 4 na bronie i 4 na rodzaje przedmiotów (`SLOT_LIMIT`). Gdy bronie są pełne, karty nie proponują nowej. Gdy 4 rodzaje przedmiotów są zajęte, skrzynie losują tylko z posiadanych.
+- **Sloty:** 4 na bronie i 4 na ulepszenia z leveli (`SLOT_LIMIT`). Gdy sloty są pełne, karty nie proponują nowej broni ani nowego ulepszenia. Przedmioty ze skrzyń nie mają limitu.
 - **Ekwipunek u gracza:** serwer wysyła go atrybutem `Loadout` (JSON: bronie, przedmioty, ulepszenia, statystyki) z `publishLoadout`. Wywołaj ją po każdej zmianie ekwipunku.
 - **Exp na kolejny level:** `5 + level * 5`.
 - **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
@@ -91,7 +91,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki. |
 | `MobyHUD` | Górny pasek i wybór kart (mysz albo klawisze 1, 2, 3). |
-| `LoadoutHUD` | HP, tarcza i 4 sloty broni w lewym górnym rogu, 4 sloty przedmiotów na dole, panel statystyk (przycisk STATS, C albo krzyżak w górę). Wyłącza domyślny pasek życia Robloksa. Pasek SHIELD to redukcja obrażeń z atrybutu `Pancerz`, nie osobne punkty. Ikony broni są w tabeli `WEAPON_ICONS`: nowa broń wymaga tam wpisu. |
+| `LoadoutHUD` | Lewy górny róg: 4 sloty broni, 4 sloty ulepszeń, pod nimi HP i tarcza. Na dole przedmioty ze skrzyń bez limitu (kolejne rzędy rosną w górę). Panel statystyk (napis STATS, C albo krzyżak w górę). Wyłącza domyślny pasek życia Robloksa. Pasek SHIELD to redukcja obrażeń z atrybutu `Pancerz`, nie osobne punkty. Ikony są w tabelach `WEAPON_ICONS` i `UPGRADE_ICONS`: nowa broń albo ulepszenie wymaga tam wpisu. |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `AdminPanel` | Panel admina, część bety. |

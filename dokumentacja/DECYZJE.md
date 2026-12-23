@@ -58,11 +58,11 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 ## Ekwipunek na ekranie
 
-- Bronie są w lewym górnym rogu, a nad albo pod nimi całe HP i tarcza.
-- Przedmioty ze skrzyń są na samym dole.
-- Po 4 sloty na bronie i na przedmioty.
+- Właściciel wybrał z 5 makiet wariant C: duże sloty broni, pod nimi mniejsze sloty ulepszeń, pod nimi grube paski HP i tarczy.
+- Po 4 sloty na bronie i na ulepszenia statystyk z leveli.
+- Przedmioty ze skrzyń są na samym dole i nie mają limitu.
 - Statystyki są w menu, a na początek mogą być rozwijanym panelem w grze.
-- Co się dzieje przy pełnych slotach, właściciel nie ustalił. Teraz skrzynie dają tylko posiadane przedmioty (wybór AI, można zmienić).
+- Czcionka Arcade w HUD-ie mu się nie podoba. Nowa jest do wyboru (6 propozycji), jeszcze nieustalona.
 
 ## Mapa
 

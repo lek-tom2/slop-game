@@ -14,7 +14,7 @@ local Kulki = require(script.Parent:WaitForChild("Kulki"))
 local levelUp = RS:WaitForChild("LevelUp") -- serwer -> klient: karty; klient -> serwer: wybór
 
 local MAX_POZIOM = 5
-local SLOT_LIMIT = 4 -- ile rodzajów broni i ile rodzajów przedmiotów może mieć gracz
+local SLOT_LIMIT = 4 -- ile rodzajów broni i ile rodzajów ulepszeń może mieć gracz; przedmioty bez limitu
 local EXP_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = 25 }
 local function expNaLevel(level)
 	return 5 + level * 5
@@ -68,7 +68,7 @@ local stan = {} -- [Player] = { bronie = {nazwa = poziom}, ulepszenia = {nazwa =
 local function nowyStan()
 	return {
 		bronie = { Pocisk = 1 }, ulepszenia = {}, przedmioty = {},
-		weaponOrder = { "Pocisk" }, itemOrder = {}, -- kolejność zdobycia = kolejność slotów na HUD
+		weaponOrder = { "Pocisk" }, upgradeOrder = {}, itemOrder = {}, -- kolejność zdobycia = kolejność slotów na HUD
 		otwarte = 0, nastepny = {}, karty = nil, doWyboru = 0,
 	}
 end
@@ -128,12 +128,9 @@ local function publishLoadout(g)
 			end
 		end
 	end
-	for id, level in s.ulepszenia do
-		table.insert(upgrades, { name = ULEPSZENIA[id].nazwa, level = level })
+	for _, id in s.upgradeOrder do
+		table.insert(upgrades, { id = id, name = ULEPSZENIA[id].nazwa, level = s.ulepszenia[id] })
 	end
-	table.sort(upgrades, function(a, b)
-		return a.name < b.name
-	end)
 	g:SetAttribute("Loadout", HttpService:JSONEncode({
 		slots = SLOT_LIMIT,
 		weapons = weapons,
@@ -205,6 +202,9 @@ local function losujKarty(s)
 	end
 	for nazwa, u in ULEPSZENIA do
 		local poz = s.ulepszenia[nazwa] or 0
+		if poz == 0 and #s.upgradeOrder >= SLOT_LIMIT then
+			continue -- wszystkie sloty ulepszeń zajęte
+		end
 		if poz < MAX_POZIOM then
 			table.insert(pula, { typ = "ulepszenie", id = nazwa, tytul = u.nazwa .. " " .. (poz + 1), opis = u.opis })
 		end
@@ -244,6 +244,9 @@ local function zastosuj(g, karta)
 		end
 		s.bronie[karta.id] = (s.bronie[karta.id] or 0) + 1
 	else
+		if not s.ulepszenia[karta.id] then
+			table.insert(s.upgradeOrder, karta.id)
+		end
 		s.ulepszenia[karta.id] = (s.ulepszenia[karta.id] or 0) + 1
 		local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 		if hum and karta.id == "Serce" then
@@ -480,32 +483,27 @@ local skrzynki = workspace:FindFirstChild("Skrzynki") or Instance.new("Folder")
 skrzynki.Name = "Skrzynki"
 skrzynki.Parent = workspace
 
-local function losujPrzedmiot(s)
-	-- wszystkie sloty przedmiotów zajęte: skrzynia daje tylko to, co gracz już ma
-	local pelne = #s.itemOrder >= SLOT_LIMIT
-	local pule = {}
-	for _, p in PRZEDMIOTY do
-		if not pelne or ile(s, p.id) > 0 then
-			pule[p.rzadkosc] = pule[p.rzadkosc] or {}
-			table.insert(pule[p.rzadkosc], p)
-		end
-	end
+local function losujPrzedmiot()
 	local suma = 0
 	for _, r in RZADKOSCI_P do
-		if pule[r.nazwa] then
-			suma += r.szansa
-		end
+		suma += r.szansa
 	end
 	local x = math.random() * suma
+	local rzadkosc = RZADKOSCI_P[1].nazwa
 	for _, r in RZADKOSCI_P do
-		local pula = pule[r.nazwa]
-		if pula then
-			x -= r.szansa
-			if x <= 0 then
-				return pula[math.random(1, #pula)]
-			end
+		x -= r.szansa
+		if x <= 0 then
+			rzadkosc = r.nazwa
+			break
 		end
 	end
+	local pula = {}
+	for _, p in PRZEDMIOTY do
+		if p.rzadkosc == rzadkosc then
+			table.insert(pula, p)
+		end
+	end
+	return pula[math.random(1, #pula)]
 end
 
 local function dajPrzedmiot(g, p)
@@ -620,7 +618,7 @@ local function otworz(g, skrzynka)
 	g:SetAttribute("Zloto", math.floor(s.zlotoDokladne))
 	g:SetAttribute("KosztSkrzynki", KOSZT_SKRZYNKI * 2 ^ s.otwarte)
 	publishLoadout(g)
-	local p = losujPrzedmiot(s)
+	local p = losujPrzedmiot()
 	local kolor = kolorRzadkosci(p.rzadkosc)
 	-- łup czeka w oknie skrzynki: gra stoi, dopóki gracz nie kliknie ZABIERZ albo WYRZUĆ
 	s.lup = p
