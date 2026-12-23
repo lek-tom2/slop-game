@@ -98,7 +98,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 - `Piksele`: klocki pikselowego UI i czcionka Arcade (najostrzejsza w rozmiarach 8, 16, 24, 32).
 - `PasekHUD`: wygląd górnego paska.
 - `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
-- `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz to stałe na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inną długość, `LAND_TIMES`), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `open1`-`open4` od OPEN, `itemLoop` w pętli do zamknięcia okna.
+- `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz są w tabeli `TIMES` na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inne), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `beforeOpen` od pokazania okna do OPEN (raz w całości, potem w pętli od `loopFrom`), `open1`-`open4` od OPEN, `itemLoop` w pętli, dopóki widać przedmiot. Po DROP / TAKE wszystko milknie w `CLOSE_FADE`, a same przyciski nie mają dźwięku. `beforeOpen` i `open1`-`open4` to fragmenty jednego wgranego pliku (`region`, w sekundach), bo Roblox ogranicza liczbę wgrań. Fragment musi mieć ustawione `TimePosition` na swój początek, inaczej dźwięk, który się jeszcze wczytuje, rusza od początku pliku. `M.preload()` zostawia w `SoundService` po jednym dźwięku z każdego pliku, bez tego każdy nowy spóźnia się o około 0,4 s.
 - `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawioną `ikona` w `Ataki` pokazuje obrazek po wylosowaniu, bez obwódki.
 - `RuchMobow`: dane animacji. Plik tworzy `tekstury/generuj_ruch.pl`, nie poprawiaj go ręcznie.
 
@@ -119,7 +119,7 @@ Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztS
 Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
 - `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem` z 21 częściami w środku (robi go `budowanie/MobGolem.build.luau` z golema na wystawie).
-- `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w `ServerStorage.KopiaBudowle`.
+- `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w wersji 192 z historii miejsca, w `ServerStorage.KopiaBudowle` (później usuniętym).
 - `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25`.
 - `MaterialService`: warianty materiałów poniżej.
 

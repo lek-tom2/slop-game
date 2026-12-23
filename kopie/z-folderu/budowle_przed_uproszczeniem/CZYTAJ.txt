@@ -1,3 +1,3 @@
 Struktury sprzed 23.12.2026: House, Colonnade, Round Tower i Gate Wall z klocków, Aqueduct i Castle ze starych brył.
-Stare bryły (Wieza1, Wieza2, MurObronny1, MurObronny2, Przeslo1, Przeslo2) i modele z wystawy są w miejscu na Robloksie,
-w ServerStorage.KopiaBudowle. Powrót: wklej ten skrypt do Mapa.Struktury i przenieś stare bryły z powrotem do Mapa.Wzory.
+Stare bryły (Wieza1, Wieza2, MurObronny1, MurObronny2, Przeslo1, Przeslo2) i modele z wystawy są w miejscu na Robloksie
+w wersji 192 z historii miejsca, w ServerStorage.KopiaBudowle (później usuniętym). Powrót: wklej ten skrypt do Mapa.Struktury i przenieś stare bryły z powrotem do Mapa.Wzory.

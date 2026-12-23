@@ -43,12 +43,13 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 ## Skrzynie
 
 - 50 na całą mapę, ustawione raz na początku, nie wokół gracza.
-- Okno otwiera się od razu po naciśnięciu E, ale animacja zachowuje swoją długość i przycisk OPEN.
+- Okno otwiera się od razu po naciśnięciu E i ma przycisk OPEN. Długość animacji wynika z dźwięków otwierania, a spacja, kliknięcie albo dotyk ją pomija. Przy otwartym oknie nie da się skakać.
 - Sama skrzynia w oknie zostaje modelem 3D, reszta okna jest 8-bitowa.
 - Animacja awansuje przez rzadkości od Common do wylosowanej, a nazwa przedmiotu pojawia się dopiero na końcu. Poprzedni przedmiot rozpada się na piksele.
 - Wokół przedmiotu nie ma kwadratu, tylko obwódka w kolorze rzadkości. Common jest zielony.
 - Nad skrzynią nie ma ceny, jest na górnym pasku.
 - Dźwięki wybiera właściciel. Nie dobieraj własnych.
+- Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i DROP nie mają dźwięku i od razu ucinają muzykę.
 
 ## Górny pasek
 
