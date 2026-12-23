@@ -144,7 +144,7 @@ Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
 - **Nie uruchamiaj całego `budowanie/Wzory.build.luau` na prawdziwym folderze.** Kasuje on `Mapa.Wzory` i nie odtwarza wszystkich 65 wzorów (brakuje m.in. kłód, mszystych ruin i budowli z szarej cegły). Najpierw buduj w osobnym folderze.
 - **Nie uruchamiaj `budowanie/WystawaBETA.build.luau`**, bo usunie z wystawy kłody i mszyste ruiny, a nowe budowle zamieni na stare.
-- `budowanie/Auto.build.luau` to auto, którego nie ma już w grze.
+- `budowanie/Filar.build.luau` i `budowanie/MobGolem.build.luau` same nie zadziałają: ich wzorów (`ServerStorage.KopiaFilar` i golema „Mossy Golem” z wystawy) nie ma już w miejscu, ale są w wersji 192 z historii na Robloksie. Gotowy mob to `ServerScriptService.Moby.Golem`.
 - Slime ma twarz po stronie +Z, dlatego `Moby` ustawia bryły tyłem do kierunku ruchu.
 - `Neon` mocno rozjaśnia kolory, więc wybieraj ciemniejsze niż na podglądzie.
 - Świeżo wgrana tekstura może być przez chwilę biała.

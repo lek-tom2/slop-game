@@ -26,7 +26,6 @@ local KOMORKA = 48 -- bok komórki siatki do szukania bliskich ozdób (więcej n
 local CEGLA = Enum.Material.Brick
 local WARIANT = { [CEGLA] = "RuinyPixel" } -- pikselowa tekstura z MaterialService
 local KULA, WALEC = Enum.PartType.Ball, Enum.PartType.Cylinder
-local PION = CFrame.Angles(0, 0, math.pi / 2) -- walec stoi pionowo (jego oś to oś X części)
 local BOKI = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } } -- w kolejności odstępów { -X, +X, -Z, +Z }
 local BRAK = {}
 

@@ -75,32 +75,4 @@ function M.wypuklosc(f, px)
 	return czesci
 end
 
--- obrazek z tekstu: jeden znak = jeden piksel, znaki spoza palety są przezroczyste.
--- Zwraca ramkę i spis kostek według znaku (żeby dało się je potem przekolorować).
-function M.obrazek(rodzic, mapa, paleta, px, z)
-	local ramka = Instance.new("Frame")
-	ramka.BackgroundTransparency = 1
-	ramka.Size = UDim2.fromOffset(#mapa[1] * px, #mapa * px)
-	ramka.ZIndex = z or rodzic.ZIndex
-	local wgZnaku = {}
-	for y, wiersz in mapa do
-		local x = 1
-		while x <= #wiersz do
-			local znak = wiersz:sub(x, x)
-			local koniec = x
-			while koniec < #wiersz and wiersz:sub(koniec + 1, koniec + 1) == znak do
-				koniec += 1
-			end
-			if paleta[znak] then
-				local k = kostka(ramka, paleta[znak], UDim2.fromOffset((x - 1) * px, (y - 1) * px), UDim2.fromOffset((koniec - x + 1) * px, px))
-				wgZnaku[znak] = wgZnaku[znak] or {}
-				table.insert(wgZnaku[znak], k)
-			end
-			x = koniec + 1
-		end
-	end
-	ramka.Parent = rodzic
-	return ramka, wgZnaku
-end
-
 return M
