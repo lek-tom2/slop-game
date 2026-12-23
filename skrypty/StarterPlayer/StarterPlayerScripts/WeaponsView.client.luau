@@ -6,7 +6,9 @@ local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local events = RS:WaitForChild("WeaponEvents")
 
-local HAND = Vector3.new(0, -1.5, 0) -- from HumanoidRootPart to where weapons fly from and to (MUZZLE in SSS.Weapons)
+-- both as in SSS.Weapons, so that weapons are seen where they hit
+local HAND = 1.5
+local MAX_CLIMB = 4
 
 local folder = Instance.new("Folder")
 folder.Name = "Weapons"
@@ -36,10 +38,36 @@ local function clearParts(view)
 	table.clear(view.parts)
 end
 
+-- Height of the ground at p, or nil when p is inside a cliff or high above the ground. The parts of the ground lie
+-- straight in workspace.Mapa; trees and ruins are in folders there, so they don't count.
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+local function addGround(p)
+	if p:IsA("BasePart") then
+		groundParams:AddToFilter(p)
+	end
+end
+local map = workspace:WaitForChild("Mapa")
+map.ChildAdded:Connect(addGround)
+for _, p in map:GetChildren() do
+	addGround(p)
+end
+local function groundHeight(p)
+	local hit = workspace:Raycast(p + Vector3.new(0, 5, 0), Vector3.new(0, -20, 0), groundParams)
+	return hit and hit.Position.Y
+end
+
+-- where the owner's weapons fly from and to, and the height of the ground there
 local function ownerHand(view)
 	local character = view.look.owner and view.look.owner.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return root and root.Position + HAND
+	if not root then
+		return nil
+	end
+	local p = root.Position
+	local ground = groundHeight(p)
+	local y = p.Y - HAND
+	return Vector3.new(p.X, if ground then math.max(y, ground + HAND) else y, p.Z), ground
 end
 
 -- Every look is a function called each frame: it makes its parts the first time and puts them in place.
@@ -84,13 +112,18 @@ function LOOKS.OrbitStones(view, dt)
 		block(view, Vector3.new(1.6, 1.6, 1.6), Color3.fromRGB(126, 124, 120))
 	end
 	view.angle = (view.angle or 0) + look.spin * dt
-	local hand = ownerHand(view)
+	local hand, ground = ownerHand(view)
 	if not hand then
 		return
 	end
 	for i, stone in view.parts do
 		local angle = view.angle + i / look.count * 2 * math.pi
-		stone.CFrame = CFrame.new(hand + Vector3.new(math.cos(angle), 0, math.sin(angle)) * look.radius) * CFrame.Angles(0, -angle, 0)
+		local position = hand + Vector3.new(math.cos(angle), 0, math.sin(angle)) * look.radius
+		local under = ground and groundHeight(position)
+		if under and math.abs(under - ground) <= MAX_CLIMB then
+			position += Vector3.new(0, under - ground, 0) -- the ring lies along a ramp
+		end
+		stone.CFrame = CFrame.new(position) * CFrame.Angles(0, -angle, 0)
 	end
 end
 

@@ -242,6 +242,49 @@ function tests.orbit_hits_enemies_that_touch_the_player()
 	assert(e.hits >= 4, tostring(e.hits))
 end
 
+function tests.stones_go_along_a_ramp()
+	for _, slope in { 40 / 64, -40 / 64, 40 / 128 } do
+		local ramp = function(x) return x * slope end
+		local uphill, downhill = enemy(5, 0, nil, ramp(5) + 1.2), enemy(-5, 0, nil, ramp(-5) + 1.2)
+		local system, root = setup({ uphill, downhill }, ramp)
+		system:fire("OrbitStones", OWNER, root, 1, 1)
+		for _ = 1, 170 do
+			system:update(DT)
+			for _, p in system.objects[1].positions do
+				near(p.Y - ramp(p.X), 2) -- the root in these tests is 3.5 above the ground
+			end
+		end
+		assert(uphill.hits > 3 and downhill.hits > 3, uphill.hits .. " " .. downhill.hits)
+	end
+end
+
+function tests.small_avatars_can_fight()
+	for _, id in { "Spear", "Boomerang", "OrbitStones", "AcidFlask" } do
+		local e = enemy(5, 0)
+		local system, root = setup({ e })
+		root.Position = Vector3.new(0, 1.2, 0)
+		assert(system:fire(id, OWNER, root, 1, 1), id)
+		run(system, 5)
+		assert(e.hits > 0, id)
+		assert(#system.objects == 0, id .. " never ends")
+	end
+end
+
+function tests.stones_do_not_climb_a_cliff()
+	local cliff = function(x) return if x > 3 then 40 elseif x < -3 then -40 else 0 end
+	local onTop, below = enemy(5, 0, nil, 41.2), enemy(-5, 0, nil, -38.8)
+	local inside = enemy(5, 0, nil, 2)
+	local system, root = setup({ onTop, below, inside }, cliff)
+	system:fire("OrbitStones", OWNER, root, 1, 1)
+	for _ = 1, 170 do
+		system:update(DT)
+		for _, p in system.objects[1].positions do
+			near(p.Y, 2)
+		end
+	end
+	assert(onTop.hits + below.hits + inside.hits == 0, "hit through a cliff")
+end
+
 function tests.more_stones_mean_more_hits()
 	local hits = {}
 	for _, level in { 1, 3, 5 } do

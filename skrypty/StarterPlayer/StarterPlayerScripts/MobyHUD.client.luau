@@ -139,22 +139,18 @@ for i, kody in { { Enum.KeyCode.One, Enum.KeyCode.KeypadOne }, { Enum.KeyCode.Tw
 end
 klawisze.Parent = RS
 
--- największy ostry rozmiar tytułu, przy którym każde słowo mieści się na karcie (litery Arcade są kwadratowe,
--- więc słowo ma szerokość: liczba liter razy rozmiar). Krótkie nazwy zostają w rozmiarze 32.
-local function titleSize(text, width, height)
-	for _, size in { 32, 24, 16 } do
-		local lines, used, fits = 1, 0, true
+-- największy ostry rozmiar tytułu, przy którym całość mieści się w polu na karcie i żadne słowo nie łamie się w środku
+local TextService = game:GetService("TextService")
+local function titleSize(text, field)
+	local function measure(txt, size, width)
+		return TextService:GetTextSize(txt, size, Enum.Font.Arcade, Vector2.new(width, 1000)) -- czcionka jak Piksele.CZCIONKA
+	end
+	for _, size in { 32, 24 } do
+		local fits = measure(text, size, field.X).Y <= field.Y
 		for word in string.gmatch(text, "%S+") do
-			local w = #word * size
-			fits = fits and w <= width
-			if used > 0 and used + size + w > width then
-				lines += 1
-				used = w
-			else
-				used += (if used > 0 then size else 0) + w
-			end
+			fits = fits and measure(word, size, 1000).X <= field.X
 		end
-		if fits and lines * size <= height then
+		if fits then
 			return size
 		end
 	end
@@ -202,7 +198,7 @@ levelUp.OnClientEvent:Connect(function(karty, level)
 		cyfra.TextColor3 = Piksele.CIEMNY
 		cyfra.TextStrokeTransparency = 1
 		cyfra.ZIndex = 14
-		local nazwa = tekst(b, UDim2.new(1, -20, 0, 60), UDim2.fromOffset(10, 76), k.tytul, titleSize(k.tytul, 180, 72))
+		local nazwa = tekst(b, UDim2.new(1, -20, 0, 60), UDim2.fromOffset(10, 76), k.tytul, titleSize(k.tytul, Vector2.new(180, 60)))
 		nazwa.ZIndex = 12
 		Piksele.kostka(b, kolor, UDim2.fromOffset(20, 148), UDim2.new(1, -40, 0, 4), 12)
 		local opis = tekst(b, UDim2.new(1, -20, 0, 104), UDim2.fromOffset(10, 162), k.opis, 18)

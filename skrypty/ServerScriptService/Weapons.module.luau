@@ -19,8 +19,9 @@ local Weapons = {}
 Weapons.__index = Weapons
 Weapons.Config = Config
 
-local MUZZLE = Vector3.new(0, -1.5, 0) -- shots start a bit below HumanoidRootPart, same as Bolt
+local HAND = 1.5 -- weapons start this much below HumanoidRootPart, same as Bolt, and at least this high above the ground
 local MAX_STEP = 1 -- studs between two hit checks, so fast shots don't skip enemies or thin ground
+local MAX_CLIMB = 4 -- spinning stones go up and down a ramp by at most this; a bigger step is a cliff (as in WeaponsView)
 
 -- objects = everything that lives longer than one frame: shots, stones, mines, puddles, meteors, turrets
 function Weapons.new(world: World)
@@ -45,6 +46,12 @@ end
 
 local function onGround(self: System, p: Vector3): Vector3
 	return Vector3.new(p.X, self.world.groundHeight(p.X, p.Z), p.Z)
+end
+
+-- where the weapons of a character start and come back to; the HumanoidRootPart of a small avatar is close to the ground
+local function hand(self: System, root: any): Vector3
+	local p = root.Position
+	return Vector3.new(p.X, math.max(p.Y - HAND, self.world.groundHeight(p.X, p.Z) + HAND), p.Z)
 end
 
 local function clearShot(self: System, a: Vector3, b: Vector3): boolean
@@ -341,7 +348,7 @@ function UPDATE.Shot(self, shot, dt)
 end
 
 function UPDATE.Boomerang(self, b, dt)
-	local home = b.root.Position + MUZZLE
+	local home = hand(self, b.root)
 	if b.returning then
 		b.direction = direction(b.position, home)
 	end
@@ -395,9 +402,15 @@ function UPDATE.Orbit(self, orbit, dt)
 	local c = orbit.config
 	orbit.angle += c.spin * dt
 	table.clear(orbit.positions)
+	local center = hand(self, orbit.root)
+	local ground = self.world.groundHeight(center.X, center.Z)
 	for i = 1, orbit.count do
 		local angle = orbit.angle + i / orbit.count * 2 * math.pi
-		local position = orbit.root.Position + MUZZLE + Vector3.new(math.cos(angle), 0, math.sin(angle)) * c.orbitRadius
+		local position = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * c.orbitRadius
+		local climb = self.world.groundHeight(position.X, position.Z) - ground
+		if math.abs(climb) <= MAX_CLIMB then
+			position += Vector3.new(0, climb, 0)
+		end
 		orbit.positions[i] = position
 		if not underground(self, position) then
 			for _, enemy in self.world.enemiesInRadius(position, c.stoneRadius) do
@@ -457,8 +470,9 @@ end
 function Weapons.fire(self: System, id: string, owner: any, root: any, damage: number, level: number, extra: number?): boolean
 	local c = Config[id]
 	assert(c, "Weapons: unknown weapon " .. tostring(id))
-	local start = root.Position + MUZZLE
-	return FIRE[id](self, { weapon = id, owner = owner, root = root, damage = damage, level = level, start = start, extra = extra or 0 }, c)
+	return FIRE[id](self, {
+		weapon = id, owner = owner, root = root, damage = damage, level = level, start = hand(self, root), extra = extra or 0,
+	}, c)
 end
 
 -- Call once per frame, but not during a pause.
