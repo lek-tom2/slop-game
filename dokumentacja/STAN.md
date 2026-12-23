@@ -12,6 +12,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
 - [ ] trzy kolory kryształków i ich łączenie
 - [ ] zasięg zbierania 15 studsów
+- [ ] dźwięk zbierania kryształków: głośność, rosnący ton i to, jak brzmi zebranie wielu naraz
 - [ ] poprawka kryształków, które czasem się nie pokazywały
 - [ ] nowe wartości karty Boots i czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
