@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterPlayer = game:GetService("StarterPlayer")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -15,7 +16,20 @@ local Piksele = require(RS:WaitForChild("Piksele")) :: any
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
-local controls = (require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")) :: any):GetControls()
+
+-- Roblox's own move action (keyboard, stick, touch thumbstick). With the Input Action System the default scripts are in
+-- StarterPlayer.PlayerModule and have no GetControls() any more.
+local moveAction: InputAction? = nil
+local function findMoveAction(): InputAction?
+	if not moveAction then
+		local found: Instance? = StarterPlayer
+		for _, name in { "PlayerModule", "InputContexts", "CharacterContext", "MoveAction" } do
+			found = found and found:FindFirstChild(name)
+		end
+		moveAction = found :: InputAction?
+	end
+	return moveAction
+end
 
 ---------------------------------------------------------------- input
 local gui = Instance.new("ScreenGui")
@@ -63,14 +77,14 @@ touchBinding.Parent = slideAction
 slideAction.Parent = context
 context.Parent = RS
 
-local function steering(): Vector3
-	local move: Vector3 = controls:GetMoveVector()
+local function steering(action: InputAction): Vector3
+	local move = action:GetState() :: Vector2 -- Y is forward
 	local camera = workspace.CurrentCamera
 	if not camera or move.Magnitude < 0.05 then
 		return Vector3.zero
 	end
 	local _, yaw = camera.CFrame:ToOrientation()
-	local wish = CFrame.Angles(0, yaw, 0):VectorToWorldSpace(Vector3.new(move.X, 0, move.Z))
+	local wish = CFrame.Angles(0, yaw, 0):VectorToWorldSpace(Vector3.new(move.X, 0, -move.Y))
 	return if wish.Magnitude > 1 then wish.Unit else wish
 end
 
@@ -223,7 +237,8 @@ local function start(character: Model)
 			bufferedAt = -1
 			return
 		end
-		if not OWN_STATES[humanoid:GetState()] then
+		local action = findMoveAction()
+		if not action or not OWN_STATES[humanoid:GetState()] then -- no action: plain walking still works
 			setSlidePose(false)
 			humanoid.WalkSpeed = runSpeed
 			model = Model.new()
@@ -278,7 +293,7 @@ local function start(character: Model)
 		end
 
 		Model.step(model, {
-			wish = steering(),
+			wish = steering(action),
 			slide = slideAction:GetState() == true,
 			grounded = grounded,
 			normal = normal,
