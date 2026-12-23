@@ -93,7 +93,6 @@ M.DZWIEKI = {
 	open3 = { id = CHEST_SOUNDS, region = { 9.5, 13.75 }, glosnosc = 0.35 }, -- Epic
 	open4 = { id = CHEST_SOUNDS, region = { 14.5, 19.48 }, glosnosc = 0.35 }, -- Legendary
 	itemLoop = { id = "140658161366923", glosnosc = 0.12 }, -- w pętli, dopóki widać przedmiot, 1 s
-	klik = { id = "", glosnosc = 0.5 }, -- opcjonalnie: klik w OPEN / DROP / TAKE
 }
 local DZWIEKI = M.DZWIEKI
 
@@ -248,9 +247,6 @@ local function przycisk(rodzic, tekst, kolor, szer)
 	end)
 	b.MouseLeave:Connect(function()
 		wierzch.Position = UDim2.new()
-	end)
-	b.MouseButton1Click:Connect(function()
-		graj("klik")
 	end)
 	local skala = Instance.new("UIScale")
 	skala.Parent = b

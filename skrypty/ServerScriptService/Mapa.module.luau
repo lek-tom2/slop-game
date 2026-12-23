@@ -41,7 +41,6 @@ local wybor = script:GetAttribute("Uklad")
 if wybor ~= "Bloby" and wybor ~= "Szum" then
 	wybor = los:NextNumber() < 0.5 and "Bloby" or "Szum"
 end
-M.UKLAD = wybor
 local poziom = require(script["Uklad" .. wybor])(U, los)
 local Rampy = require(script.Rampy)
 local rampy

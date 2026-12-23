@@ -7,6 +7,7 @@ Aktualizuj ten plik, gdy coś sprawdzisz, dokończysz albo odłożysz.
 Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 
 - [ ] start gry od razu na mapie po usunięciu lobby
+- [ ] mapa, przyciski i okno skrzyni po usunięciu nieużywanego kodu (skrypty się wczytują, nic nie używa usuniętych nazw)
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
 - [ ] trzy kolory kryształków i ich łączenie
@@ -36,4 +37,8 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 
 ## Cudza lub niedokończona praca w Studio
 
-Nie ruszaj bez zgody autora: Golem na wystawie (`WystawaBETA.GOLEMS`), `ServerStorage.Laka`, `ServerStorage.Laka_plaska`, `ServerStorage.KopiaLobby`, `ServerStorage.KopiaPrzedLobby`. Mob `Golem` używa kopii golema „Mossy Golem”, więc wystawa zostaje bez zmian. Skryptu golemów z wystawy nie ma w repozytorium.
+Nie ruszaj bez zgody autora golemów czekających na ocenę: stoją na wystawie, ale na razie tylko w pamięci otwartego Studio. Skryptu golemów z wystawy nie ma w repozytorium.
+
+Mob `Golem` ma własną kopię golema „Mossy Golem” w `ServerScriptService.Moby.Golem`, więc nie zależy od wystawy.
+
+Za zgodą właściciela usunięto 23.12.2026 z `ServerStorage` stare kopie: `Laka`, `Laka_plaska`, `KopiaLobby`, `KopiaPrzedLobby`, `KopiaBudowle`, `KopiaGolemyZWystawy` i `KopiaFilar`. Są w wersji 192 z historii miejsca na Robloksie.
