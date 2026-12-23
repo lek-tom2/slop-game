@@ -10,12 +10,12 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] mapa, przyciski i okno skrzyni po usunięciu nieużywanego kodu (skrypty się wczytują, nic nie używa usuniętych nazw)
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
+- [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: `Ataki`, `Moby`, `Kulki`, `Weapons` i `WeaponsView` uruchomione razem poza Robloksem na zastępczej mapie, bez grania. W Play sprawdź wygląd, tytuły kart i czy liczby są dobre
 - [ ] trzy kolory kryształków i ich łączenie
 - [ ] zasięg zbierania 15 studsów
 - [ ] poprawka kryształków, które czasem się nie pokazywały
 - [ ] nowe wartości karty Boots i czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
-- [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: `Ataki`, `Moby`, `Kulki`, `Weapons` i `WeaponsView` uruchomione razem poza Robloksem na zastępczej mapie, bez grania. W Play sprawdź wygląd, tytuły kart i czy liczby są dobre
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
