@@ -36,6 +36,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 ## Bronie i karty
 
+- W grze są teraz Boomerang, Spear, Orbit Stones i Acid Flask, a Bolt, Aura i Slash są na razie wyjęte (Szymon, 23.12.2026). Spear jako broń na start i liczby nowych broni dobrało AI, można je zmieniać.
 - Pociski celują także w górę i w dół.
 - Nic rzuconego ani wystrzelonego nie przechodzi przez ziemię.
 - Karty można wybierać klawiszami 1, 2, 3.

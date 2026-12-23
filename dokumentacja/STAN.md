@@ -19,17 +19,19 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
 - [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
+- [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: `Ataki`, `Moby`, `Kulki`, `Weapons` i `WeaponsView` uruchomione razem poza Robloksem na zastępczej mapie, bez grania. W Play sprawdź wygląd, tytuły kart i czy liczby są dobre
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.
 
 ## Odłożone
 
-- **Bolt, Aura i Slash** są na razie wyjęte z gry (issue 37, `DISABLED_WEAPONS` w `Ataki`). Bez broni moby nie giną, więc nie ma expa ani złota. Karty i skrzynie da się sprawdzać tylko z panelu admina. Karty Power i Clock oraz przedmioty zwiększające obrażenia albo szybkość ataku nic wtedy nie dają.
+- **Bolt, Aura i Slash** są na razie wyjęte z gry (issue 37). Ich kod został w `Ataki`, wracają po dopisaniu do `WEAPONS_IN_GAME`.
+- **Modele nowych broni.** Spear, Boomerang, Orbit Stones i Acid Flask są na razie prostymi klockami z `WeaponsView`.
+- **Sześć kolejnych broni** (Scatter Shot, Seeker, Spark Chain, Spike Mine, Meteor, Turret) ma w `Weapons` samo działanie, bez wyglądu, i nie jest w grze.
 - **Pełny restart po śmierci** (nowa mapa i nowe skrzynie). Właściciel powiedział, żeby jeszcze tego nie robić. Będzie wymagać budowania mapy w trakcie gry, nowych skrzyń w `Ataki` i odradzania sterowanego przez serwer. Nie ustalono, co z grą wieloosobową.
 - Grafiki przedmiotów w oknie skrzyni (pole `ikona` w `PRZEDMIOTY`). Teraz są emotki z `ReplicatedStorage.ItemIcons`.
 - Balans statystyk wrogów, broni i przedmiotów.
-- **10 nowych broni** (`ServerScriptService.Weapons`): sama logika, celowo niepodłączona do gry i bez grafiki. Sprawdzone tylko testami poza Robloksem (`testy/run.sh`), nic w Studio ani w Play. Liczby są na próbę.
 - Zapisu postępu nie ma. Nie było o niego prośby.
 
 ## Beta: do usunięcia, gdy właściciel powie

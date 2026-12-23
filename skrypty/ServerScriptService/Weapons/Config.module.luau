@@ -2,10 +2,10 @@
 -- in a rough simulation, not in play.
 -- cooldown and damage are for level 1. The level rule stays the one from Ataki: +30% damage, -10% cooldown per level.
 -- A list of five numbers = value on levels 1-5. Distances in studs, times in seconds.
--- name and description are texts for the level-up card.
+-- name and description are texts for the level-up card, which has room for about 25 letters of description.
 return {
 	Boomerang = {
-		name = "Boomerang", description = "Cuts through enemies and comes back",
+		name = "Boomerang", description = "Flies out and comes back",
 		cooldown = 1.6, damage = 7, -- once on the way out, once on the way back
 		range = 30, speed = 45, radius = 1.2, count = { 1, 1, 2, 2, 3 },
 	},

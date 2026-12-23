@@ -6,9 +6,19 @@ local function enemy(x, z, hp, y)
 	return { Position = Vector3.new(x, y or 1.5, z), Parent = "world", hp = hp or 1e9, hits = 0, taken = 0 }
 end
 
--- same rules as Moby.wPromieniu and Moby.obrazenia, enemies are 2.5 studs wide
+-- same rules as Moby.wPromieniu and Moby.obrazenia, enemies are 2.5 studs wide.
+-- drawn = what the players were told to draw: [id] = { looks = list of looks, hidden = how many times it was hidden }
 local function setup(enemies, ground)
+	local drawn = {}
 	local world = {
+		show = function(id, look)
+			drawn[id] = drawn[id] or { looks = {}, hidden = 0 }
+			assert(drawn[id].hidden == 0, "changed after it was hidden")
+			table.insert(drawn[id].looks, look)
+		end,
+		hide = function(id)
+			drawn[id].hidden += 1
+		end,
 		groundHeight = ground or function()
 			return 0
 		end,
@@ -34,7 +44,7 @@ local function setup(enemies, ground)
 			return false
 		end,
 	}
-	return Weapons.new(world), { Position = Vector3.new(0, 3.5, 0), Parent = "character" }
+	return Weapons.new(world), { Position = Vector3.new(0, 3.5, 0), Parent = "character" }, drawn
 end
 
 local function run(system, seconds)
@@ -312,6 +322,55 @@ function tests.kills_clear_and_leaving()
 		root.Parent = nil
 		system:update(DT)
 		assert(#system.objects == 0, id)
+	end
+end
+
+function tests.players_are_told_what_to_draw()
+	for _, id in { "Spear", "Boomerang", "OrbitStones", "AcidFlask" } do
+		local system, root, drawn = setup({ enemy(12, 0) })
+		system:fire(id, OWNER, root, 1, 1)
+		local _, first = next(drawn)
+		assert(first and first.looks[1].weapon == id and first.looks[1].owner == OWNER, id .. " is not drawn")
+		run(system, 10)
+		for _, d in drawn do
+			assert(d.hidden == 1, id .. " was hidden " .. d.hidden .. " times")
+			assert(#d.looks == (if id == "Boomerang" then 2 else 1), id)
+		end
+	end
+
+	local system, root, drawn = setup({ enemy(12, 0) })
+	system:fire("Boomerang", OWNER, root, 1, 1)
+	run(system, 5)
+	assert(drawn[1].looks[2].back == true, "the players don't know that the boomerang turned back")
+
+	system, root, drawn = setup({})
+	system:fire("OrbitStones", OWNER, root, 1, 1)
+	run(system, 1)
+	system:fire("OrbitStones", OWNER, root, 1, 3)
+	assert(#drawn[1].looks == 2 and drawn[1].looks[2].count == 4 and not drawn[2], "a better ring is the same ring")
+	system:clear(OWNER)
+	system:update(DT)
+	assert(drawn[1].hidden == 1)
+end
+
+function tests.a_puddle_lies_on_the_ground()
+	local function up(ground, x)
+		local system, root, drawn = setup({ enemy(x, 0, nil, ground(x) + 1.2) }, ground)
+		assert(system:fire("AcidFlask", OWNER, root, 1, 1))
+		near(drawn[1].looks[1].position.Y, ground(x))
+		return drawn[1].looks[1].up
+	end
+	near(up(function() return 0 end, 10).Y, 1)
+	local ramp = up(function(x) return math.max(0, x) * 40 / 64 end, 10)
+	near(ramp.X / ramp.Y, -40 / 64)
+	near(up(function(x) return if x > 10.5 then -40 else 0 end, 10).Y, 1) -- at the edge of a cliff it stays flat
+end
+
+function tests.the_quiver_adds_projectiles()
+	for _, id in { "Spear", "Boomerang", "AcidFlask" } do
+		local system, root = setup({ enemy(10, 0), enemy(0, 12), enemy(-14, 0) })
+		system:fire(id, OWNER, root, 1, 1, 1)
+		assert(#system.objects == 2, id)
 	end
 end
 

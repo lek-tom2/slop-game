@@ -1,5 +1,5 @@
 -- ServerScriptService.Ataki: automatyczne bronie, exp, levele i karty do wyboru (wersja testowa).
--- Gracz zaczyna z samym Pociskiem. Zabity mob zostawia kulkę z expem (Kulki), którą trzeba zebrać; po levelu gra staje
+-- Gracz zaczyna z jedną bronią (START_WEAPON). Zabity mob zostawia kulkę z expem (Kulki), którą trzeba zebrać; po levelu gra staje
 -- i gracz wybiera 1 z 3 kart: nową broń, ulepszenie broni albo ulepszenie postaci.
 -- Moby dają też złoto, za które otwiera się skrzynie (model z otwieranym wiekiem) z losowymi przedmiotami.
 local Players = game:GetService("Players")
@@ -9,6 +9,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Moby = require(script.Parent:WaitForChild("Moby"))
 local Mapa = require(script.Parent:WaitForChild("Mapa"))
 local Kulki = require(script.Parent:WaitForChild("Kulki"))
+local Weapons = require(script.Parent:WaitForChild("Weapons")) -- nowe bronie: co robią i ich liczby (Weapons.Config)
 
 local levelUp = RS:WaitForChild("LevelUp") -- serwer -> klient: karty; klient -> serwer: wybór
 
@@ -18,15 +19,19 @@ local function expNaLevel(level)
 	return 5 + level * 5
 end
 
-local START_WEAPON = "Pocisk" -- broń na start biegu; gdy jest wyłączona, gracz startuje bez broni
--- bronie na razie wyjęte z gry: nie ma ich na start ani w kartach. Usunięcie wpisu przywraca broń.
-local DISABLED_WEAPONS = { Pocisk = true, Aura = true, Ciecie = true }
+local START_WEAPON = "Spear" -- broń na start biegu
+-- bronie, które są teraz w grze (karty po levelu). Bolt, Aura i Slash są na razie wyjęte:
+-- żeby wróciły, dopisz tu "Pocisk", "Aura" albo "Ciecie".
+local WEAPONS_IN_GAME = { "Spear", "Boomerang", "OrbitStones", "AcidFlask" }
 -- statystyki broni na poziomie 1; każdy kolejny poziom: +30% obrażeń, -10% czasu między atakami
 local BRONIE = {
 	Pocisk = { nazwa = "Bolt", opis = "Flies at the nearest enemy", co = 0.8, obrazenia = 10, predkosc = 60, zasieg = 60 },
 	Aura = { nazwa = "Aura", opis = "Hurts everything around you", co = 0.5, obrazenia = 4, promien = 8 },
 	Ciecie = { nazwa = "Slash", opis = "Cuts enemies in front of you", co = 1.5, obrazenia = 15, dlugosc = 12, szerokosc = 5 },
 }
+for id, c in Weapons.Config do
+	BRONIE[id] = { nazwa = c.name, opis = c.description, co = c.cooldown, obrazenia = c.damage }
+end
 local ULEPSZENIA = {
 	Buty = { nazwa = "Boots", opis = "+10% move speed" },
 	Serce = { nazwa = "Heart", opis = "+25 max HP and full heal" },
@@ -52,7 +57,7 @@ local PRZEDMIOTY = {
 	{ id = "Klepsydra", nazwa = "Hourglass", rzadkosc = "Rare", opis = "Weapons attack 8% faster" },
 	{ id = "Tarcza", nazwa = "Shield", rzadkosc = "Rare", opis = "-8% damage taken" },
 	{ id = "Kiel", nazwa = "Vampire Fang", rzadkosc = "Epic", opis = "+1 HP per kill" },
-	{ id = "Kolczan", nazwa = "Quiver", rzadkosc = "Epic", opis = "+1 bolt per shot" },
+	{ id = "Kolczan", nazwa = "Quiver", rzadkosc = "Epic", opis = "+1 projectile per shot" }, -- Spear, Boomerang, Acid Flask i Bolt
 	{ id = "Korona", nazwa = "Crown", rzadkosc = "Legendary", opis = "+60% damage, +60% gold" },
 	{ id = "SerceSmoka", nazwa = "Dragon Heart", rzadkosc = "Legendary", opis = "+50 max HP, +10% speed" },
 }
@@ -63,11 +68,27 @@ local folder = workspace:FindFirstChild("Ataki") or Instance.new("Folder")
 folder.Name = "Ataki"
 folder.Parent = workspace
 
+-- nowe bronie: serwer liczy trafienia (SSS.Weapons), a gracze rysują je u siebie (StarterPlayerScripts.WeaponsView)
+local weaponEvents = Instance.new("RemoteEvent") -- (id, wygląd) = pokaż albo zmień, samo (id) = usuń
+weaponEvents.Name = "WeaponEvents"
+weaponEvents.Parent = RS
+local weapons = Weapons.new({
+	enemiesInRadius = Moby.wPromieniu,
+	damage = Moby.obrazenia,
+	groundHeight = Mapa.wysokosc,
+	show = function(id, look)
+		weaponEvents:FireAllClients(id, look)
+	end,
+	hide = function(id)
+		weaponEvents:FireAllClients(id)
+	end,
+})
+
 ---------------------------------------------------------------- stan graczy
 local stan = {} -- [Player] = { bronie = {nazwa = poziom}, ulepszenia = {nazwa = poziom}, nastepny = {}, karty = nil, doWyboru = 0 }
 
 local function nowyStan()
-	return { bronie = if DISABLED_WEAPONS[START_WEAPON] then {} else { [START_WEAPON] = 1 }, ulepszenia = {}, przedmioty = {}, otwarte = 0, nastepny = {}, karty = nil, doWyboru = 0 }
+	return { bronie = { [START_WEAPON] = 1 }, ulepszenia = {}, przedmioty = {}, otwarte = 0, nastepny = {}, karty = nil, doWyboru = 0 }
 end
 
 local function ile(s, id)
@@ -93,6 +114,7 @@ end
 
 local function reset(g)
 	stan[g] = nowyStan()
+	weapons:clear(g) -- to, co jeszcze leci albo leży z poprzedniego biegu
 	ustawExp(g, 0, 1)
 	g:SetAttribute("Zabite", 0)
 	g:SetAttribute("Zloto", 0)
@@ -114,6 +136,7 @@ for _, g in Players:GetPlayers() do
 end
 Players.PlayerRemoving:Connect(function(g)
 	stan[g] = nil
+	weapons:clear(g)
 	odswiezPauze()
 end)
 
@@ -137,10 +160,8 @@ end
 
 local function losujKarty(s)
 	local pula = {}
-	for nazwa, b in BRONIE do
-		if DISABLED_WEAPONS[nazwa] then
-			continue
-		end
+	for _, nazwa in WEAPONS_IN_GAME do
+		local b = BRONIE[nazwa]
 		local poz = s.bronie[nazwa]
 		if not poz then
 			table.insert(pula, { typ = "bron", id = nazwa, tytul = b.nazwa, opis = "NEW WEAPON: " .. b.opis })
@@ -368,13 +389,20 @@ local function ciecie(g, hrp, obr, poz)
 	end
 end
 
+-- broń może zwrócić false: nie było w co strzelić
 local FUNKCJE = { Pocisk = pocisk, Aura = aura, Ciecie = ciecie }
+for id in Weapons.Config do
+	FUNKCJE[id] = function(g, hrp, obr, poz)
+		return weapons:fire(id, g, hrp, obr, poz, ile(stan[g], "Kolczan"))
+	end
+end
 
 ---------------------------------------------------------------- pętle
 RunService.Heartbeat:Connect(function(dt)
 	if Moby.pauza then
 		return
 	end
+	weapons:update(dt)
 	local b = BRONIE.Pocisk
 	for i = #pociski, 1, -1 do
 		local pc = pociski[i]
@@ -408,7 +436,9 @@ RunService.Heartbeat:Connect(function()
 				if teraz >= (s.nastepny[nazwa] or 0) then
 					local obr, co, poz = statBroni(s, nazwa)
 					s.nastepny[nazwa] = teraz + co
-					FUNKCJE[nazwa](g, hrp, obr, poz)
+					if FUNKCJE[nazwa](g, hrp, obr, poz) == false then
+						s.nastepny[nazwa] = teraz + 0.2 -- bez celu nie czeka całego odstępu, tylko zaraz próbuje znowu
+					end
 				end
 			end
 		end

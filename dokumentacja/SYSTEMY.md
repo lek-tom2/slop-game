@@ -65,39 +65,36 @@ Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycj
 
 Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu admina (beta).
 
-- **Bronie:** `Pocisk` (Bolt, na start, celuje w 3D w najbliższego widocznego moba), `Aura`, `Ciecie` (Slash). Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
-- **Te trzy bronie są na razie wyłączone** (`DISABLED_WEAPONS` na górze `Ataki`): nie ma ich na start ani w kartach. Kod został, usunięcie wpisu przywraca broń. Broń na start ustawia `START_WEAPON`; gdy jest wyłączona, gracz startuje bez broni.
+- **Bronie w grze** (`WEAPONS_IN_GAME`): Spear (na start, `START_WEAPON`), Boomerang, Orbit Stones i Acid Flask. Ich działanie jest w module `Weapons`, opisanym niżej. Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
+- **Na razie wyjęte z gry:** `Pocisk` (Bolt, celuje w 3D w najbliższego widocznego moba), `Aura` i `Ciecie` (Slash). Ich kod został w `Ataki`, a dopisanie nazwy do `WEAPONS_IN_GAME` przywraca broń.
 - **Ulepszenia:** Boots, Heart, Power, Clock, do 5 poziomu.
 - **Exp na kolejny level:** `5 + level * 5`.
 - **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
 - **Przedmioty:** 11 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
-- Pociski zatrzymuje ziemia (`podZiemia`), a celowanie pomija moby zasłonięte ziemią (`czystyStrzal`). Użyj obu w każdej nowej broni strzelającej. Drzewa, skały i ruiny pocisków nie zatrzymują.
+- Pociski zatrzymuje ziemia (`podZiemia`), a celowanie pomija moby zasłonięte ziemią (`czystyStrzal`). Użyj obu w każdej nowej broni strzelającej (w `Weapons` to samo robią `underground` i `clearShot`). Drzewa, skały i ruiny pocisków nie zatrzymują.
 
-### Weapons (niepodłączone)
+### Weapons
 
-10 nowych broni, sama logika bez grafiki. **Żaden skrypt gry ich nie używa**: nie ma ich w kartach ani w `Ataki`. Liczby, nazwy i opisy na karty są w `Weapons.Config`, działanie w `Weapons`. Kod jest po angielsku.
+Działanie nowych broni. `Ataki` decyduje, kto ma którą broń i kiedy strzela, a `Weapons` liczy loty i trafienia. Liczby, nazwy i opisy na karty są w `Weapons.Config`. Kod jest po angielsku.
 
-| Id | Nazwa | Co robi | Odstęp | Obrażenia |
-| --- | --- | --- | --- | --- |
-| `Boomerang` | Boomerang | przecina moby w locie i drugi raz, gdy wraca | 1,6 s | 7 |
-| `Spear` | Spear | przebija kilka mobów w linii | 1,8 s | 18 |
-| `ScatterShot` | Scatter Shot | wachlarz 5 pocisków na krótki dystans | 1,4 s | 5 za pocisk |
-| `Seeker` | Seeker | goni najdalszego moba, bliższe omija | 1,2 s | 14 |
-| `SparkChain` | Spark Chain | piorun skacze po 4 mobach, coraz słabszy | 1,6 s | 10 |
-| `OrbitStones` | Orbit Stones | kamienie krążą wokół gracza przez 3 s | 5 s | 7 za trafienie |
-| `SpikeMine` | Spike Mine | zostawia miny, które wybuchają pod mobami | 2,5 s | 20 |
-| `AcidFlask` | Acid Flask | kałuża kwasu rani przez 3 s | 4 s | 4 co 0,5 s |
-| `Meteor` | Meteor | po 1 s spada na największy tłum | 5 s | 30 |
-| `Turret` | Turret | wieżyczka stoi 6 s i strzela sama | 8 s | 8 za strzał |
+| Id | Nazwa | Co robi | Odstęp | Obrażenia | W grze |
+| --- | --- | --- | --- | --- | --- |
+| `Spear` | Spear | przebija kilka mobów w linii | 1,8 s | 18 | tak, na start |
+| `Boomerang` | Boomerang | przecina moby w locie i drugi raz, gdy wraca | 1,6 s | 7 | tak |
+| `OrbitStones` | Orbit Stones | kamienie krążą wokół gracza przez 3 s | 5 s | 7 za trafienie | tak |
+| `AcidFlask` | Acid Flask | kałuża kwasu rani przez 3 s | 4 s | 4 co 0,5 s | tak |
+| `ScatterShot` | Scatter Shot | wachlarz 5 pocisków na krótki dystans | 1,4 s | 5 za pocisk | nie |
+| `Seeker` | Seeker | goni najdalszego moba, bliższe omija | 1,2 s | 14 | nie |
+| `SparkChain` | Spark Chain | piorun skacze po 4 mobach, coraz słabszy | 1,6 s | 10 | nie |
+| `SpikeMine` | Spike Mine | zostawia miny, które wybuchają pod mobami | 2,5 s | 20 | nie |
+| `Meteor` | Meteor | po 1 s spada na największy tłum | 5 s | 30 | nie |
+| `Turret` | Turret | wieżyczka stoi 6 s i strzela sama | 8 s | 8 za strzał | nie |
 
-Podłączenie w `Ataki`, gdy zapadnie decyzja:
-
-1. `local weapons = Weapons.new({ enemiesInRadius = Moby.wPromieniu, damage = Moby.obrazenia, groundHeight = Mapa.wysokosc })`.
-2. Dodać bronie do `BRONIE` (`cooldown` to `co`, `damage` to `obrazenia`), a do `FUNKCJE` funkcję, która woła `weapons:fire(id, g, hrp, obr, poz)`. Wynik `false` oznacza brak celu.
-3. W Heartbeat wołać `weapons:update(dt)`, ale nie podczas pauzy, a w `reset(g)` wołać `weapons:clear(g)`.
-4. Grafika: rzeczy, które trwają (pociski, kamienie, miny, kałuże), są w `weapons.objects` z polem `kind` i pozycją. Piorun `SparkChain` trafia od razu, więc jego efekt trzeba dodać w `FIRE.SparkChain`.
-
-Testy bez Robloksa: `testy/run.sh` (potrzebny program `luau`).
+- `weapons:fire(id, gracz, hrp, obrażenia, poziom, dodatkowe)`: jeden atak. `false` oznacza brak celu, wtedy `Ataki` próbuje znowu po 0,2 s. `dodatkowe` to liczba przedmiotów Quiver: każdy dokłada włócznię, bumerang i butelkę kwasu.
+- `weapons:update(dt)` co klatkę, ale nie w pauzie. `weapons:clear(gracz)` na początku biegu i gdy gracz wychodzi z gry.
+- **Rysowanie:** serwer nie tworzy żadnych części. Mówi tylko, co się pojawiło, zmieniło albo zniknęło (`show` i `hide`, dalej przez `WeaponEvents`), a lot rysuje u siebie każdy gracz w `WeaponsView`. Na razie są to proste klocki.
+- **Kolejna broń z tabeli do gry:** dodaj jej kształt w `LOOKS` w `WeaponsView`, w `Weapons` wywołaj dla niej `show` (pociski `Shot` już to robią) i dopisz jej id do `WEAPONS_IN_GAME` w `Ataki`.
+- **Testy bez Robloksa:** `testy/run.sh` (potrzebny program `luau`).
 
 ### Kulki (kryształki expa)
 
@@ -115,6 +112,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem. |
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki. |
+| `WeaponsView` | Rysuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
@@ -138,6 +136,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `Admin` | klient do serwera | panel admina (beta) |
 | `MobyRuch` (Unreliable), `MobyZdarzenia` | serwer do klienta | moby, tworzone przy starcie gry |
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
+| `WeaponEvents` | serwer do klienta | co rysuje `WeaponsView`, tworzone przy starcie gry |
 
 Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina.
 

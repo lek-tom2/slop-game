@@ -1,6 +1,7 @@
 --!strict
--- ServerScriptService.Weapons: logic of 10 new weapons, without graphics.
--- NOT USED BY THE GAME YET: no script requires this module. How to connect it: dokumentacja/SYSTEMY.md, "Weapons".
+-- ServerScriptService.Weapons: what the new weapons do. Ataki decides who has which weapon and when it fires.
+-- In the game now: Spear, Boomerang, OrbitStones and AcidFlask (WEAPONS_IN_GAME in Ataki). The other six only have
+-- their logic here: before one goes into the game, it needs a look in StarterPlayerScripts.WeaponsView.
 -- The module does not require Moby or Mapa, it gets their functions in Weapons.new. Time comes only from update(dt),
 -- so when the game is paused it is enough not to call update.
 local Config = require(script:WaitForChild("Config")) :: { [string]: any }
@@ -9,6 +10,9 @@ export type World = {
 	enemiesInRadius: (position: Vector3, radius: number) -> { any }, -- Moby.wPromieniu
 	damage: (enemy: any, amount: number, owner: any) -> any, -- Moby.obrazenia
 	groundHeight: (x: number, z: number) -> number, -- Mapa.wysokosc
+	-- drawing on the players' side: show = object id appears or changes, look = what WeaponsView needs to draw it
+	show: (id: number, look: { [string]: any }) -> (),
+	hide: (id: number) -> (),
 }
 
 local Weapons = {}
@@ -20,7 +24,7 @@ local MAX_STEP = 1 -- studs between two hit checks, so fast shots don't skip ene
 
 -- objects = everything that lives longer than one frame: shots, stones, mines, puddles, meteors, turrets
 function Weapons.new(world: World)
-	return setmetatable({ world = world, objects = {} :: { any } }, Weapons)
+	return setmetatable({ world = world, objects = {} :: { any }, lastId = 0 }, Weapons)
 end
 
 export type System = typeof(Weapons.new(nil :: any))
@@ -99,12 +103,29 @@ local function damageArea(self: System, object: any, radius: number)
 end
 
 local function add(self: System, shot: any, object: any): any
+	self.lastId += 1
+	object.id = self.lastId
+	object.weapon = shot.weapon
 	object.owner = shot.owner
 	object.root = shot.root
 	object.damage = shot.damage
 	object.age = 0
 	table.insert(self.objects, object)
 	return object
+end
+
+local function show(self: System, object: any, look: { [string]: any })
+	look.weapon = object.weapon
+	look.owner = object.owner
+	object.shown = true
+	self.world.show(object.id, look)
+end
+
+-- which way is up from the ground at p, so that a puddle lies flat on a ramp too
+local function groundUp(self: System, p: Vector3): Vector3
+	local h = self.world.groundHeight
+	local up = Vector3.new(h(p.X - 1, p.Z) - h(p.X + 1, p.Z), 2, h(p.X, p.Z - 1) - h(p.X, p.Z + 1)).Unit
+	return if up.Y > 0.75 then up else Vector3.new(0, 1, 0) -- steeper than any ramp: the edge of a cliff
 end
 
 -- makes room for one more object of this kind: the oldest one disappears
@@ -121,35 +142,36 @@ local function limitActive(self: System, owner: any, kind: string, max: number)
 end
 
 local function addShot(self: System, shot: any, start: Vector3, dir: Vector3, c: any, pierce: number)
-	add(self, shot, {
+	local object = add(self, shot, {
 		kind = "Shot", position = start, direction = dir, speed = c.speed, radius = c.radius,
 		travelLeft = c.range, pierceLeft = pierce, hit = {},
 	})
+	show(self, object, { position = start, direction = dir, speed = c.speed })
 end
 
 ---------------------------------------------------------------- firing: returns false when there is nothing to shoot at
--- shot = { owner, root, damage, level, start }
+-- shot = { weapon, owner, root, damage, level, start, extra }
 local FIRE: { [string]: (self: System, shot: any, c: any) -> boolean } = {}
 
 function FIRE.Boomerang(self, shot, c)
-	local targets = findTargets(self, shot.start, c.range, at(c.count, shot.level))
+	local targets = findTargets(self, shot.start, c.range, at(c.count, shot.level) + shot.extra)
 	for _, target in targets do
-		add(self, shot, {
-			kind = "Boomerang", position = shot.start,
-			direction = levelDirection(self, shot.start, target.Position, c.radius),
+		local dir = levelDirection(self, shot.start, target.Position, c.radius)
+		local boomerang = add(self, shot, {
+			kind = "Boomerang", position = shot.start, direction = dir,
 			speed = c.speed, radius = c.radius, travelLeft = c.range, returning = false, hit = {},
 		})
+		show(self, boomerang, { position = shot.start, direction = dir, speed = c.speed })
 	end
 	return #targets > 0
 end
 
 function FIRE.Spear(self, shot, c)
-	local target = findTargets(self, shot.start, c.range, 1)[1]
-	if not target then
-		return false
+	local targets = findTargets(self, shot.start, c.range, 1 + shot.extra)
+	for _, target in targets do
+		addShot(self, shot, shot.start, levelDirection(self, shot.start, target.Position, c.radius), c, at(c.pierce, shot.level))
 	end
-	addShot(self, shot, shot.start, levelDirection(self, shot.start, target.Position, c.radius), c, at(c.pierce, shot.level))
-	return true
+	return #targets > 0
 end
 
 function FIRE.ScatterShot(self, shot, c)
@@ -215,6 +237,7 @@ function FIRE.OrbitStones(self, shot, c)
 	orbit.config = c
 	orbit.count = at(c.count, shot.level)
 	orbit.endsAt = orbit.age + c.duration
+	show(self, orbit, { count = orbit.count, radius = c.orbitRadius, spin = c.spin })
 	return true
 end
 
@@ -228,15 +251,16 @@ function FIRE.SpikeMine(self, shot, c)
 end
 
 function FIRE.AcidFlask(self, shot, c)
-	local target = findTargets(self, shot.start, c.range, 1)[1]
-	if not target then
-		return false
+	local targets = findTargets(self, shot.start, c.range, 1 + shot.extra)
+	for _, target in targets do
+		local place, radius = onGround(self, target.Position), at(c.radius, shot.level)
+		local acid = add(self, shot, {
+			kind = "Acid", position = place, radius = radius,
+			nextTick = c.flightTime, tick = c.tick, ticksLeft = math.round(c.duration / c.tick),
+		})
+		show(self, acid, { from = shot.start, position = place, up = groundUp(self, place), flightTime = c.flightTime, radius = radius })
 	end
-	add(self, shot, {
-		kind = "Acid", position = onGround(self, target.Position), radius = at(c.radius, shot.level),
-		nextTick = c.flightTime, tick = c.tick, ticksLeft = math.round(c.duration / c.tick),
-	})
-	return true
+	return #targets > 0
 end
 
 function FIRE.Meteor(self, shot, c)
@@ -335,6 +359,7 @@ function UPDATE.Boomerang(self, b, dt)
 			b.returning = true
 			b.hit = {} -- the same enemies can be hit again on the way back
 			b.travelLeft = 150 -- enough to catch a running player, but never endless
+			show(self, b, { speed = b.speed, back = true })
 		end
 	end
 end
@@ -426,12 +451,14 @@ function UPDATE.Turret(self, turret)
 end
 
 ---------------------------------------------------------------- for other scripts
--- One attack. root = HumanoidRootPart of the owner; damage already includes level and items (statBroni in Ataki).
+-- One attack. root = HumanoidRootPart of the owner; damage already includes level and items (statBroni in Ataki);
+-- extra = additional spears, boomerangs or flasks (the Quiver item).
 -- Returns false when there was no target, so the caller can try again without waiting for the whole cooldown.
-function Weapons.fire(self: System, id: string, owner: any, root: any, damage: number, level: number): boolean
+function Weapons.fire(self: System, id: string, owner: any, root: any, damage: number, level: number, extra: number?): boolean
 	local c = Config[id]
 	assert(c, "Weapons: unknown weapon " .. tostring(id))
-	return FIRE[id](self, { owner = owner, root = root, damage = damage, level = level, start = root.Position + MUZZLE }, c)
+	local start = root.Position + MUZZLE
+	return FIRE[id](self, { weapon = id, owner = owner, root = root, damage = damage, level = level, start = start, extra = extra or 0 }, c)
 end
 
 -- Call once per frame, but not during a pause.
@@ -454,6 +481,8 @@ function Weapons.update(self: System, dt: number)
 		if not object.dead then
 			alive += 1
 			self.objects[alive] = object
+		elseif object.shown then
+			self.world.hide(object.id)
 		end
 	end
 	for i = count, alive + 1, -1 do
