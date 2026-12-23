@@ -76,14 +76,14 @@ local FANS = {
 -- DŹWIĘKI: wpisz ID ("rbxassetid://123" albo sam numer). Puste = cisza.
 -- glosnosc: 0..1 (domyślnie 0.5)
 M.DZWIEKI = {
-	okno = { id = "81854516699634", glosnosc = 0.5 }, -- pojawia się okno ze skrzynią
+	okno = { id = "123103033689600", glosnosc = 0.35 }, -- pojawia się okno ze skrzynią
 	-- otwieranie od OPEN do wybrzmienia, osobne dla każdej rzadkości (czasy: BURST_TIME, TIER_TIME, LAND_TIMES)
-	open1 = { id = "108415819228450", glosnosc = 0.6 }, -- Common, 3,2 s
-	open2 = { id = "108415819228450", glosnosc = 0.6 }, -- Rare, 2,2 s
-	open3 = { id = "108415819228450", glosnosc = 0.6 }, -- Epic, 5,1 s
-	open4 = { id = "108415819228450", glosnosc = 0.6 }, -- Legendary, 6,3 s
-	itemLoop = { id = "98414993632694", glosnosc = 0.4 }, -- w pętli, dopóki widać przedmiot, 1 s
-	choice = { id = "", glosnosc = 0.35 }, -- DROP / TAKE
+	open1 = { id = "88659662500098", glosnosc = 0.35 }, -- Common, 3,2 s
+	open2 = { id = "120605830435858", glosnosc = 0.35 }, -- Rare, 2,2 s
+	open3 = { id = "115559198338246", glosnosc = 0.35 }, -- Epic, 5,1 s
+	open4 = { id = "79492622467054", glosnosc = 0.35 }, -- Legendary, 6,3 s
+	itemLoop = { id = "140658161366923", glosnosc = 0.12 }, -- w pętli, dopóki widać przedmiot, 1 s
+	choice = { id = "122727148845711", glosnosc = 0.35 }, -- DROP / TAKE
 	klik = { id = "", glosnosc = 0.5 }, -- opcjonalnie: klik w OPEN / DROP / TAKE
 }
 local DZWIEKI = M.DZWIEKI
