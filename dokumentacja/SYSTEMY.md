@@ -116,6 +116,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
+| `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
 | `AdminPanel` | Panel admina, część bety. |
 
 ## Wspólne (`ReplicatedStorage`)
