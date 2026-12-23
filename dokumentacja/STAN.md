@@ -10,7 +10,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] mapa, przyciski i okno skrzyni po usunięciu nieużywanego kodu (skrypty się wczytują, nic nie używa usuniętych nazw)
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
-- [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: `Ataki`, `Moby`, `Kulki`, `Weapons` i `WeaponsView` uruchomione razem poza Robloksem na zastępczej mapie, bez grania. W Play sprawdź wygląd, tytuły kart i czy liczby są dobre
+- [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: w Play działają u jednego gracza na komputerze, także na rampach. Niesprawdzone: balans, FPS u gracza przy wielu mobach, telefon i kilku graczy
 - [ ] trzy kolory kryształków i ich łączenie
 - [ ] zasięg zbierania 15 studsów
 - [ ] poprawka kryształków, które czasem się nie pokazywały
