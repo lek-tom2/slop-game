@@ -16,6 +16,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
 - [ ] nowa animacja otwierania skrzyni (issue 19): sprawdzona klatka po klatce w edytorze, bez dźwięku i bez klikania przycisków
+- [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.
