@@ -23,7 +23,7 @@ Opis powstał z kodu w `skrypty/` w wersji v0.1. Gdy opis i kod się różnią, 
 | `Rampy` | Rampy tak, by na każdy kafelek dało się dojść. `Rampy.sprawdz` zwraca listę błędów. |
 | `Budowa` | Składa teren z dużych połączonych części. |
 | `Ozdoby` | Drzewa, krzaki, kłody, skały, trawa i 8 grup ruin. Klonuje bryły z folderu `Mapa.Wzory`. |
-| `Struktury` | 11 rodzajów ruin: House, Colonnade, Round Tower, Gate Wall, Stone Circle, Aqueduct, Castle, Sanctuary, Obelisk Court, Mossy Gate, Pillar Hall. |
+| `Struktury` | 11 rodzajów ruin: House, Colonnade, Round Tower, Gate Wall, Stone Circle, Aqueduct, Castle, Sanctuary, Obelisk Court, Mossy Gate, Pillar Hall. Wszystkie z gotowych brył z `Mapa.Wzory`. |
 | `Gory` | Góry dookoła mapy i niewidzialna ściana na jej brzegu. |
 
 Dla innych skryptów:
@@ -119,7 +119,7 @@ Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztS
 Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
 - `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem` z 21 częściami w środku (robi go `budowanie/MobGolem.build.luau` z golema na wystawie).
-- `ServerScriptService.Mapa.Wzory`: 51 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin).
+- `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w wersji 192 z historii miejsca, w `ServerStorage.KopiaBudowle` (później usuniętym).
 - `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25`.
 - `MaterialService`: warianty materiałów poniżej.
 
@@ -142,8 +142,8 @@ Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
 ## Pułapki
 
-- **Nie uruchamiaj całego `budowanie/Wzory.build.luau` na prawdziwym folderze.** Kasuje on `Mapa.Wzory` i nie odtwarza wszystkich 51 wzorów (brakuje m.in. kłód i mszystych ruin). Najpierw buduj w osobnym folderze.
-- **Nie uruchamiaj `budowanie/WystawaBETA.build.luau`**, bo usunie z wystawy kłody i mszyste ruiny.
+- **Nie uruchamiaj całego `budowanie/Wzory.build.luau` na prawdziwym folderze.** Kasuje on `Mapa.Wzory` i nie odtwarza wszystkich 65 wzorów (brakuje m.in. kłód, mszystych ruin i budowli z szarej cegły). Najpierw buduj w osobnym folderze.
+- **Nie uruchamiaj `budowanie/WystawaBETA.build.luau`**, bo usunie z wystawy kłody i mszyste ruiny, a nowe budowle zamieni na stare.
 - `budowanie/Filar.build.luau` i `budowanie/MobGolem.build.luau` same nie zadziałają: ich wzorów (`ServerStorage.KopiaFilar` i golema „Mossy Golem” z wystawy) nie ma już w miejscu, ale są w wersji 192 z historii na Robloksie. Gotowy mob to `ServerScriptService.Moby.Golem`.
 - Slime ma twarz po stronie +Z, dlatego `Moby` ustawia bryły tyłem do kierunku ruchu.
 - `Neon` mocno rozjaśnia kolory, więc wybieraj ciemniejsze niż na podglądzie.

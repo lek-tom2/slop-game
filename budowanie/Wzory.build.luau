@@ -441,13 +441,14 @@ local function trafienie(g, srodek, n) -- punkt na powierzchni głazu w kierunku
 end
 -- detale: pekniecia = { { kąt, wzniesienie od, do, szerokość } } (łamana po powierzchni, coraz węższa)
 -- i kilka odłupanych kawałków na krawędziach
-local function porysuj(g, srodek, pekniecia, odlupania)
+-- bezRys = pęknięcia tylko zużywają losowania (reszta kształtu wychodzi ta sama), ale nie są wycinane
+local function porysuj(g, srodek, pekniecia, odlupania, bezRys)
 	local tnij = {}
 	for _, p in pekniecia do
 		local stary
 		for k = 0, 4 do
 			local r = trafienie(g, srodek, kierunek(p[1] + los:NextNumber(-0.2, 0.2), p[2] + (p[3] - p[2]) * k / 4))
-			if r and stary then
+			if r and stary and not bezRys then
 				local szer = p[4] * (1.15 - 0.17 * k)
 				local cf = CFrame.lookAt(stary.Position:Lerp(r.Position, 0.5), r.Position, (stary.Normal + r.Normal).Unit)
 				local t = klocek(V(szer, 2, (r.Position - stary.Position).Magnitude + szer * 0.6), cf * CFrame.new(0, 0.6, 0))
@@ -737,7 +738,7 @@ local function megalit(nazwa, rozmiar, obr, jasny, skos, pekniecia, mchu)
 	local m = Instance.new("Model")
 	m.Name = nazwa
 	local mch = mech(g, srodek, mchu[1], mchu[2], mchu[3])
-	local s = porysuj(g, srodek, pekniecia, 4)
+	local s = porysuj(g, srodek, pekniecia, 4, true) -- budowle nie mają pęknięć
 	gotowe(s, "Skala", Enum.Material.Rock, "SkalaPixel", m)
 	s.UsePartColor = false
 	gotowe(mch, "Mech", Enum.Material.LeafyGrass, "LisciePixel", m)
