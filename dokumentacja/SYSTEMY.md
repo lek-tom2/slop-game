@@ -89,7 +89,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki. |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
-| `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. |
+| `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `AdminPanel` | Panel admina, część bety. |
 
@@ -98,7 +98,8 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 - `Piksele`: klocki pikselowego UI i czcionka Arcade (najostrzejsza w rozmiarach 8, 16, 24, 32).
 - `PasekHUD`: wygląd górnego paska.
 - `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
-- `OknoSkrzyni`: okno otwierania skrzyni z animacją. Dźwięki są w tabeli `M.DZWIEKI`.
+- `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz to stałe na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inną długość, `LAND_TIMES`), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `open1`-`open4` od OPEN, `itemLoop` w pętli do zamknięcia okna.
+- `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawioną `ikona` w `Ataki` pokazuje obrazek po wylosowaniu, bez obwódki.
 - `RuchMobow`: dane animacji. Plik tworzy `tekstury/generuj_ruch.pl`, nie poprawiaj go ręcznie.
 
 ## Połączenia
