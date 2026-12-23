@@ -31,6 +31,7 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 
 - **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. Golem jest tylko w panelu: bez panelu usuń też rodzaj `Golem` albo daj mu wagę. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
+- **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni` ma tymczasowo stare nagrania, także w `open1`-`open4` i `itemLoop`. Nowe, osobne dla każdej rzadkości, czekają na wybór właściciela.
 - **Wystawa modeli:** folder `workspace.WystawaBETA`, daleko za górami. Mapa go nie potrzebuje.
 
 ## Cudza lub niedokończona praca w Studio
