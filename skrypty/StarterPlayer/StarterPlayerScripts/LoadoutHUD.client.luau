@@ -17,9 +17,10 @@ local player = Players.LocalPlayer
 StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) -- we draw our own HP bar
 
 local SLOTS = 4
-local WEAPON_SIZE, WEAPON_GAP = 74, 8
-local UPGRADE_SIZE, UPGRADE_GAP = 44, 6
-local ITEM_WIDTH, ITEM_HEIGHT, ITEM_GAP = 48, 52, 6
+local WEAPON_SIZE, WEAPON_GAP = 58, 7
+local UPGRADE_SIZE, UPGRADE_GAP = 36, 6
+local ITEM_WIDTH, ITEM_HEIGHT, ITEM_GAP = 40, 44, 5
+local TEXT_SIZE = 18
 local WIDTH = SLOTS * WEAPON_SIZE + (SLOTS - 1) * WEAPON_GAP
 local MAX_ARMOR = 0.8 -- the same cap as in SSS.Moby
 
@@ -198,7 +199,7 @@ local function paint(outline, color)
 end
 
 ---------------------------------------------------------------- HP and shield
-local left = group("Left", Vector2.zero, UDim2.fromOffset(WIDTH, 240))
+local left = group("Left", Vector2.zero, UDim2.fromOffset(WIDTH, 208))
 
 local function bar(y, height, color, textSize)
 	local back = box(left, UDim2.fromOffset(0, y), UDim2.fromOffset(WIDTH, height))
@@ -213,8 +214,8 @@ local function bar(y, height, color, textSize)
 	return fill, text
 end
 
-local hpFill, hpText = bar(144, 30, Color3.fromRGB(217, 48, 74), 16)
-local shieldFill, shieldText = bar(184, 16, Color3.fromRGB(56, 182, 255), 16)
+local hpFill, hpText = bar(118, 24, Color3.fromRGB(217, 48, 74), TEXT_SIZE)
+local shieldFill, shieldText = bar(152, 18, Color3.fromRGB(56, 182, 255), TEXT_SIZE)
 
 local function updateShield()
 	local armor = player:GetAttribute("Pancerz") or 0
@@ -225,7 +226,7 @@ end
 ---------------------------------------------------------------- weapon and upgrade slots
 local function slot(x, y, size)
 	-- the dark ring is a separate frame behind all slots, so it never covers a neighbour's outline
-	local ring = box(left, UDim2.fromOffset(x - 6, y - 6), UDim2.fromOffset(size + 12, size + 12))
+	local ring = box(left, UDim2.fromOffset(x - 5, y - 5), UDim2.fromOffset(size + 10, size + 10))
 	ring.ZIndex = 0
 	local f = box(left, UDim2.fromOffset(x, y), UDim2.fromOffset(size, size))
 	local outline = Piksele.obrys(f, EMPTY_EDGE, 3)
@@ -262,7 +263,7 @@ local function pixelArt(parent, rows, position, pixel)
 end
 
 local function cornerText(parent, text)
-	local t = label(parent, UDim2.new(0, 0, 1, -18), UDim2.new(1, -4, 0, 16), 16, text)
+	local t = label(parent, UDim2.new(0, 0, 1, -18), UDim2.new(1, -3, 0, 18), TEXT_SIZE, text)
 	t.TextXAlignment = Enum.TextXAlignment.Right
 	return t
 end
@@ -270,7 +271,7 @@ end
 local weaponSlots, upgradeSlots = {}, {}
 for i = 1, SLOTS do
 	weaponSlots[i] = slot((i - 1) * (WEAPON_SIZE + WEAPON_GAP), 0, WEAPON_SIZE)
-	upgradeSlots[i] = slot((i - 1) * (UPGRADE_SIZE + UPGRADE_GAP), 86, UPGRADE_SIZE)
+	upgradeSlots[i] = slot((i - 1) * (UPGRADE_SIZE + UPGRADE_GAP), 70, UPGRADE_SIZE)
 end
 
 ---------------------------------------------------------------- items: no limit, rows grow upwards
@@ -280,7 +281,7 @@ local holder = box(bottom, UDim2.new(), UDim2.fromScale(1, 1))
 holder.BackgroundTransparency = 1
 local FADE = Piksele.schodki(NumberSequence.new(1, 0.2), 5)
 local itemList = {}
-local maxItemsWidth = 612
+local maxItemsWidth = 520
 
 local function layoutItems()
 	holder:ClearAllChildren()
@@ -300,18 +301,18 @@ local function layoutItems()
 		fade.Rotation = 90
 		fade.Transparency = FADE
 		fade.Parent = back
-		local line = box(cell, UDim2.new(0, 0, 1, -5), UDim2.new(1, 0, 0, 5), Color3.fromHex(item.color))
+		local line = box(cell, UDim2.new(0, 0, 1, -4), UDim2.new(1, 0, 0, 4), Color3.fromHex(item.color))
 		line.ZIndex = 2
 		if item.icon and item.icon ~= "" then
 			local image = Instance.new("ImageLabel")
 			image.BackgroundTransparency = 1
 			image.Image = item.icon
 			image.Position = UDim2.fromOffset(4, 4)
-			image.Size = UDim2.fromOffset(40, 40)
+			image.Size = UDim2.fromOffset(32, 32)
 			image.ZIndex = 2
 			image.Parent = cell
 		else
-			local emoji = label(cell, UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, 36), 32, ItemIcons.forItem(item.name, 1))
+			local emoji = label(cell, UDim2.fromOffset(0, 4), UDim2.new(1, 0, 0, 30), 28, ItemIcons.forItem(item.name, 1))
 			emoji.TextStrokeTransparency = 1
 		end
 		local count = cornerText(cell, tostring(item.count))
@@ -323,18 +324,18 @@ end
 ---------------------------------------------------------------- stats button and panel
 local button = Instance.new("TextButton")
 button.Name = "StatsButton"
-button.Position = UDim2.fromOffset(0, 204)
-button.Size = UDim2.fromOffset(150, 36)
+button.Position = UDim2.fromOffset(0, 178)
+button.Size = UDim2.fromOffset(150, 30)
 button.BackgroundColor3 = Piksele.CIEMNY
 button.BackgroundTransparency = 1
 button.BorderSizePixel = 0
 button.AutoButtonColor = false
 button.Text = ""
 button.Parent = left
-local buttonText = label(button, UDim2.new(), UDim2.fromScale(1, 1), 16)
+local buttonText = label(button, UDim2.new(), UDim2.fromScale(1, 1), TEXT_SIZE)
 buttonText.TextColor3 = SLOT_EDGE
 
-local panel = group("Stats", Vector2.new(1, 0), UDim2.fromOffset(300, 0))
+local panel = group("Stats", Vector2.new(1, 0), UDim2.fromOffset(280, 0))
 panel.BackgroundTransparency = 0.1
 panel.Visible = false
 Piksele.obrys(panel, EMPTY_EDGE, 3)
@@ -359,7 +360,7 @@ local maxHealth = 100
 local contentHeight, maxPanelHeight = 0, math.huge
 
 local function sizePanel()
-	panel.Size = UDim2.fromOffset(300, math.min(contentHeight, maxPanelHeight))
+	panel.Size = UDim2.fromOffset(280, math.min(contentHeight, maxPanelHeight))
 	list.CanvasSize = UDim2.fromOffset(0, contentHeight)
 end
 
@@ -383,14 +384,14 @@ local function updatePanel()
 		return f
 	end
 	local function header(text)
-		local t = label(line(30), UDim2.new(), UDim2.fromScale(1, 1), 16, text)
+		local t = label(line(30), UDim2.new(), UDim2.fromScale(1, 1), TEXT_SIZE, text)
 		t.TextColor3 = GOLD
 	end
 	local function row(name, value)
 		local f = line(20)
-		local a = label(f, UDim2.new(), UDim2.fromScale(1, 1), 16, name)
+		local a = label(f, UDim2.new(), UDim2.fromScale(1, 1), TEXT_SIZE, name)
 		a.TextXAlignment = Enum.TextXAlignment.Left
-		local b = label(f, UDim2.new(), UDim2.fromScale(1, 1), 16, tostring(value))
+		local b = label(f, UDim2.new(), UDim2.fromScale(1, 1), TEXT_SIZE, tostring(value))
 		b.TextXAlignment = Enum.TextXAlignment.Right
 	end
 
@@ -453,6 +454,7 @@ local function updateButtonText()
 	buttonText.Text = keyboard and "[C] STATS" or "STATS"
 	buttonText.TextXAlignment = touch and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
 	button.BackgroundTransparency = touch and 0.4 or 1
+	button.Size = UDim2.fromOffset(150, touch and 40 or 30) -- a finger needs a taller button
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateButtonText)
 updateButtonText()
@@ -468,14 +470,14 @@ local function updateLoadout()
 		local weapon, s = loadout.weapons[i], weaponSlots[i]
 		fillSlot(s, weapon ~= nil)
 		if weapon then
-			pixelArt(s.content, WEAPON_ICONS[weapon.id] or {}, UDim2.fromOffset(13, 9), 4)
+			pixelArt(s.content, WEAPON_ICONS[weapon.id] or {}, UDim2.fromOffset(11, 7), 3)
 			cornerText(s.content, tostring(weapon.level))
 		end
 
 		local upgrade, u = loadout.upgrades[i], upgradeSlots[i]
 		fillSlot(u, upgrade ~= nil)
 		if upgrade then
-			pixelArt(u.content, UPGRADE_ICONS[upgrade.id] or {}, UDim2.fromOffset(4, 2), 3)
+			pixelArt(u.content, UPGRADE_ICONS[upgrade.id] or {}, UDim2.fromOffset(6, 4), 2)
 			cornerText(u.content, tostring(upgrade.level))
 		end
 	end
@@ -522,7 +524,7 @@ local function layoutScreen()
 	local bottomMargin = touch and size.Y * 0.28 or 14
 	maxPanelHeight = math.max(120, (size.Y - barHeight - 10 - bottomMargin) / factor)
 	sizePanel()
-	maxItemsWidth = math.min(612, size.X * 0.46 / factor) -- leaves room for the thumbstick and jump button
+	maxItemsWidth = math.min(520, size.X * 0.46 / factor) -- leaves room for the thumbstick and jump button
 	layoutItems()
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutScreen)

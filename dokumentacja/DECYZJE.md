@@ -62,7 +62,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Po 4 sloty na bronie i na ulepszenia statystyk z leveli.
 - Przedmioty ze skrzyń są na samym dole i nie mają limitu.
 - Statystyki są w menu, a na początek mogą być rozwijanym panelem w grze.
-- Czcionka Arcade w HUD-ie mu się nie podoba. Nowa jest do wyboru (6 propozycji), jeszcze nieustalona.
+- Czcionka zostaje Arcade, wszędzie (wybrana z 6 propozycji). W HUD-ie napisy są odrobinę większe (18).
+- HUD ma być mniejszy niż w pierwszej wersji wariantu C.
 
 ## Mapa
 
