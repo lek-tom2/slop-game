@@ -6,7 +6,7 @@ local SoundService = game:GetService("SoundService")
 local M = {}
 
 M.SOUND_ID = "72303791147217" -- chosen by the owner; empty = silence
-M.VOLUME = 1 -- the file itself is already quiet
+M.VOLUME = 0.25 -- set by the owner after hearing it in the game
 
 local LADDER = { 0, 2, 4, 7, 9, 12 } -- semitones of the first crystals in a row
 local TOP = { 14, 12, 9, 12 } -- then these repeat
