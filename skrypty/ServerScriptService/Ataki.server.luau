@@ -18,9 +18,9 @@ local function expNaLevel(level)
 	return 5 + level * 5
 end
 
--- false = bronie na razie wyjęte z gry: gracz startuje bez broni, a karty proponują same ulepszenia postaci.
--- true przywraca Bolt na start oraz karty Bolt, Aura i Slash.
-local WEAPONS_ENABLED = false
+local START_WEAPON = "Pocisk" -- broń na start biegu; gdy jest wyłączona, gracz startuje bez broni
+-- bronie na razie wyjęte z gry: nie ma ich na start ani w kartach. Usunięcie wpisu przywraca broń.
+local DISABLED_WEAPONS = { Pocisk = true, Aura = true, Ciecie = true }
 -- statystyki broni na poziomie 1; każdy kolejny poziom: +30% obrażeń, -10% czasu między atakami
 local BRONIE = {
 	Pocisk = { nazwa = "Bolt", opis = "Flies at the nearest enemy", co = 0.8, obrazenia = 10, predkosc = 60, zasieg = 60 },
@@ -67,7 +67,7 @@ folder.Parent = workspace
 local stan = {} -- [Player] = { bronie = {nazwa = poziom}, ulepszenia = {nazwa = poziom}, nastepny = {}, karty = nil, doWyboru = 0 }
 
 local function nowyStan()
-	return { bronie = if WEAPONS_ENABLED then { Pocisk = 1 } else {}, ulepszenia = {}, przedmioty = {}, otwarte = 0, nastepny = {}, karty = nil, doWyboru = 0 }
+	return { bronie = if DISABLED_WEAPONS[START_WEAPON] then {} else { [START_WEAPON] = 1 }, ulepszenia = {}, przedmioty = {}, otwarte = 0, nastepny = {}, karty = nil, doWyboru = 0 }
 end
 
 local function ile(s, id)
@@ -137,7 +137,10 @@ end
 
 local function losujKarty(s)
 	local pula = {}
-	for nazwa, b in if WEAPONS_ENABLED then BRONIE else {} do
+	for nazwa, b in BRONIE do
+		if DISABLED_WEAPONS[nazwa] then
+			continue
+		end
 		local poz = s.bronie[nazwa]
 		if not poz then
 			table.insert(pula, { typ = "bron", id = nazwa, tytul = b.nazwa, opis = "NEW WEAPON: " .. b.opis })

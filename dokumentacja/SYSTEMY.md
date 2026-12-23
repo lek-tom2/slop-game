@@ -66,7 +66,7 @@ Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycj
 Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu admina (beta).
 
 - **Bronie:** `Pocisk` (Bolt, na start, celuje w 3D w najbliższego widocznego moba), `Aura`, `Ciecie` (Slash). Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
-- **Bronie są na razie wyłączone** (`WEAPONS_ENABLED = false` na górze `Ataki`): gracz startuje bez broni, a karty dają tylko ulepszenia. Kod broni został, `true` przywraca wszystko.
+- **Te trzy bronie są na razie wyłączone** (`DISABLED_WEAPONS` na górze `Ataki`): nie ma ich na start ani w kartach. Kod został, usunięcie wpisu przywraca broń. Broń na start ustawia `START_WEAPON`; gdy jest wyłączona, gracz startuje bez broni.
 - **Ulepszenia:** Boots, Heart, Power, Clock, do 5 poziomu.
 - **Exp na kolejny level:** `5 + level * 5`.
 - **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
