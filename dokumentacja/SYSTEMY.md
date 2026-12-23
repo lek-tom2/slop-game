@@ -91,7 +91,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki. |
 | `MobyHUD` | Górny pasek i wybór kart (mysz albo klawisze 1, 2, 3). |
-| `LoadoutHUD` | Lewy górny róg: 4 sloty broni, 4 sloty ulepszeń, pod nimi HP i tarcza. Na dole przedmioty ze skrzyń bez limitu (kolejne rzędy rosną w górę). Panel statystyk (napis STATS, C albo krzyżak w górę). Wyłącza domyślny pasek życia Robloksa. Pasek SHIELD to redukcja obrażeń z atrybutu `Pancerz`, nie osobne punkty. Ikony są w tabelach `WEAPON_ICONS` i `UPGRADE_ICONS`: nowa broń albo ulepszenie wymaga tam wpisu. |
+| `LoadoutHUD` | Lewy górny róg: 4 sloty broni, 4 sloty ulepszeń, pod nimi HP i tarcza. Na dole przedmioty ze skrzyń bez limitu (kolejne rzędy rosną w górę). Statystyki są w wysuwanej zakładce przy prawej krawędzi: otwiera ją najechanie myszką (na dotyku tapnięcie, na padzie krzyżak w górę), bez przycisku i bez pauzy. Wyłącza domyślny pasek życia Robloksa. Pasek SHIELD to redukcja obrażeń z atrybutu `Pancerz`, nie osobne punkty. Ikony są w tabelach `WEAPON_ICONS` i `UPGRADE_ICONS`: nowa broń albo ulepszenie wymaga tam wpisu. |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `AdminPanel` | Panel admina, część bety. |

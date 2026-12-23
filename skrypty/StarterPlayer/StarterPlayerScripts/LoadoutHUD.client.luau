@@ -1,6 +1,6 @@
 -- StarterPlayerScripts.LoadoutHUD: 4 weapon slots, 4 upgrade slots, HP and shield (top left),
--- chest items without a limit (bottom) and a stats panel opened with STATS (C / D-pad up).
--- The panel does not pause the game.
+-- chest items without a limit (bottom) and a stats drawer on the right edge. The drawer opens
+-- while the mouse is over its tab (tap on touch screens, D-pad up on a gamepad), without pausing.
 -- Data: player attributes "Loadout" (JSON) and "Pancerz", both set by the server.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -8,6 +8,8 @@ local HttpService = game:GetService("HttpService")
 local GuiService = game:GetService("GuiService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Piksele = require(RS:WaitForChild("Piksele"))
 local ItemIcons = require(RS:WaitForChild("ItemIcons"))
@@ -17,17 +19,29 @@ local player = Players.LocalPlayer
 StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) -- we draw our own HP bar
 
 local SLOTS = 4
-local WEAPON_SIZE, WEAPON_GAP = 58, 7
-local UPGRADE_SIZE, UPGRADE_GAP = 36, 6
+local WEAPON_SIZE, WEAPON_GAP = 58, 10
+local UPGRADE_SIZE, UPGRADE_GAP = 36, 11
 local ITEM_WIDTH, ITEM_HEIGHT, ITEM_GAP = 40, 44, 5
 local TEXT_SIZE = 18
 local WIDTH = SLOTS * WEAPON_SIZE + (SLOTS - 1) * WEAPON_GAP
 local MAX_ARMOR = 0.8 -- the same cap as in SSS.Moby
 
-local EMPTY_EDGE = Color3.fromRGB(70, 74, 86)
-local SLOT_EDGE = Color3.fromRGB(201, 203, 224)
-local SLOT_BACK = Color3.fromRGB(35, 40, 73)
 local GOLD = Color3.fromRGB(255, 220, 90)
+
+-- "crystal" frames: stepped corners and gradients, stops are { position, color }
+local DARK = Color3.fromRGB(11, 10, 24)
+local PLATE_BACK = Color3.fromRGB(23, 20, 40)
+local BAR_BACK = Color3.fromRGB(36, 28, 52)
+local function rgb(a, b, c)
+	return Color3.fromRGB(a, b, c)
+end
+local WEAPON_EDGE = { { 0, rgb(255, 226, 122) }, { 0.55, rgb(255, 122, 47) }, { 1, rgb(201, 42, 74) } }
+local UPGRADE_EDGE = { { 0, rgb(168, 251, 255) }, { 0.55, rgb(74, 168, 255) }, { 1, rgb(123, 77, 255) } }
+local EMPTY_EDGE = { { 0, rgb(86, 91, 128) }, { 1, rgb(48, 51, 78) } }
+local SLOT_DEEP = rgb(16, 15, 34)
+local WEAPON_INNER = { { 0, rgb(56, 30, 46) }, { 0.4, rgb(90, 42, 58) }, { 1, SLOT_DEEP } }
+local UPGRADE_INNER = { { 0, rgb(30, 36, 78) }, { 0.4, rgb(43, 53, 112) }, { 1, SLOT_DEEP } }
+local EMPTY_INNER = { { 0, rgb(22, 22, 40) }, { 0.4, rgb(28, 29, 48) }, { 1, SLOT_DEEP } }
 
 -- own 12x12 pixel art, one entry per weapon id in SSS.Ataki
 local PALETTE = {
@@ -192,58 +206,51 @@ local function group(name, anchor, size)
 	return f
 end
 
-local function paint(outline, color)
-	for _, side in outline do
-		side.BackgroundColor3 = color
+local function sample(stops, t)
+	for i = 2, #stops do
+		if t <= stops[i][1] then
+			local a, b = stops[i - 1], stops[i]
+			return a[2]:Lerp(b[2], math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1))
+		end
 	end
+	return stops[#stops][2]
 end
 
----------------------------------------------------------------- HP and shield
-local left = group("Left", Vector2.zero, UDim2.fromOffset(WIDTH, 208))
-
-local function bar(y, height, color, textSize)
-	local back = box(left, UDim2.fromOffset(0, y), UDim2.fromOffset(WIDTH, height))
-	Piksele.obrys(back, Piksele.CIEMNY, 3)
-	local fill = box(back, UDim2.new(), UDim2.fromScale(0, 1), color)
-	fill.ZIndex = 2
-	local shade = box(fill, UDim2.new(0, 0, 1, -(height // 4)), UDim2.new(1, 0, 0, height // 4), Color3.new(0, 0, 0))
-	shade.BackgroundTransparency = 0.72
-	shade.ZIndex = 2
-	local text = label(back, UDim2.new(), UDim2.fromScale(1, 1), textSize)
-	text.ZIndex = 3
-	return fill, text
+-- the part of a gradient between positions a and b, as a ColorSequence
+local function slice(stops, a, b)
+	local keys = { ColorSequenceKeypoint.new(0, sample(stops, a)) }
+	for _, stop in stops do
+		if stop[1] > a and stop[1] < b then
+			table.insert(keys, ColorSequenceKeypoint.new((stop[1] - a) / (b - a), stop[2]))
+		end
+	end
+	table.insert(keys, ColorSequenceKeypoint.new(1, sample(stops, b)))
+	return ColorSequence.new(keys)
 end
 
-local hpFill, hpText = bar(118, 24, Color3.fromRGB(217, 48, 74), TEXT_SIZE)
-local shieldFill, shieldText = bar(152, 18, Color3.fromRGB(56, 182, 255), TEXT_SIZE)
-
-local function updateShield()
-	local armor = player:GetAttribute("Pancerz") or 0
-	shieldFill.Size = UDim2.fromScale(math.clamp(armor / MAX_ARMOR, 0, 1), 1)
-	shieldText.Text = string.format("SHIELD %d%%", math.round(math.min(armor, MAX_ARMOR) * 100))
+-- a rectangle with two-step corners of size c, made of three frames that fill the holder.
+-- colors is a Color3 or gradient stops; horizontal turns the gradient left to right.
+local function crystal(parent, position, size, c, colors, horizontal)
+	local holder = box(parent, position, size)
+	holder.BackgroundTransparency = 1
+	local half = c // 2
+	for _, inset in { { c, 0 }, { half, half }, { 0, c } } do
+		local x, y = inset[1], inset[2]
+		local part = box(holder, UDim2.fromOffset(x, y), UDim2.new(1, -2 * x, 1, -2 * y), Color3.new(1, 1, 1))
+		if typeof(colors) == "Color3" then
+			part.BackgroundColor3 = colors
+		else
+			local gradient = Instance.new("UIGradient")
+			local edge = horizontal and 0 or y / math.max(size.Y.Offset, 1)
+			gradient.Color = slice(colors, edge, 1 - edge)
+			gradient.Rotation = horizontal and 0 or 90
+			gradient.Parent = part
+		end
+	end
+	return holder
 end
 
----------------------------------------------------------------- weapon and upgrade slots
-local function slot(x, y, size)
-	-- the dark ring is a separate frame behind all slots, so it never covers a neighbour's outline
-	local ring = box(left, UDim2.fromOffset(x - 5, y - 5), UDim2.fromOffset(size + 10, size + 10))
-	ring.ZIndex = 0
-	local f = box(left, UDim2.fromOffset(x, y), UDim2.fromOffset(size, size))
-	local outline = Piksele.obrys(f, EMPTY_EDGE, 3)
-	local content = box(f, UDim2.new(), UDim2.fromScale(1, 1))
-	content.BackgroundTransparency = 1
-	content.ZIndex = 2
-	return { frame = f, outline = outline, content = content }
-end
-
-local function fillSlot(s, filled)
-	s.content:ClearAllChildren()
-	s.frame.BackgroundColor3 = filled and SLOT_BACK or Piksele.CIEMNY
-	s.frame.BackgroundTransparency = filled and 0 or 0.45
-	paint(s.outline, filled and SLOT_EDGE or EMPTY_EDGE)
-end
-
-local function pixelArt(parent, rows, position, pixel)
+local function pixelArt(parent, rows, position, pixel, shadow)
 	local holder = box(parent, position, UDim2.fromOffset(12 * pixel, 12 * pixel))
 	holder.BackgroundTransparency = 1
 	for y, row in rows do
@@ -255,11 +262,86 @@ local function pixelArt(parent, rows, position, pixel)
 				last += 1
 			end
 			if PALETTE[char] then
-				box(holder, UDim2.fromOffset((x - 1) * pixel, (y - 1) * pixel), UDim2.fromOffset((last - x + 1) * pixel, pixel), PALETTE[char])
+				local part = box(holder, UDim2.fromOffset((x - 1) * pixel, (y - 1) * pixel), UDim2.fromOffset((last - x + 1) * pixel, pixel), shadow and Color3.new(0, 0, 0) or PALETTE[char])
+				part.BackgroundTransparency = shadow and 0.45 or 0
 			end
 			x = last + 1
 		end
 	end
+	return holder
+end
+
+---------------------------------------------------------------- HP and shield
+local left = group("Left", Vector2.zero, UDim2.fromOffset(WIDTH, 172))
+
+local BAR_X = 56
+local function bar(y, width, height, colors)
+	local size = UDim2.fromOffset(width, height)
+	crystal(left, UDim2.fromOffset(BAR_X - 2, y - 2), UDim2.fromOffset(width + 4, height + 4), 6, DARK)
+	local back = crystal(left, UDim2.fromOffset(BAR_X, y), size, 5, BAR_BACK)
+	-- the fill keeps its full shape and is cut off at the current value
+	local fill = box(back, UDim2.new(), UDim2.fromScale(0, 1))
+	fill.BackgroundTransparency = 1
+	fill.ClipsDescendants = true
+	local full = crystal(fill, UDim2.new(), size, 5, colors, true)
+	local shine = box(full, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 0, 4), Color3.new(1, 1, 1))
+	shine.BackgroundTransparency = 0.65
+	local text = label(left, UDim2.fromOffset(BAR_X, y), size, TEXT_SIZE)
+	text.ZIndex = 3
+	return fill, text
+end
+
+local hpFill, hpText = bar(128, WIDTH - BAR_X, 22, { { 0, rgb(163, 18, 58) }, { 1, rgb(255, 79, 109) } })
+local shieldFill, shieldText = bar(156, WIDTH - BAR_X - 40, 14, { { 0, rgb(29, 95, 208) }, { 1, rgb(111, 227, 255) } })
+
+-- the big heart in front of the bars
+local heart = box(left, UDim2.fromOffset(0, 122), UDim2.fromOffset(48, 48))
+heart.BackgroundTransparency = 1
+heart.ZIndex = 4
+crystal(heart, UDim2.fromOffset(-2, -2), UDim2.fromOffset(52, 52), 8, DARK)
+crystal(heart, UDim2.new(), UDim2.fromOffset(48, 48), 8, WEAPON_EDGE)
+crystal(heart, UDim2.fromOffset(3, 3), UDim2.fromOffset(42, 42), 6, PLATE_BACK)
+pixelArt(heart, UPGRADE_ICONS.Serce, UDim2.fromOffset(6, 7), 3)
+
+local function updateShield()
+	local armor = player:GetAttribute("Pancerz") or 0
+	shieldFill.Size = UDim2.fromScale(math.clamp(armor / MAX_ARMOR, 0, 1), 1)
+	shieldText.Text = string.format("%d%%", math.round(math.min(armor, MAX_ARMOR) * 100))
+end
+
+---------------------------------------------------------------- weapon and upgrade slots
+local function slot(x, y, size, edge, inner)
+	local f = box(left, UDim2.fromOffset(x, y), UDim2.fromOffset(size, size))
+	f.BackgroundTransparency = 1
+	return { frame = f, size = size, edge = edge, inner = inner }
+end
+
+-- draws the frame again; icon and level are nil for an empty slot
+local function drawSlot(s, icon, pixel, level)
+	s.frame:ClearAllChildren()
+	local size = s.size
+	local big = size == WEAPON_SIZE
+	local c = big and 8 or 6
+	local filled = icon ~= nil
+	crystal(s.frame, UDim2.fromOffset(-2, -2), UDim2.fromOffset(size + 4, size + 4), c, DARK)
+	crystal(s.frame, UDim2.new(), UDim2.fromOffset(size, size), c, filled and s.edge or EMPTY_EDGE)
+	crystal(s.frame, UDim2.fromOffset(3, 3), UDim2.fromOffset(size - 6, size - 6), c - 2, filled and s.inner or EMPTY_INNER)
+	if not filled then
+		return
+	end
+	local offset = (size - 12 * pixel) // 2
+	pixelArt(s.frame, icon, UDim2.fromOffset(offset, offset + 1), pixel, true)
+	pixelArt(s.frame, icon, UDim2.fromOffset(offset, offset - 2), pixel)
+
+	-- level plate hanging from the bottom edge
+	local width, height = big and 30 or 22, big and 15 or 14
+	local plate = box(s.frame, UDim2.fromOffset((size - width) // 2, size - height + 6), UDim2.fromOffset(width, height))
+	plate.BackgroundTransparency = 1
+	crystal(plate, UDim2.fromOffset(-2, -2), UDim2.fromOffset(width + 4, height + 4), 6, DARK)
+	crystal(plate, UDim2.new(), UDim2.fromOffset(width, height), 5, s.edge)
+	crystal(plate, UDim2.fromOffset(2, 2), UDim2.fromOffset(width - 4, height - 4), 4, PLATE_BACK)
+	local number = label(plate, UDim2.fromOffset(1, big and -2 or -1), UDim2.fromScale(1, 1), big and TEXT_SIZE or 16, tostring(level))
+	number.ZIndex = 2
 end
 
 local function cornerText(parent, text)
@@ -270,8 +352,8 @@ end
 
 local weaponSlots, upgradeSlots = {}, {}
 for i = 1, SLOTS do
-	weaponSlots[i] = slot((i - 1) * (WEAPON_SIZE + WEAPON_GAP), 0, WEAPON_SIZE)
-	upgradeSlots[i] = slot((i - 1) * (UPGRADE_SIZE + UPGRADE_GAP), 70, UPGRADE_SIZE)
+	weaponSlots[i] = slot((i - 1) * (WEAPON_SIZE + WEAPON_GAP), 0, WEAPON_SIZE, WEAPON_EDGE, WEAPON_INNER)
+	upgradeSlots[i] = slot((i - 1) * (UPGRADE_SIZE + UPGRADE_GAP), 74, UPGRADE_SIZE, UPGRADE_EDGE, UPGRADE_INNER)
 end
 
 ---------------------------------------------------------------- items: no limit, rows grow upwards
@@ -321,28 +403,34 @@ local function layoutItems()
 	end
 end
 
----------------------------------------------------------------- stats button and panel
-local button = Instance.new("TextButton")
-button.Name = "StatsButton"
-button.Position = UDim2.fromOffset(0, 178)
-button.Size = UDim2.fromOffset(150, 30)
-button.BackgroundColor3 = Piksele.CIEMNY
-button.BackgroundTransparency = 1
-button.BorderSizePixel = 0
-button.AutoButtonColor = false
-button.Text = ""
-button.Parent = left
-local buttonText = label(button, UDim2.new(), UDim2.fromScale(1, 1), TEXT_SIZE)
-buttonText.TextColor3 = SLOT_EDGE
+---------------------------------------------------------------- stats drawer on the right edge
+local PANEL_WIDTH, TAB_WIDTH, TAB_HEIGHT, TAB_Y = 280, 30, 116, 40
 
-local panel = group("Stats", Vector2.new(1, 0), UDim2.fromOffset(280, 0))
-panel.BackgroundTransparency = 0.1
+local drawer = group("StatsDrawer", Vector2.new(1, 0), UDim2.fromOffset(TAB_WIDTH + PANEL_WIDTH, TAB_Y + TAB_HEIGHT))
+
+local tab = box(drawer, UDim2.fromOffset(0, TAB_Y), UDim2.fromOffset(TAB_WIDTH, TAB_HEIGHT))
+tab.Name = "Tab"
+tab.BackgroundTransparency = 1
+tab.Active = true
+tab.ZIndex = 2
+crystal(tab, UDim2.fromOffset(-2, -2), UDim2.fromOffset(TAB_WIDTH + 6, TAB_HEIGHT + 4), 8, DARK)
+crystal(tab, UDim2.new(), UDim2.fromOffset(TAB_WIDTH + 4, TAB_HEIGHT), 8, UPGRADE_EDGE)
+crystal(tab, UDim2.fromOffset(3, 3), UDim2.fromOffset(TAB_WIDTH + 1, TAB_HEIGHT - 6), 6, PLATE_BACK)
+local tabText = label(tab, UDim2.fromOffset(1, 0), UDim2.fromScale(1, 1), 16, "S\nT\nA\nT\nS")
+tabText.ZIndex = 2
+
+local panel = box(drawer, UDim2.fromOffset(TAB_WIDTH, 0), UDim2.new(0, PANEL_WIDTH, 1, 0))
+panel.Name = "Stats"
+panel.BackgroundTransparency = 1
 panel.Visible = false
-Piksele.obrys(panel, EMPTY_EDGE, 3)
+crystal(panel, UDim2.new(), UDim2.fromScale(1, 1), 8, rgb(74, 168, 255))
+crystal(panel, UDim2.fromOffset(3, 3), UDim2.new(1, -6, 1, -6), 6, PLATE_BACK)
 local list = Instance.new("ScrollingFrame") -- scrolls when the screen is too short for every row
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
-list.Size = UDim2.fromScale(1, 1)
+list.Position = UDim2.fromOffset(0, 3)
+list.Size = UDim2.new(1, -3, 1, -6)
+list.ZIndex = 2
 list.ScrollingDirection = Enum.ScrollingDirection.Y
 list.ScrollBarThickness = 6
 list.CanvasSize = UDim2.new()
@@ -359,13 +447,16 @@ local loadout = { weapons = {}, items = {}, upgrades = {} }
 local maxHealth = 100
 local contentHeight, maxPanelHeight = 0, math.huge
 
+local open = false
+
 local function sizePanel()
-	panel.Size = UDim2.fromOffset(280, math.min(contentHeight, maxPanelHeight))
+	local height = math.max(math.min(contentHeight + 6, maxPanelHeight), TAB_Y + TAB_HEIGHT)
+	drawer.Size = UDim2.fromOffset(TAB_WIDTH + PANEL_WIDTH, height)
 	list.CanvasSize = UDim2.fromOffset(0, contentHeight)
 end
 
 local function updatePanel()
-	if not panel.Visible then
+	if not open then
 		return
 	end
 	for _, child in list:GetChildren() do
@@ -428,36 +519,80 @@ local function updatePanel()
 	sizePanel()
 end
 
-local function toggle()
-	panel.Visible = not panel.Visible
-	updatePanel()
+local restY = 68 -- top of the drawer, set by layoutScreen
+local tween
+
+local function drawerPosition()
+	-- closed: the panel is past the screen edge and only the tab shows
+	return UDim2.new(1, open and 0 or PANEL_WIDTH * drawer.UIScale.Scale, 0, restY)
 end
-button.Activated:Connect(toggle)
+
+local function setOpen(value)
+	if open == value then
+		return
+	end
+	open = value
+	if open then
+		panel.Visible = true
+		updatePanel()
+	end
+	if tween then
+		tween:Cancel()
+	end
+	tween = TweenService:Create(drawer, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = drawerPosition() })
+	tween.Completed:Connect(function(state)
+		if state == Enum.PlaybackState.Completed and not open then
+			panel.Visible = false
+		end
+	end)
+	tween:Play()
+end
+
+-- mouse: open while the pointer is over the tab, stay open while it is over the drawer
+local function isOver(frame, point)
+	local position = frame.AbsolutePosition - gui.AbsolutePosition
+	local size = frame.AbsoluteSize
+	return point.X >= position.X and point.X <= position.X + size.X and point.Y >= position.Y and point.Y <= position.Y + size.Y
+end
+local lastHover = 0
+RunService.RenderStepped:Connect(function()
+	if UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse then
+		return
+	end
+	if isOver(open and drawer or tab, UserInputService:GetMouseLocation()) then
+		lastHover = os.clock()
+		setOpen(true)
+	elseif os.clock() - lastHover > 0.25 then
+		setOpen(false)
+	end
+end)
+
+-- touch screens have no pointer, so a tap on the tab opens and closes it.
+-- The tap area is wider than the tab, so a finger can hit it on a small screen.
+local tapArea = box(tab, UDim2.fromOffset(-34, 0), UDim2.new(1, 34, 1, 0))
+tapArea.BackgroundTransparency = 1
+tapArea.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch then
+		setOpen(not open)
+	end
+end)
 
 local context = Instance.new("InputContext")
 context.Name = "StatsPanel"
 local action = Instance.new("InputAction")
 action.Name = "Toggle"
 action.Type = Enum.InputActionType.Bool
-for _, keyCode in { Enum.KeyCode.C, Enum.KeyCode.DPadUp } do
-	local binding = Instance.new("InputBinding")
-	binding.KeyCode = keyCode
-	binding.Parent = action
-end
-action.Pressed:Connect(toggle)
+local binding = Instance.new("InputBinding")
+binding.KeyCode = Enum.KeyCode.DPadUp
+binding.Parent = action
+action.Pressed:Connect(function()
+	setOpen(not open)
+end)
 action.Parent = context
 context.Parent = RS
-
-local function updateButtonText()
-	local keyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	buttonText.Text = keyboard and "[C] STATS" or "STATS"
-	buttonText.TextXAlignment = touch and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
-	button.BackgroundTransparency = touch and 0.4 or 1
-	button.Size = UDim2.fromOffset(150, touch and 40 or 30) -- a finger needs a taller button
-end
-UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateButtonText)
-updateButtonText()
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	setOpen(false)
+end)
 
 ---------------------------------------------------------------- data
 local function updateLoadout()
@@ -468,18 +603,10 @@ local function updateLoadout()
 	loadout = HttpService:JSONDecode(json)
 	for i = 1, SLOTS do
 		local weapon, s = loadout.weapons[i], weaponSlots[i]
-		fillSlot(s, weapon ~= nil)
-		if weapon then
-			pixelArt(s.content, WEAPON_ICONS[weapon.id] or {}, UDim2.fromOffset(11, 7), 3)
-			cornerText(s.content, tostring(weapon.level))
-		end
+		drawSlot(s, weapon and (WEAPON_ICONS[weapon.id] or {}), 3, weapon and weapon.level)
 
 		local upgrade, u = loadout.upgrades[i], upgradeSlots[i]
-		fillSlot(u, upgrade ~= nil)
-		if upgrade then
-			pixelArt(u.content, UPGRADE_ICONS[upgrade.id] or {}, UDim2.fromOffset(6, 4), 2)
-			cornerText(u.content, tostring(upgrade.level))
-		end
+		drawSlot(u, upgrade and (UPGRADE_ICONS[upgrade.id] or {}), 2, upgrade and upgrade.level)
 	end
 	itemList = loadout.items
 	layoutItems()
@@ -494,7 +621,7 @@ local function bindCharacter(character)
 	local function updateHealth()
 		maxHealth = humanoid.MaxHealth
 		hpFill.Size = UDim2.fromScale(math.clamp(humanoid.Health / math.max(maxHealth, 1), 0, 1), 1)
-		hpText.Text = string.format("%d / %d", math.ceil(humanoid.Health), math.floor(maxHealth))
+		hpText.Text = string.format("%d/%d", math.ceil(humanoid.Health), math.floor(maxHealth))
 	end
 	humanoid.HealthChanged:Connect(updateHealth)
 	humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(function()
@@ -518,12 +645,13 @@ local function layoutScreen()
 		scale.Scale = factor
 	end
 	left.Position = UDim2.fromOffset(14, barHeight + 10)
-	panel.Position = UDim2.new(1, -14, 0, barHeight + 10)
+	restY = barHeight + 10
 	-- on touch screens the panel ends above the jump button
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local bottomMargin = touch and size.Y * 0.28 or 14
 	maxPanelHeight = math.max(120, (size.Y - barHeight - 10 - bottomMargin) / factor)
 	sizePanel()
+	drawer.Position = drawerPosition()
 	maxItemsWidth = math.min(520, size.X * 0.46 / factor) -- leaves room for the thumbstick and jump button
 	layoutItems()
 end

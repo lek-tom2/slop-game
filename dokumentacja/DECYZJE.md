@@ -64,6 +64,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Statystyki są w menu, a na początek mogą być rozwijanym panelem w grze.
 - Czcionka zostaje Arcade, wszędzie (wybrana z 6 propozycji). W HUD-ie napisy są odrobinę większe (18).
 - HUD ma być mniejszy niż w pierwszej wersji wariantu C.
+- Ramki w lewym górnym rogu: „kryształy” (nr 4 z 5 makiet) z poziomem w tabliczce pod ramką (opcja B z 5). Zastępują płaskie ramki z wariantu C, układ zostaje.
+- Przycisk „[C] STATS” usunięty. Statystyki otwiera zakładka przy prawej krawędzi po najechaniu myszką.
 
 ## Mapa
 
