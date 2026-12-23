@@ -78,7 +78,7 @@ Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu a
 
 | Id | Nazwa | Co robi | Odstęp | Obrażenia |
 | --- | --- | --- | --- | --- |
-| `Boomerang` | Boomerang | przecina moby w locie i drugi raz, gdy wraca | 1,6 s | 9 |
+| `Boomerang` | Boomerang | przecina moby w locie i drugi raz, gdy wraca | 1,6 s | 7 |
 | `Spear` | Spear | przebija kilka mobów w linii | 1,8 s | 18 |
 | `ScatterShot` | Scatter Shot | wachlarz 5 pocisków na krótki dystans | 1,4 s | 5 za pocisk |
 | `Seeker` | Seeker | goni najdalszego moba, bliższe omija | 1,2 s | 14 |
@@ -86,7 +86,7 @@ Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu a
 | `OrbitStones` | Orbit Stones | kamienie krążą wokół gracza przez 3 s | 5 s | 7 za trafienie |
 | `SpikeMine` | Spike Mine | zostawia miny, które wybuchają pod mobami | 2,5 s | 20 |
 | `AcidFlask` | Acid Flask | kałuża kwasu rani przez 3 s | 4 s | 4 co 0,5 s |
-| `Meteor` | Meteor | po 1 s spada na największy tłum | 5 s | 40 |
+| `Meteor` | Meteor | po 1 s spada na największy tłum | 5 s | 30 |
 | `Turret` | Turret | wieżyczka stoi 6 s i strzela sama | 8 s | 8 za strzał |
 
 Podłączenie w `Ataki`, gdy zapadnie decyzja:

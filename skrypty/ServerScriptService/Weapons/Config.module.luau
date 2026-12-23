@@ -1,11 +1,12 @@
--- ServerScriptService.Weapons.Config: numbers for the 10 new weapons (first guess, not balanced in play yet).
+-- ServerScriptService.Weapons.Config: numbers for the 10 new weapons. First guess: compared with Bolt, Aura and Slash only
+-- in a rough simulation, not in play.
 -- cooldown and damage are for level 1. The level rule stays the one from Ataki: +30% damage, -10% cooldown per level.
 -- A list of five numbers = value on levels 1-5. Distances in studs, times in seconds.
 -- name and description are texts for the level-up card.
 return {
 	Boomerang = {
 		name = "Boomerang", description = "Cuts through enemies and comes back",
-		cooldown = 1.6, damage = 9, -- once on the way out, once on the way back
+		cooldown = 1.6, damage = 7, -- once on the way out, once on the way back
 		range = 30, speed = 45, radius = 1.2, count = { 1, 1, 2, 2, 3 },
 	},
 	Spear = {
@@ -32,13 +33,13 @@ return {
 	OrbitStones = {
 		name = "Orbit Stones", description = "Stones spin around you",
 		cooldown = 5, damage = 7,
-		duration = 3, count = { 3, 3, 4, 4, 5 }, orbitRadius = 7, stoneRadius = 1.5, spin = 4, -- spin in radians per second
-		hitEvery = 0.5, -- one enemy can't be hit more often, no matter how many stones
+		duration = 3, count = { 3, 3, 4, 4, 5 }, orbitRadius = 5, stoneRadius = 1.5, spin = 4, -- spin in radians per second
+		hitEvery = 0.3, -- shorter than the time between two stones (0.31 s with 5), so every stone that passes hits once
 	},
 	SpikeMine = {
 		name = "Spike Mine", description = "Leaves mines behind you",
 		cooldown = 2.5, damage = 20,
-		armTime = 0.5, lifetime = 20, triggerRadius = 2.5, blastRadius = { 7, 7.5, 8, 8.5, 9 }, maxActive = 6,
+		armTime = 0.5, lifetime = 20, triggerRadius = 4, blastRadius = { 8, 8.5, 9, 9.5, 10 }, maxActive = 8,
 	},
 	AcidFlask = {
 		name = "Acid Flask", description = "Leaves a burning puddle",
@@ -47,12 +48,12 @@ return {
 	},
 	Meteor = {
 		name = "Meteor", description = "Falls on the biggest crowd",
-		cooldown = 5, damage = 40,
+		cooldown = 5, damage = 30,
 		range = 50, fallTime = 1, radius = { 9, 9.5, 10, 10.5, 11 }, samples = 12, -- how many enemies are checked as the center of the crowd
 	},
 	Turret = {
 		name = "Turret", description = "Stands still and shoots for you",
 		cooldown = 8, damage = 8,
-		duration = 6, shotEvery = 0.7, range = 35, speed = 60, radius = 1, maxActive = 2,
+		duration = 6, shotEvery = { 0.6, 0.5, 0.42, 0.35, 0.3 }, range = 35, speed = 60, radius = 1, maxActive = 2,
 	},
 }

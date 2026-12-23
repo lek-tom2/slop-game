@@ -39,6 +39,10 @@ local function underground(self: System, p: Vector3): boolean
 	return p.Y < self.world.groundHeight(p.X, p.Z)
 end
 
+local function onGround(self: System, p: Vector3): Vector3
+	return Vector3.new(p.X, self.world.groundHeight(p.X, p.Z), p.Z)
+end
+
 local function clearShot(self: System, a: Vector3, b: Vector3): boolean
 	local n = math.ceil((b - a).Magnitude)
 	for i = 1, n do
@@ -77,6 +81,17 @@ local function findTargets(self: System, start: Vector3, range: number, count: n
 	return result
 end
 
+-- Direction for shots that fly on behind the first enemy. Aiming at the middle of a near, low enemy would send them
+-- into the ground right behind it, so they keep their height above the ground when the enemy is hit that way too.
+local function levelDirection(self: System, start: Vector3, target: Vector3, radius: number): Vector3
+	local height = math.clamp(start.Y - self.world.groundHeight(start.X, start.Z), 1, 2.5)
+	local level = onGround(self, target) + Vector3.new(0, height, 0)
+	if math.abs(target.Y - level.Y) <= radius + 1 and clearShot(self, start, level) then
+		return direction(start, level)
+	end
+	return direction(start, target) -- an enemy high above the ground, for example on top of others
+end
+
 local function damageArea(self: System, object: any, radius: number)
 	for _, enemy in self.world.enemiesInRadius(object.position, radius) do
 		self.world.damage(enemy, object.damage, object.owner)
@@ -90,10 +105,6 @@ local function add(self: System, shot: any, object: any): any
 	object.age = 0
 	table.insert(self.objects, object)
 	return object
-end
-
-local function onGround(self: System, p: Vector3): Vector3
-	return Vector3.new(p.X, self.world.groundHeight(p.X, p.Z), p.Z)
 end
 
 -- makes room for one more object of this kind: the oldest one disappears
@@ -124,7 +135,8 @@ function FIRE.Boomerang(self, shot, c)
 	local targets = findTargets(self, shot.start, c.range, at(c.count, shot.level))
 	for _, target in targets do
 		add(self, shot, {
-			kind = "Boomerang", position = shot.start, direction = direction(shot.start, target.Position),
+			kind = "Boomerang", position = shot.start,
+			direction = levelDirection(self, shot.start, target.Position, c.radius),
 			speed = c.speed, radius = c.radius, travelLeft = c.range, returning = false, hit = {},
 		})
 	end
@@ -136,7 +148,7 @@ function FIRE.Spear(self, shot, c)
 	if not target then
 		return false
 	end
-	addShot(self, shot, shot.start, direction(shot.start, target.Position), c, at(c.pierce, shot.level))
+	addShot(self, shot, shot.start, levelDirection(self, shot.start, target.Position, c.radius), c, at(c.pierce, shot.level))
 	return true
 end
 
@@ -145,7 +157,7 @@ function FIRE.ScatterShot(self, shot, c)
 	if not target then
 		return false
 	end
-	local d = direction(shot.start, target.Position)
+	local d = levelDirection(self, shot.start, target.Position, c.radius)
 	local count = at(c.count, shot.level)
 	for i = 1, count do
 		local angle = ((i - 1) / (count - 1) - 0.5) * c.spread
@@ -250,7 +262,7 @@ function FIRE.Turret(self, shot, c)
 	limitActive(self, shot.owner, "Turret", c.maxActive)
 	add(self, shot, {
 		kind = "Turret", position = onGround(self, shot.root.Position) + Vector3.new(0, 2, 0), config = c,
-		nextShot = 0, duration = c.duration,
+		nextShot = 0, shotEvery = at(c.shotEvery, shot.level), duration = c.duration,
 	})
 	return true
 end
@@ -328,16 +340,18 @@ function UPDATE.Boomerang(self, b, dt)
 end
 
 function UPDATE.Seeker(self, s, dt)
-	if s.target and s.target.Parent == nil then
+	if s.target.Parent == nil then
 		s.target = findTargets(self, s.position, s.retargetRange, 1)[1]
+		if not s.target then
+			s.dead = true -- nobody left to hunt
+			return
+		end
 	end
 	local target = s.target
-	if target then
-		s.direction = direction(s.position, target.Position)
-	end
+	s.direction = direction(s.position, target.Position)
 	local grounded = travel(self, s, dt, function(o)
 		-- flies past other enemies, hits only its target
-		if target and table.find(self.world.enemiesInRadius(o.position, o.radius), target) then
+		if table.find(self.world.enemiesInRadius(o.position, o.radius), target) then
 			self.world.damage(target, o.damage, o.owner)
 			o.dead = true
 		end
@@ -403,7 +417,7 @@ function UPDATE.Turret(self, turret)
 		local c = turret.config
 		local target = findTargets(self, turret.position, c.range, 1)[1]
 		if target then
-			turret.nextShot = turret.age + c.shotEvery
+			turret.nextShot = turret.age + turret.shotEvery
 			addShot(self, turret, turret.position, direction(turret.position, target.Position), c, 1)
 		else
 			turret.nextShot = turret.age + 0.2 -- nobody around: look again soon, but not every frame

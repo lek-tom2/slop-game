@@ -116,14 +116,56 @@ function tests.boomerang_hits_twice()
 end
 
 function tests.spear_stops_after_pierce_limit()
-	local list = {}
-	for i = 1, 8 do
-		list[i] = enemy(i * 5, 0)
+	for level, pierce in Weapons.Config.Spear.pierce do
+		local list = {}
+		for i = 1, 10 do
+			list[i] = enemy(i * 5, 0)
+		end
+		local system, root = setup(list)
+		system:fire("Spear", OWNER, root, 1, level)
+		run(system, 3)
+		assert(list[pierce].hits == 1 and list[pierce + 1].hits == 0, "level " .. level)
 	end
-	local system, root = setup(list)
+end
+
+function tests.a_near_enemy_does_not_send_shots_into_the_ground()
+	-- low (slime) and tall (skeleton) enemies, the first one right next to the player
+	for _, firstHeight in { 1, 2.5 } do
+		local first, last = enemy(4, 0, nil, firstHeight), enemy(65, 0, nil, 1)
+		local system, root = setup({ first, last })
+		system:fire("Spear", OWNER, root, 1, 1)
+		run(system, 3)
+		assert(first.hits == 1 and last.hits == 1, "spear")
+
+		first, last = enemy(4, 0, nil, firstHeight), enemy(28, 0, nil, 1)
+		system, root = setup({ first, last })
+		system:fire("Boomerang", OWNER, root, 1, 1)
+		run(system, 3)
+		assert(first.hits == 2 and last.hits == 2, "boomerang")
+	end
+end
+
+function tests.shots_go_up_a_ramp_and_reach_enemies_on_top_of_others()
+	local ramp = function(x)
+		return math.max(0, x) * 40 / 64
+	end
+	local list = {}
+	for i = 1, 4 do
+		list[i] = enemy(i * 12, 0, nil, ramp(i * 12) + 1.2)
+	end
+	local system, root = setup(list, ramp)
 	system:fire("Spear", OWNER, root, 1, 1)
 	run(system, 3)
-	assert(list[4].hits == 1 and list[5].hits == 0)
+	for i = 1, 4 do
+		assert(list[i].hits == 1, "ramp " .. i)
+	end
+	for _, id in { "Spear", "Boomerang", "ScatterShot" } do
+		local high = enemy(8, 0, nil, 9)
+		system, root = setup({ high })
+		system:fire(id, OWNER, root, 1, 1)
+		run(system, 3)
+		assert(high.hits > 0, id)
+	end
 end
 
 function tests.scatter_does_more_up_close()
@@ -145,6 +187,14 @@ function tests.seeker_takes_farthest_and_retargets()
 	far.Parent = nil -- somebody else killed it
 	run(system, 5)
 	assert(close.hits == 0 and far.hits == 0 and next_.hits == 1)
+
+	local only = enemy(40, 0)
+	system, root = setup({ only })
+	system:fire("Seeker", OWNER, root, 1, 1)
+	run(system, 0.1)
+	only.Parent = nil
+	run(system, 0.1)
+	assert(#system.objects == 0, "a seeker without a target should disappear")
 end
 
 function tests.chain_jumps_with_falloff_and_never_repeats()
@@ -174,13 +224,34 @@ function tests.orbit_follows_player_and_does_not_stack()
 	assert(#system.objects == 0)
 end
 
+function tests.orbit_hits_enemies_that_touch_the_player()
+	local e = enemy(2.8, 0)
+	local system, root = setup({ e })
+	system:fire("OrbitStones", OWNER, root, 1, 1)
+	run(system, 4)
+	assert(e.hits >= 4, tostring(e.hits))
+end
+
+function tests.more_stones_mean_more_hits()
+	local hits = {}
+	for _, level in { 1, 3, 5 } do
+		local e = enemy(Weapons.Config.OrbitStones.orbitRadius, 0)
+		local system, root = setup({ e })
+		system:fire("OrbitStones", OWNER, root, 1, level)
+		run(system, 4)
+		table.insert(hits, e.hits)
+	end
+	assert(hits[1] < hits[2] and hits[2] < hits[3], table.concat(hits, " "))
+end
+
 function tests.mines_wait_and_have_a_limit()
 	local system, root = setup({})
-	for _ = 1, 10 do
+	local max = Weapons.Config.SpikeMine.maxActive
+	for _ = 1, max + 4 do
 		system:fire("SpikeMine", OWNER, root, 1, 1)
 		run(system, 0.1)
 	end
-	assert(#system.objects == 6)
+	assert(#system.objects == max)
 end
 
 function tests.acid_ticks()
@@ -217,7 +288,9 @@ function tests.turret_stays_and_limit_is_two()
 	system:update(DT)
 	root.Position = Vector3.new(500, 3.5, 0)
 	run(system, 7)
-	assert(e.hits >= 16 and e.hits <= 18, tostring(e.hits)) -- 2 turrets, 9 shots each at most
+	local c = Weapons.Config.Turret
+	local shots = 2 * math.ceil(c.duration / c.shotEvery[1]) -- 2 turrets, not 3
+	assert(e.hits <= shots and e.hits >= shots - 2, tostring(e.hits))
 end
 
 function tests.kills_clear_and_leaving()
