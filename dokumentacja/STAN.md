@@ -13,14 +13,17 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: w Play działają u jednego gracza na komputerze, także na rampach. Niesprawdzone: balans, FPS u gracza przy wielu mobach, telefon i kilku graczy
 - [ ] trzy kolory kryształków i ich łączenie
 - [ ] zasięg zbierania 15 studsów
+- [ ] dźwięk zbierania kryształków: głośność, rosnący ton i to, jak brzmi zebranie wielu naraz
 - [ ] poprawka kryształków, które czasem się nie pokazywały
 - [ ] nowe wartości karty Boots i czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
+- [ ] liście drzew i krzaki bez kolizji: przechodzenie gracza i mobów, omijanie samych pni
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
 - [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
 - [ ] prototyp ruchu: ślizg, bunnyhop, dodatkowe skoki, zjeżdżanie z ramp i przycisk SLIDE na telefonie. W edytorze sprawdzono tylko wzory prędkości i działanie karty oraz przedmiotu
+- [ ] wyciszony dźwięk chodzenia (`QuietFootsteps`): sprawdzony w edytorze na sztucznej postaci
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.

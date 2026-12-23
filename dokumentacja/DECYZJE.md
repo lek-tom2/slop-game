@@ -32,6 +32,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Kolory: 1-4 niebieski, 5-24 fioletowy, od 25 czerwony.
 - Zasięg zbierania 15 studsów.
 - Exp dolicza się dopiero, gdy kryształek doleci.
+- Dźwięk zbierania („Sopel”) i jego głośność (`M.VOLUME` 0,025) wybrał właściciel.
 - Kryształki łączą się po czasie i z dala od gracza. Dokładne liczby (2 sztuki, 10 s, 40 studsów, kwadrat 14) dobrało AI, można je zmieniać.
 
 ## Bronie i karty
@@ -55,7 +56,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wokół przedmiotu nie ma kwadratu, tylko obwódka w kolorze rzadkości. Common jest zielony.
 - Nad skrzynią nie ma ceny, jest na górnym pasku.
 - Dźwięki wybiera właściciel. Nie dobieraj własnych.
-- Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i DROP nie mają dźwięku i od razu ucinają muzykę.
+- Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i DROP nie mają dźwięku i od razu ucinają muzykę. Dźwięki skrzyni grają na 70% pierwszej głośności (0,245, a `itemLoop` 0,084).
 
 ## Górny pasek
 
@@ -64,7 +65,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 ## Mapa
 
 - Drzewa rozłożone równo po całej mapie, bez skupisk, około 160.
-- Liście drzew i wszystkie krzaki mają kolizję.
+- Liście drzew i krzaki nie mają kolizji, można przez nie przechodzić. Pnie drzew są twarde. (Wcześniej było odwrotnie, właściciel zmienił zdanie 23.12.2026.)
 - Krzak z czerwonymi owocami usunięty. Bez owoców na krzakach.
 - Trawa pikselowa, zróżnicowana i rzadka. Ilość zmniejszano dwa razy na prośbę.
 - Skały dwa razy większe niż na początku.
