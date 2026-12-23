@@ -15,7 +15,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
-- [ ] nowa animacja otwierania skrzyni (issue 19): sprawdzona klatka po klatce w edytorze, bez dźwięku i bez klikania przycisków
+- [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca i czy dźwięk przed OPEN się powtarza
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.
@@ -31,7 +31,7 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 
 - **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. Golem jest tylko w panelu: bez panelu usuń też rodzaj `Golem` albo daj mu wagę. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
-- **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Obecne, wycięte z filmiku, są tymczasowe: właściciel przerabia je sam. Po podmianie trzeba dopasować do nich czasy animacji (`BURST_TIME`, `TIER_TIME`, `LAND_TIMES`).
+- **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Dźwięk przed OPEN i cztery dźwięki otwierania są już od właściciela. Tymczasowe są jeszcze `itemLoop` (przy pokazanym przedmiocie) i `choice` (TAKE / DROP).
 - **Wystawa modeli:** folder `workspace.WystawaBETA`, daleko za górami. Mapa go nie potrzebuje.
 
 ## Cudza lub niedokończona praca w Studio

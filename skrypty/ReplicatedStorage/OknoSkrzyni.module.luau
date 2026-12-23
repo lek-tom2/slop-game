@@ -1,13 +1,13 @@
 -- ReplicatedStorage.OknoSkrzyni: okno otwierania skrzynki (emotki z RS.ItemIcons zamiast grafik przedmiotów).
 -- pokaz(rodzic, dane, opcje) buduje okno w ScreenGui i gra animację (czasy od kliknięcia OPEN):
---   1) czekanie: skrzynia w oknie podskakuje i trzęsie się, iskierki, przycisk OPEN
+--   1) czekanie: skrzynia w oknie podskakuje i trzęsie się, iskierki, przycisk OPEN, dźwięk w pętli
 --   2) 0,00 s trzęsienie, coraz mocniejsze, spod wieka bije światło w kolorze Common
---   3) 0,385 s wybuch: wieko odlatuje, robi obrót i ląduje otwarte
---   4) od wybuchu co 1/3 s kolejna rzadkość, od Common do wylosowanej: snopy w jej kolorze, a nad skrzynią
+--   3) pierwsze uderzenie dźwięku, wybuch: wieko odlatuje, robi obrót i ląduje otwarte
+--   4) z każdym uderzeniem kolejna rzadkość, od Common do wylosowanej: snopy w jej kolorze, a nad skrzynią
 --      przeskakują przedmioty; poprzedni przedmiot rozpada się na piksele
---   5) w wylosowanej rzadkości przeskakiwanie zwalnia i staje na wylosowanym przedmiocie (LAND_TIMES)
+--   5) w wylosowanej rzadkości przeskakiwanie zwalnia i na ostatniej nucie staje na wylosowanym przedmiocie
 --   6) odsłona: błysk, promienie, gwiazda, nazwa i opis pisane po literze, DROP / TAKE; dźwięk w pętli
--- Czasy pochodzą z dźwięków otwierania: każda rzadkość ma swój, a zegar animacji pilnuje pozycji w dźwięku.
+-- Czasy pochodzą z dźwięków otwierania (TIMES): każda rzadkość ma swój, a zegar animacji pilnuje pozycji w dźwięku.
 -- Kliknięcie albo dotknięcie w trakcie 2-5 (i ster.skip()) od razu przechodzi do 6.
 -- Wygląd 8-bitowy: ramki, czcionka i cząstki z pikseli (RS.Piksele); sama skrzynia to model 3D (tak chce Tomek).
 --
@@ -19,6 +19,7 @@
 --   skip = function() end (od razu pokazuje przedmiot) }
 local ContentProvider = game:GetService("ContentProvider")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local RS = game:GetService("ReplicatedStorage")
 local ModelSkrzyni = require(RS:WaitForChild("ModelSkrzyni"))
 local Piksele = require(RS:WaitForChild("Piksele"))
@@ -41,20 +42,25 @@ local VP_FOV = math.deg(2 * math.atan(math.tan(math.rad(18)) * VP_H / 250)) -- s
 local LIGHT = Color3.fromRGB(255, 245, 225)
 
 -- timing of the animation, in seconds after OPEN; measured in the opening sounds, so change them together
-local BURST_TIME = 0.385 -- the lid flies off and Common starts
+-- tiers: the hits, each starts the next rarity (with the first one the lid flies off)
+-- land: the last note, the drawn item stops; reveal: the last low hit, its name shows
+local TIMES = {
+	{ tiers = { 0.13 }, land = 1.65, reveal = 1.75 }, -- Common
+	{ tiers = { 0.165, 0.485 }, land = 1.4, reveal = 1.5 }, -- Rare
+	{ tiers = { 0.205, 0.525, 0.845 }, land = 3.84, reveal = 3.94 }, -- Epic
+	{ tiers = { 0.28, 0.575, 0.875, 1.19 }, land = 4.21, reveal = 4.48 }, -- Legendary
+}
+local NOTE_TIME = 0.0936 -- from one note to the next, the items change with the notes
 local LID_FLIGHT = 0.6
-local TIER_TIME = 1 / 3 -- time of each rarity before the drawn one
-local LAND_TIMES = { 1.88, 1.615, 4.05, 4.385 } -- the drawn item stops, for each rarity level
-local REVEAL_AFTER = 0.13 -- from the drawn item stopping to its name
 local FLIGHT_TIME = 0.2 -- item flying out of the chest
 local WARNING_TIME = 0.12 -- chest shivering before the next rarity
-local SWAP_TIME = 0.1 -- item change
-local SLOW_SWAPS = { 0.12, 0.14, 0.17, 0.21, 0.26, 0.32 } -- last pauses between items; short sounds use only the final ones
+local SLOW_SWAPS = { 1, 2, 2, 2, 3, 3 } -- last pauses between items, in notes; short sounds use only the final ones
 local SLOW_SHARE = 0.75 -- the longest part of the drawn rarity these pauses may take
 local BUTTONS_AT = 0.9 -- DROP / TAKE, after the reveal
 local BUTTONS_AFTER_SKIP = 0.45
 local SKIP_GUARD = 0.25 -- a double click on OPEN does not skip
-local LOOP_FADE = 1.2 -- the looped sound grows while the opening sound fades out
+local LOOP_FADE = 0.5 -- the looped sound grows while the opening sound fades out
+local WAIT_FADE = 0.15 -- the looped sound of the closed chest goes quiet after OPEN
 
 local UNIT = PW / 200 -- 1 pixel of the preview animation
 local ITEM_POS = Vector2.new(SX, 262)
@@ -74,14 +80,15 @@ local FANS = {
 }
 
 -- DŹWIĘKI: wpisz ID ("rbxassetid://123" albo sam numer). Puste = cisza.
--- glosnosc: 0..1 (domyślnie 0.5)
+-- glosnosc: 0..1 (domyślnie 0.5); region: { od, do } w sekundach, gdy dźwięk jest fragmentem dłuższego pliku
+local CHEST_SOUNDS = "132163163847741" -- one upload with five sounds, silence between them
 M.DZWIEKI = {
-	okno = { id = "123103033689600", glosnosc = 0.35 }, -- pojawia się okno ze skrzynią
-	-- otwieranie od OPEN do wybrzmienia, osobne dla każdej rzadkości (czasy: BURST_TIME, TIER_TIME, LAND_TIMES)
-	open1 = { id = "88659662500098", glosnosc = 0.35 }, -- Common, 3,2 s
-	open2 = { id = "120605830435858", glosnosc = 0.35 }, -- Rare, 2,2 s
-	open3 = { id = "115559198338246", glosnosc = 0.35 }, -- Epic, 5,1 s
-	open4 = { id = "79492622467054", glosnosc = 0.35 }, -- Legendary, 6,3 s
+	beforeOpen = { id = CHEST_SOUNDS, region = { 0.25, 3.41 }, glosnosc = 0.35 }, -- pojawia się okno, potem w pętli do OPEN
+	-- otwieranie od OPEN do wybrzmienia, osobne dla każdej rzadkości (czasy: TIMES)
+	open1 = { id = CHEST_SOUNDS, region = { 4, 6.26 }, glosnosc = 0.35 }, -- Common
+	open2 = { id = CHEST_SOUNDS, region = { 7, 8.95 }, glosnosc = 0.35 }, -- Rare
+	open3 = { id = CHEST_SOUNDS, region = { 9.5, 13.75 }, glosnosc = 0.35 }, -- Epic
+	open4 = { id = CHEST_SOUNDS, region = { 14.5, 19.48 }, glosnosc = 0.35 }, -- Legendary
 	itemLoop = { id = "140658161366923", glosnosc = 0.12 }, -- w pętli, dopóki widać przedmiot, 1 s
 	choice = { id = "122727148845711", glosnosc = 0.35 }, -- DROP / TAKE
 	klik = { id = "", glosnosc = 0.5 }, -- opcjonalnie: klik w OPEN / DROP / TAKE
@@ -165,14 +172,26 @@ local function newSound(d)
 	local snd = Instance.new("Sound")
 	snd.SoundId = id
 	snd.Volume = d.glosnosc or 0.5
+	if d.region then
+		snd.PlaybackRegionsEnabled = true
+		snd.PlaybackRegion = NumberRange.new(d.region[1], d.region[2])
+		snd.LoopRegion = snd.PlaybackRegion
+		snd.TimePosition = d.region[1] -- without this a sound that is still loading starts from the beginning of the file
+	end
 	return snd
 end
--- loads all sounds up front, so that they start together with the animation (yields)
+-- loads all sounds up front (yields), so that they start together with the window and the animation;
+-- one Sound of each file stays in the game, otherwise every new one would load again and start about 0.4 s late
+local keptSounds = {}
 function M.preload()
 	local sounds = {}
 	for _, d in DZWIEKI do
-		if d.id and d.id ~= "" then
-			table.insert(sounds, newSound(d))
+		if d.id and d.id ~= "" and not keptSounds[d.id] then
+			local snd = newSound(d)
+			snd.Name = "ChestSound"
+			snd.Parent = SoundService
+			keptSounds[d.id] = snd
+			table.insert(sounds, snd)
 		end
 	end
 	ContentProvider:PreloadAsync(sounds)
@@ -683,19 +702,18 @@ function M.pokaz(rodzic, dane, opcje)
 	local function tierColor(level)
 		return kolory[level] or kolor
 	end
-	local function tierStart(level)
-		return BURST_TIME + TIER_TIME * (level - 1)
-	end
-	local landTime = LAND_TIMES[poziom]
-	local revealTime = landTime + REVEAL_AFTER
+	local tierStarts, landTime, revealTime = TIMES[poziom].tiers, TIMES[poziom].land, TIMES[poziom].reveal
+	local burstTime = tierStarts[1]
 	-- drawn rarity: fast changes until slowFrom, then the pauses from SLOW_SWAPS that fit, the longest at the end
-	local rollTime = landTime - tierStart(poziom)
+	local rollTime = landTime - tierStarts[poziom]
 	local slowFrom, firstSlow = rollTime, #SLOW_SWAPS + 1
-	while firstSlow > 1 and rollTime - slowFrom + SLOW_SWAPS[firstSlow - 1] <= rollTime * SLOW_SHARE do
+	while firstSlow > 1 and rollTime - slowFrom + SLOW_SWAPS[firstSlow - 1] * NOTE_TIME <= rollTime * SLOW_SHARE do
 		firstSlow -= 1
-		slowFrom -= SLOW_SWAPS[firstSlow]
+		slowFrom -= SLOW_SWAPS[firstSlow] * NOTE_TIME
 	end
-	local openSound, loopSound
+	local waitSound, openSound, loopSound
+	local openRegion = DZWIEKI["open" .. poziom].region
+	local openSoundStart = openRegion and openRegion[1] or 0 -- place of the opening sound in its file
 	local skipped = false
 
 	local flash = { time = -10, peak = 0, length = 1 }
@@ -755,7 +773,7 @@ function M.pokaz(rodzic, dane, opcje)
 		layBeams({ { -14, 0.8 }, { 0, 1 }, { 14, 0.8 } }, tierColor(1))
 	end)
 
-	at(BURST_TIME, function()
+	at(burstTime, function()
 		startFlash(0.55, 0.3)
 		startShake(10, 0.45)
 		startRing(usta, 6, 32, 0.25, 0.35)
@@ -769,7 +787,7 @@ function M.pokaz(rodzic, dane, opcje)
 	local finalEmoji = ItemIcons.forItem(dane.nazwa, poziom)
 	local lastPick -- two changes in a row never show the same item
 	for level = 1, poziom do
-		local start, color = tierStart(level), tierColor(level)
+		local start, color = tierStarts[level], tierColor(level)
 		at(start, function()
 			if level > 1 then -- the previous item falls apart
 				local pos = item.Position
@@ -799,15 +817,16 @@ function M.pokaz(rodzic, dane, opcje)
 				swapTime, slowSwap = t, slow
 			end)
 		end
-		local fast = level == poziom and slowFrom or TIER_TIME
-		for i = 0, math.round(fast / SWAP_TIME) - 1 do
-			swapAt(start + i * SWAP_TIME, false)
+		local fast = level == poziom and slowFrom or tierStarts[level + 1] - start
+		swapAt(start, false)
+		for i = 1, math.round(fast / NOTE_TIME) - 1 do -- counted from the end, so that they fall on the notes
+			swapAt(start + fast - i * NOTE_TIME, false)
 		end
 		if level == poziom then
 			local time = start + slowFrom
 			for i = firstSlow, #SLOW_SWAPS do -- each picture stays a little longer than the one before
 				swapAt(time, true)
-				time += SLOW_SWAPS[i]
+				time += SLOW_SWAPS[i] * NOTE_TIME
 			end
 		end
 	end
@@ -885,7 +904,7 @@ function M.pokaz(rodzic, dane, opcje)
 		skipping = false
 		t = openTime + revealTime
 		if openSound then
-			openSound.TimePosition = revealTime
+			openSound.TimePosition = openSoundStart + revealTime
 		end
 		bOtworz.Visible = false
 	end
@@ -947,8 +966,8 @@ function M.pokaz(rodzic, dane, opcje)
 
 	-- chest between OPEN and the end: placement, lid angle in degrees, lid height
 	local function chestPose(a)
-		if a < BURST_TIME then
-			local p = a / BURST_TIME
+		if a < burstTime then
+			local p = a / burstTime
 			local move = CFrame.new(0.09 * p * math.sin(a * 75), 0.22 * p * math.abs(math.sin(a * 22)), 0)
 				* CFrame.Angles(0, 0, 0.05 * p * math.sin(a * 60))
 			return move, 2 + 6 * p * math.abs(math.sin(a * 38)), 0
@@ -956,7 +975,7 @@ function M.pokaz(rodzic, dane, opcje)
 		-- shivers harder and harder just before the next rarity
 		local move = CFrame.new(0, 0.04 * math.sin(t * 2), 0)
 		if tier > 0 and tier < poziom then
-			local p = klamra((a - (tierStart(tier + 1) - WARNING_TIME)) / WARNING_TIME)
+			local p = klamra((a - (tierStarts[tier + 1] - WARNING_TIME)) / WARNING_TIME)
 			move *= CFrame.new(0.1 * p * math.sin(t * 80), 0, 0) * CFrame.Angles(0, 0, 0.04 * p * math.sin(t * 65))
 		end
 		local hop = klamra((t - hopTime) / 0.25)
@@ -964,11 +983,11 @@ function M.pokaz(rodzic, dane, opcje)
 		if faza == "odslona" or faza == "zamykanie" then
 			move *= CFrame.Angles(0, 0, 0.03 * math.sin((a - revealTime) * 3))
 		end
-		local q = (a - BURST_TIME) / LID_FLIGHT
+		local q = (a - burstTime) / LID_FLIGHT
 		if q < 1 then
 			return move, (105 + 360) * outCubic(q), 2.6 * math.sin(math.pi * q)
 		end
-		local b = a - BURST_TIME - LID_FLIGHT
+		local b = a - burstTime - LID_FLIGHT
 		return move, 105 - 12 * math.exp(-7 * b) * math.cos(28 * b), 0
 	end
 
@@ -977,8 +996,8 @@ function M.pokaz(rodzic, dane, opcje)
 		sOtworz.Scale = 1 - klamra(a / 0.15)
 		bOtworz.Visible = a < 0.15
 
-		if a < BURST_TIME then
-			local p = a / BURST_TIME
+		if a < burstTime then
+			local p = a / burstTime
 			setBeams(siatka((40 + 55 * p) * (0.8 + 0.2 * math.sin(a * 40)), 4), 24)
 			wylot.Size = UDim2.fromOffset(siatka(190 * p, 4), 8)
 			doIskry -= dt
@@ -992,7 +1011,7 @@ function M.pokaz(rodzic, dane, opcje)
 		local since = t - tierTime
 		wylot.Size = UDim2.fromOffset(siatka(200 + 16 * math.sin(t * 15), 8), 20)
 		if tier == 0 then
-			setBeams(BEAM_LENGTH * outCubic(klamra((a - BURST_TIME) / 0.05)), BEAM_WIDTH)
+			setBeams(BEAM_LENGTH * outCubic(klamra((a - burstTime) / 0.05)), BEAM_WIDTH)
 			return
 		end
 		-- in Common the fan already shines since the burst, the next ones grow from zero
@@ -1023,7 +1042,7 @@ function M.pokaz(rodzic, dane, opcje)
 		tierLabel.TextTransparency, tierLabel.TextStrokeTransparency = 1 - shown, 1 - shown
 
 		-- the glow blinks between this rarity and the next one just before the change
-		if tier < poziom and a > tierStart(tier + 1) - WARNING_TIME then
+		if tier < poziom and a > tierStarts[tier + 1] - WARNING_TIME then
 			setNeon(tierColor(math.floor(a * 24) % 2 == 0 and tier or tier + 1))
 		end
 		if tier == poziom then -- slight zoom while the items slow down
@@ -1105,7 +1124,7 @@ function M.pokaz(rodzic, dane, opcje)
 			return
 		end
 		if faza == "otwiera" and openSound and openSound.IsPlaying then -- the animation gently follows its sound
-			local drift = openSound.TimePosition - (t - openTime)
+			local drift = openSound.TimePosition - openSoundStart - (t - openTime)
 			if math.abs(drift) < 0.5 then
 				dt += math.clamp(drift * 0.15, -dt / 2, dt)
 			end
@@ -1142,7 +1161,7 @@ function M.pokaz(rodzic, dane, opcje)
 			local k = klamra((t - tFazy) / 0.2)
 			skalaOkna.Scale = baza * (1 - 0.25 * k)
 			tlo.BackgroundTransparency = 0.55 + 0.45 * k
-			for _, snd in { openSound or false, loopSound or false } do
+			for _, snd in { waitSound or false, openSound or false, loopSound or false } do
 				if snd then
 					snd.Volume *= 1 - k
 				end
@@ -1158,6 +1177,14 @@ function M.pokaz(rodzic, dane, opcje)
 			end
 		else
 			local a = t - openTime
+			if waitSound then
+				local quiet = klamra(a / WAIT_FADE)
+				waitSound.Volume = DZWIEKI.beforeOpen.glosnosc * (1 - quiet)
+				if quiet >= 1 then
+					waitSound:Destroy()
+					waitSound = nil
+				end
+			end
 			while events[nextEvent] and events[nextEvent][1] <= a do
 				events[nextEvent][2]()
 				nextEvent += 1
@@ -1168,7 +1195,7 @@ function M.pokaz(rodzic, dane, opcje)
 				revealFrame(t - tFazy, dt)
 			else
 				rollFrame(a, dt)
-				if a > BURST_TIME then
+				if a > burstTime then
 					toFloater -= dt
 					if toFloater <= 0 then
 						toFloater = 0.25
@@ -1180,7 +1207,7 @@ function M.pokaz(rodzic, dane, opcje)
 			kat = math.rad(kat)
 
 			local power = shake.power * (1 - klamra((t - shake.time) / shake.length))
-			local tremble = a < BURST_TIME and 3 * a / BURST_TIME * math.sin(a * 70) or 0
+			local tremble = a < burstTime and 3 * a / burstTime * math.sin(a * 70) or 0
 			okno.Position = UDim2.new(0.5, los(-power, power) + tremble, 0.5, los(-power, power))
 			blysk.BackgroundTransparency = 1 - flash.peak * (1 - klamra((t - flash.time) / flash.length))
 		end
@@ -1192,7 +1219,10 @@ function M.pokaz(rodzic, dane, opcje)
 	skalaOkna.Scale = 0.6 * skalaBazowa()
 	ustawSkrzynie(CFrame.new(), 0)
 	polaczenie = RunService.Heartbeat:Connect(klatka)
-	graj("okno")
+	waitSound = graj("beforeOpen")
+	if waitSound then
+		waitSound.Looped = true
+	end
 	calosc.Destroying:Connect(function()
 		if polaczenie.Connected then
 			polaczenie:Disconnect()
