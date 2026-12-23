@@ -3,7 +3,6 @@
 local SS = game:GetService("ServerStorage")
 local stary = SS.KopiaFilar
 assert(not workspace:FindFirstChild("Filar"), "Filar juz stoi")
-local los = Random.new(12)
 local DOKLADNA = Enum.CollisionFidelity.PreciseConvexDecomposition
 local JASNY, ZWYKLY, CIEMNY = Color3.new(0.92, 0.92, 0.92), Color3.new(0.8, 0.8, 0.82), Color3.new(0.38, 0.38, 0.42)
 local rob = Instance.new("WorldModel")
@@ -47,14 +46,6 @@ for k = 0, 3 do
 	local rog = r * Vector3.new(2.8, 0, 2.8) -- ścięte krawędzie trzonu
 	t(rog.X, 8.2, rog.Z, 0.9, 8, 0.9, ZWYKLY, r * obrot(0, 45, 0))
 	t(rog.X, 18.9, rog.Z, 0.9, 8.8, 0.9, ZWYKLY, r * obrot(0, 45, 0))
-	-- pęknięcie: łamana z cienkich wcięć
-	local x, y = los:NextNumber(-1.6, 1.6), if k % 2 == 0 then 21.5 else 11.5
-	for n = 1, if k % 2 == 0 then 5 else 4 do
-		local kat, dl = (if n % 2 == 0 then 1 else -1) * los:NextNumber(18, 48), los:NextNumber(1.5, 2.3)
-		local dx, dy = math.sin(math.rad(kat)) * dl, -math.cos(math.rad(kat)) * dl
-		sciana(x + dx / 2, y + dy / 2, 0.34 - n * 0.03, dl + 0.25, 0.75, kat)
-		x, y = x + dx, y + dy
-	end
 end
 -- odłupane rogi i krawędzie
 t(4.6, 28.2, 4.6, 4.2, 3.6, 4.2, CIEMNY, obrot(28, 38, 17))
