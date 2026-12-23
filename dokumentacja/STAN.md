@@ -25,6 +25,7 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 
 ## Odłożone
 
+- **Bolt, Aura i Slash** są na razie wyjęte z gry (issue 37, `WEAPONS_ENABLED` w `Ataki`). Bez broni moby nie giną, więc nie ma expa ani złota. Karty i skrzynie da się sprawdzać tylko z panelu admina. Karty Power i Clock oraz przedmioty zwiększające obrażenia albo szybkość ataku nic wtedy nie dają.
 - **Pełny restart po śmierci** (nowa mapa i nowe skrzynie). Właściciel powiedział, żeby jeszcze tego nie robić. Będzie wymagać budowania mapy w trakcie gry, nowych skrzyń w `Ataki` i odradzania sterowanego przez serwer. Nie ustalono, co z grą wieloosobową.
 - Grafiki przedmiotów w oknie skrzyni (pole `ikona` w `PRZEDMIOTY`). Teraz są emotki z `ReplicatedStorage.ItemIcons`.
 - Balans statystyk wrogów, broni i przedmiotów.
