@@ -18,15 +18,21 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] poprawka kryształków, które czasem się nie pokazywały
 - [ ] nowe wartości karty Boots i czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
+- [ ] kafelki 96 studsów zamiast 64 (`MapConfig`): podłoga, rampy, góry, ozdoby, 50 skrzyń i mgła sprawdzone w edytorze na prawdziwym kodzie, a wchodzenie mobów na łagodniejsze rampy policzone na wzorach z `Moby`. Czas klatki w edytorze przy 400 mobach taki sam przed i po (około 53 FPS). Niesprawdzone: Play, telefon i kilku graczy. Przy wyłączonej mgle kafelki dalej niż 1024 studsy od gracza mogą się nie wczytać, góry są wczytane zawsze
+- [ ] mgła 4 kafelki od gracza (`Fog`) i przycisk FOG w panelu admina: wygląd, logika i koszt sprawdzone w edytorze, telefon nie. Przy 400 mobach zysk jest mały (w edytorze około 40 FPS przed i 42 po), bo prawie cały czas zajmują moby
 - [ ] liście drzew i krzaki bez kolizji: przechodzenie gracza i mobów, omijanie samych pni
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
 - [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
 - [ ] wyciszony dźwięk chodzenia (`QuietFootsteps`): sprawdzony w edytorze na sztucznej postaci
+- [ ] wychodzenie mobów z ziemi (wysuwanie, trzęsienie, pył) i przenoszenie dalekich mobów bliżej gracza zamiast znikania: sprawdzone w edytorze na symulacji serwera i gracza (czas, brak ciosów w trakcie, pakiety, pauza, 250 mobów) i na nieruchomym podglądzie wyglądu. Przesuw w bok zamiast przechyłu: sprawdzony w edytorze na symulacji gracza (przesuw, brak przechyłu, szkielet, mumia i wojownik wtedy nie chodzą). Niesprawdzone: Play, wygląd w ruchu z kamery gracza, telefon i kilku graczy
+- [ ] LOD mobów u gracza (za mgłą schowane, w pełnej mgle bez animacji i z ruchem co 8. klatkę): sprawdzony w edytorze na prawdziwym kodzie `MobyWidok` i `MobyAnimacje` z udawanymi pakietami serwera i 400 mobami (chowanie, powrót zza mgły na miejsce, czasy klatek). Niesprawdzone: Play, wygląd na granicy mgły z kamery gracza, telefon i kilku graczy
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.
+
+Zmierzone w edytorze 24.12.2026 na kodzie gracza (400 mobów, bez serwera): stojący mob prawie nic nie kosztuje, przesunięcie jednego moba to około 6 µs na klatkę, a nowa poza kości szkieletu, mumii albo wojownika około 15 µs. Najwięcej kosztują więc moby blisko gracza, które ruszają się i chodzą w każdej klatce. Dalekie już wcześniej były odświeżane rzadko, więc chowanie ich za mgłą oszczędza tylko około 0,15 ms na klatkę.
 
 ## Odłożone
 
@@ -43,7 +49,7 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 - **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. Golem jest tylko w panelu: bez panelu usuń też rodzaj `Golem` albo daj mu wagę. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
 - **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Dźwięk przed OPEN i cztery dźwięki otwierania są już od właściciela. Tymczasowy jest jeszcze `itemLoop` (przy pokazanym przedmiocie).
-- **Wystawa modeli:** folder `workspace.WystawaBETA`, daleko za górami. Mapa go nie potrzebuje.
+- **Wystawa modeli:** folder `workspace.WystawaBETA`, za górami, a po powiększeniu kafelków częściowo pod ich tylnym pasmem (z gry go nie widać). Mapa go nie potrzebuje.
 
 ## Cudza lub niedokończona praca w Studio
 
