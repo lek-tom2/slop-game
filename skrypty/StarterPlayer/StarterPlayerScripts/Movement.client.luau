@@ -371,6 +371,8 @@ local function start(character: Model)
 		local state = humanoid:GetState()
 		if grounded and not model.grounded and state ~= RUNNING then
 			humanoid:ChangeState(LANDED)
+		elseif grounded and state == Enum.HumanoidStateType.Freefall then
+			humanoid:ChangeState(RUNNING) -- it missed the ground, also at the start: it would keep the falling animation until a jump
 		elseif rising and (state == RUNNING or state == LANDED) then
 			humanoid:ChangeState(Enum.HumanoidStateType.Freefall) -- otherwise the Humanoid holds him down
 		end
