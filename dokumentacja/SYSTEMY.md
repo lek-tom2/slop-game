@@ -117,6 +117,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
+| `TreeFade` | Drzewo przy graczu robi się półprzezroczyste, tylko na jego ekranie i bez zmiany kolizji. Odległość (`DISTANCE`) i siła (`TRANSPARENCY`) są na górze pliku. Pni szuka silnik, co 0,15 s, więc koszt nie rośnie z liczbą drzew. |
 | `AdminPanel` | Panel admina, część bety. |
 
 ## Wspólne (`ReplicatedStorage`)
