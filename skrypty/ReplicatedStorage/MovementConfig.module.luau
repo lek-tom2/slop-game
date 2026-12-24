@@ -59,6 +59,14 @@ return {
 	JUMP_UPHILL = 0.73, -- this part of the upward speed along a slope is added to the jump; downhill all of it is taken [F]
 	COYOTE_TIME = 0.1, -- a jump this long after walking off an edge is still the normal one
 
+	-- enemies: circles with a height that he cannot walk through (RS.MobCollision; SSS.Moby reads these numbers too)
+	MOB_GAP = 1.1, -- studs from the middle of the player to the side of an enemy; they stop at 1.2 and hurt up to 1.4
+	MOB_PUSH = 0.7, -- x run speed: what is left when he runs into a light enemy; pushing it on is slower; a golem stops him
+	MOB_OUT = 14, -- studs per second: a golem that came too close, for example with a leap, moves him away at most this fast
+	-- studs: an enemy whose head is at most this much above his feet is not in the way. On the ground the ones lower on a ramp
+	-- are, from one head he steps on to the next, and in the air hops end on the heads and not against them.
+	MOB_STEP = { ground = -1, head = 1, air = 2.5 },
+
 	-- look
 	SLIDE_LOWER = 0.4, -- part of the standing height the body goes down in a slide
 	SLIDE_ANIMATION = "rbxassetid://77016415900853", -- made by budowanie/SlideAnimation.build.luau

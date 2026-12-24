@@ -104,6 +104,9 @@ local function kurz(w, p, ile)
 end
 
 local moby = {} -- [id] = { czesc, wzor, nr, ts, ps, ys, ostatnio, blyskDo, stoi, wychodzil, wychodziOd, pylDo }
+-- Zderzenia gracza z mobami (RS.MobCollision) czytają stąd p, nr i wychodziOd, a wpisują pushed: o tyle mob, którego gracz
+-- właśnie odpycha, jest rysowany dalej od p, bo serwer odsunie go dopiero za chwilę.
+require(RS:WaitForChild("MobCollision")).mobs = moby
 local usuniete = {} -- [id] = do kiedy ignorować spóźnione pakiety
 local function usun(id)
 	local m = moby[id]
@@ -242,7 +245,7 @@ RunService.PreRender:Connect(function(dt)
 			m.blyskDo = nil
 			m.czesc.Color = m.wzor.kolor
 		end
-		if m.stoi and not m.wychodziOd then
+		if m.stoi and not m.wychodziOd and m.pushed == m.drawnPushed then
 			continue -- już stoi w ostatnim znanym miejscu
 		end
 		local v = m.p - kam
@@ -272,6 +275,10 @@ RunService.PreRender:Connect(function(dt)
 			end
 		end
 		m.p = p
+		m.drawnPushed = m.pushed
+		if m.pushed then
+			p += m.pushed
+		end
 		-- to samo co CFrame.new(p) * CFrame.Angles(0, kat, 0) * srodek (srodek to samo przesunięcie), w jednym kroku
 		local c, s = math.cos(kat), math.sin(kat)
 		local o = m.wzor.srodek.Position

@@ -21,6 +21,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Moby jednego rodzaju idą równym krokiem. Powód: wygląd.
 - Moby nie znikają, gdy są daleko. Kiedy co najmniej 40% mobów jest dalej niż 180 studsów, najstarsze z dalekich przenoszą się w pobliże gracza i znów wychodzą z ziemi. Powód: ważny mob nie może po prostu zniknąć. 40% ustalił właściciel.
 - Każdy pojawiający się mob wychodzi z ziemi: wysuwa się, lekko się trzęsie i kurzy pikselowym pyłem. Powód: wygląd. Trzęsienie to delikatny przesuw całego modelu w lewo i w prawo, nie kołysanie (przechył). To, że w tym czasie stoi i nie rani, ale można go trafić, jest założeniem, nie decyzją właściciela.
+- Gracz zderza się z każdym mobem, także z golemem (właściciel, 24.12.2026). Jak to działa, dobrało AI, można to zmieniać: zwykły mob zwalnia gracza i po chwili schodzi mu z drogi, bo twarde moby zamknęłyby go w hordzie. Golem zatrzymuje w miejscu. Na głowach mobów można wylądować i się od nich odbić, ale stanie na nich rani.
 - Moby mają obchodzić drzewa, skały i ruiny albo na nie wchodzić, zależnie od tego, co szybsze.
 - Niskie piramidy zamiast wież z mobów.
 - Statystyki wrogów to wartości na próbę, nie decyzja właściciela. Dotyczy to też wszystkich liczb w `GolemConfig`: siły, częstości, zasięgu ciosów, wielkości i prędkości golema.

@@ -4,6 +4,7 @@
 -- The rules are in ReplicatedStorage.MovementModel, the numbers in ReplicatedStorage.MovementConfig.
 -- The velocity of the body is ours, written every frame before the physics. The Humanoid is told the same speed and
 -- direction, so it corrects nothing and only keeps the standing height, the states, animations and sounds.
+-- Enemies are solid for the player: the rules are in ReplicatedStorage.MobCollision.
 -- From the server (SSS.Ataki), player attributes: MoveSpeed, ExtraJumps, Choosing (card or chest window open).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -14,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local C = require(RS:WaitForChild("MovementConfig")) :: any
 local Model = require(RS:WaitForChild("MovementModel")) :: any
+local MobCollision = require(RS:WaitForChild("MobCollision")) :: any
 local Piksele = require(RS:WaitForChild("Piksele")) :: any
 
 -- longer jumps, only for this client's own character: the server and the mobs keep the normal gravity
@@ -126,6 +128,15 @@ local function puff(position: Vector3)
 	end
 end
 
+-- enemies have no physics: when he is above the head of one, this part is there for him to stand on (only for this player)
+local headPart = Instance.new("Part")
+headPart.Name = "MobHead"
+headPart.Anchored = true
+headPart.CanTouch = false
+headPart.CastShadow = false
+headPart.Transparency = 1
+headPart.Size = Vector3.new(4, 1, 4)
+
 ---------------------------------------------------------------- one character
 local MIN_NORMAL = math.cos(math.rad(C.MAX_SLOPE))
 local STICK = 1.5 -- studs: the feet follow the ground when it falls away by less than this
@@ -183,6 +194,8 @@ local function start(character: Model)
 
 	local model = Model.new()
 	local wrote = Vector3.zero -- the velocity the body got in the last frame
+	local pushed = Vector3.zero -- the part of it that came from golems
+	local onHead = false -- stands on an enemy
 	local lastPosition = root.Position
 	local clock = 0 -- seconds, stops while a window is open
 	local frozen: Vector3? = nil -- the velocity kept while a window is open
@@ -209,6 +222,8 @@ local function start(character: Model)
 	end
 	local function reset()
 		model, wrote, pressedAt, rising = Model.new(), Vector3.zero, -1, false
+		pushed, onHead, headPart.Parent = Vector3.zero, false, nil
+		MobCollision.clear()
 		allowLanding(true)
 	end
 
@@ -316,6 +331,15 @@ local function start(character: Model)
 		-- ground
 		local standing = root.Size.Y / 2 + humanoid.HipHeight + (if isR6 then 2 else 0)
 		local stick = math.max(STICK, wrote.Magnitude * dt)
+		-- the head of an enemy is ground too, but from the ground of the map he does not step up on it
+		local feet = root.Position - Vector3.yAxis * standing
+		local step = if not model.grounded then C.MOB_STEP.air elseif onHead then C.MOB_STEP.head else C.MOB_STEP.ground
+		MobCollision.look(feet, wrote.Magnitude * dt)
+		local head = MobCollision.head(feet, if rising or (model.grounded and not onHead) then 0 else step)
+		if head then -- never so high that it touches the body: that would throw him up
+			headPart.Position = Vector3.new(feet.X, math.min(head, feet.Y + 1) - headPart.Size.Y / 2, feet.Z)
+		end
+		headPart.Parent = if head then workspace else nil
 		local down = Vector3.new(0, -(standing + stick * 2 + math.max(-real.Y, 0) * 0.25), 0)
 		local hit = workspace:Raycast(root.Position, down, ray)
 		local gap, normal, steep = math.huge, Vector3.yAxis, false -- gap: between the feet and the ground
@@ -338,10 +362,13 @@ local function start(character: Model)
 		-- last frame counts as a landing, with the velocity from before the hit.
 		local touched = not model.grounded and gap < STICK and (real - wrote):Dot(normal) > 1
 		if
-			(flat - model.velocity).Magnitude > math.max(2, model.velocity.Magnitude * 0.05)
+			(flat - pushed - model.velocity).Magnitude > math.max(2, model.velocity.Magnitude * 0.05)
 			and not (model.grounded and normal:Dot(lastNormal) < 0.999)
 			and not touched
 		then
+			if pushed ~= Vector3.zero then -- what golems did is not his own speed
+				flat -= pushed.Unit * math.clamp(flat:Dot(pushed.Unit), 0, pushed.Magnitude)
+			end
 			model.velocity, climb = flat, real.Y
 		end
 		lastNormal = normal
@@ -359,6 +386,7 @@ local function start(character: Model)
 		local grounded = not rising and not steep and (gap < 0.2 or touched or onEdge or (model.grounded and gap < stick))
 		stuckFor = if grounded or real.Magnitude > 3 then 0 else stuckFor + dt
 		grounded = grounded or stuckFor > 0.4 -- wedged between rocks: a jump must get him out
+		onHead = grounded and hit ~= nil and hit.Instance == headPart
 		-- The Humanoid lands too early, still above the ground, and changes the speed then. So close to the ground it may
 		-- not, we tell it when. Only the edges, where the ground under the middle is deeper, are left to it.
 		local edge = gap > 4
@@ -417,7 +445,8 @@ local function start(character: Model)
 				end
 			end
 		end
-		if grounded and pressedAt >= 0 then
+		-- a short touch counts too: at high speed he is past the head of an enemy before the hop
+		if pressedAt >= 0 and (grounded or (clock - leftGroundAt < C.COYOTE_TIME and jumpedAt < leftGroundAt)) then
 			if landedAt - pressedAt > C.HOP_BEFORE + slack + dt then
 				missedAt, pressedAt = pressedAt, -1 -- too early
 			else
@@ -438,6 +467,8 @@ local function start(character: Model)
 			runSpeed = runSpeed,
 			freeTime = C.FREE_TIME + slack,
 		}, dt)
+		model.velocity, pushed = MobCollision.limit(model.velocity, feet, step, C.MOB_PUSH * runSpeed, ray, dt)
+		local pushedUp = -pushed:Dot(normal) / normal.Y -- along the ground
 
 		local y = real.Y -- on an edge the Humanoid holds the height
 		climb, braked = 0, false
@@ -456,7 +487,7 @@ local function start(character: Model)
 				humanoid:ChangeState(JUMPING)
 			end
 		elseif not grounded then
-			y = math.max(-fallSpeed, Model.rise(model, normal) - math.max(gap, 0) / dt) -- down to the ground, not into it
+			y = math.max(-fallSpeed, Model.rise(model, normal) + pushedUp - math.max(gap, 0) / dt) -- down to the ground, not into it
 			braked = y > -fallSpeed
 			if wall then -- down along it
 				local into = math.min((model.velocity + Vector3.yAxis * y):Dot(wall), 0)
@@ -465,11 +496,11 @@ local function start(character: Model)
 			end
 		elseif gap < stick then
 			-- along the ground, and down to it when a ramp falls away or a slide lowers the body
-			climb = Model.rise(model, normal)
+			climb = Model.rise(model, normal) + pushedUp
 			y = climb - math.max(gap, -STICK) * FOLLOW
 		end
 
-		local velocity = model.velocity
+		local velocity = model.velocity + pushed
 		wrote = Vector3.new(velocity.X, y, velocity.Z)
 		root.AssemblyLinearVelocity = wrote
 		humanoid.WalkSpeed = (velocity + Vector3.yAxis * climb).Magnitude -- on a slope it is the speed along the slope
@@ -493,6 +524,7 @@ local function start(character: Model)
 		if leaning then
 			leaning:Disconnect()
 		end
+		reset()
 		workspace.Gravity = Model.GRAVITY
 	end
 end

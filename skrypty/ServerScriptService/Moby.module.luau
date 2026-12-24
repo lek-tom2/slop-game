@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 local Mapa = require(script.Parent:WaitForChild("Mapa")) -- wysokość podłogi (losowe kwadraty)
 local GolemConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("GolemConfig")) -- wszystkie liczby golema
 local GolemBrain = require(script.Parent:WaitForChild("GolemBrain")) -- co robi golem: idzie, uderza w ziemię albo skacze
+local MovementConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("MovementConfig")) -- zderzenia z graczem (MOB_...)
 local WYCHODZENIE = require(game:GetService("ReplicatedStorage"):WaitForChild("MobyWychodzenie")) -- czas wychodzenia z ziemi
 local M = {}
 
@@ -127,6 +128,8 @@ do
 		w.Size = r.wielkosc
 		w.Color = r.kolor
 		w:SetAttribute("Numer", i)
+		w:SetAttribute("Promien", r.rozmiar / 2) -- zderzenia u gracza (RS.MobCollision)
+		w:SetAttribute("Ciezki", r.ciezki == true)
 		w:SetAttribute("Mob", true)
 		w.Parent = wzory
 	end
@@ -217,7 +220,9 @@ local function zywiGracze()
 		local hum = postac and postac:FindFirstChildOfClass("Humanoid")
 		local hrp = postac and postac:FindFirstChild("HumanoidRootPart")
 		if hum and hrp and hum.Health > 0 then
-			table.insert(lista, { gracz = g, hum = hum, hrp = hrp })
+			-- feet: wysokość stóp; postacie mają różne nogi
+			local legs = hrp.Size.Y / 2 + hum.HipHeight + (if hum.RigType == Enum.HumanoidRigType.R6 then 2 else 0)
+			table.insert(lista, { gracz = g, hum = hum, hrp = hrp, feet = hrp.Position.Y - legs })
 		end
 	end
 	return lista
@@ -349,10 +354,15 @@ function M.wyczysc()
 end
 
 ---------------------------------------------------------------- ataki szkieletów i mumii
--- postać gracza (R15): ok. 1,2 studsa od środka do boku, stopy 3,5 pod HumanoidRootPart, czubek głowy ok. 3,5 nad
+-- postać gracza (R15): ok. 1,2 studsa od środka do boku, czubek głowy ok. 3,5 nad HumanoidRootPart
 local DOTYK_GRACZ = 1.4 -- promień postaci + 0,2 zapasu
-local DOTYK_DOL, DOTYK_GORA = 3.5, 3.3
+local DOTYK_DOL, DOTYK_GORA = 0.5, 3.3 -- tyle pod stopami (stanie na głowie moba to też dotyk) i tyle nad HumanoidRootPart
 local DOTYK_CZAS = 0.1
+
+-- Zderzenia z graczem: gracza zatrzymuje na mobach jego własny skrypt (RS.MobCollision), a tutaj lekkie moby schodzą mu
+-- z drogi (krok, koniec punktu 3).
+local PLAYER_TALL = 5 -- studsy od stóp gracza do głowy
+local SLIP_FROM = 3 -- gdy gracz idzie choć tak szybko, odpychany mob ucieka też na bok
 
 -- zawsze = także w chwili nietykalności po innym ciosie (uderzenie golema w ziemię)
 local function zran(cel, ile, zawsze)
@@ -954,7 +964,7 @@ local function krok(dt)
 			-- widzi moby ok. 0,1 s za serwerem (MobyWidok) i inaczej dostawał cios, zanim mob do niego doszedł.
 			local hy = najblizszy.hrp.Position.Y
 			local styka = odl <= r.rozmiar / 2 + DOTYK_GRACZ
-				and d.dol <= hy + DOTYK_GORA and d.dol + r.wysokosc >= hy - DOTYK_DOL
+				and d.dol <= hy + DOTYK_GORA and d.dol + r.wysokosc >= najblizszy.feet - DOTYK_DOL
 			if not styka then
 				d.dotykOd = nil
 			elseif not d.dotykOd then
@@ -1133,6 +1143,28 @@ local function krok(dt)
 	for _ = 2, 3 do
 		for k = 1, np do
 			para(pa[k], pb[k], false)
+		end
+	end
+	-- Na końcu gracz: lekki mob nie wchodzi w jego koło, a gdy gracz na niego napiera, cofa się i ucieka na bok.
+	-- Ciężkiego gracz nie ruszy. Tylko moby na wysokości postaci: te pod stopami i nad głową zostają (stosy).
+	for _, g in gracze do
+		local p, v = g.hrp.Position, g.hrp.AssemblyLinearVelocity
+		local step = MovementConfig.MOB_STEP
+		local onGround = g.feet - Mapa.wysokosc(p.X, p.Z) < 0.5
+		local lowest = g.feet + (if onGround then step.ground elseif math.abs(v.Y) < 2 then step.head else step.air)
+		local slips = v.X * v.X + v.Z * v.Z > SLIP_FROM * SLIP_FROM
+		for i = 1, nb do
+			local e = bliskie[i]
+			local min = e.promien + MovementConfig.MOB_GAP
+			local rx, rz = e.x - p.X, e.z - p.Z -- od gracza do moba
+			local odl2 = rx * rx + rz * rz
+			if odl2 < min * min and odl2 > 0 and not e.r.ciezki and e.gora > lowest and e.dol < g.feet + PLAYER_TALL then
+				local odl = math.sqrt(odl2)
+				local o = min - odl
+				local side = if not slips then 0 elseif v.X * rz - v.Z * rx >= 0 then 1 else -1
+				e.x += (rx - rz * side) / odl * o
+				e.z += (rz + rx * side) / odl * o
+			end
 		end
 	end
 
