@@ -17,6 +17,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local DamageNumbers = require(script.Parent:WaitForChild("DamageNumbers")) -- liczby obrażeń u graczy (StarterPlayerScripts.DamageNumbersView)
 local Mapa = require(script.Parent:WaitForChild("Mapa")) -- wysokość podłogi (losowe kwadraty)
 local M = {}
 
@@ -254,6 +255,7 @@ function M.obrazenia(mob, ile, zabojca)
 	if zabojca and zabojca:GetAttribute("Admin_JedenHit") then
 		ile = math.huge -- panel admina: zabijanie na 1 hita
 	end
+	DamageNumbers.dealt(zabojca, idMoba(d), if ile == math.huge then d.hp else ile)
 	d.hp -= ile
 	if d.hp <= 0 then
 		local poz = mob.Position
@@ -340,7 +342,11 @@ local function zran(cel, ile)
 	end
 	nietykalnyDo[g] = os.clock() + 0.3
 	local pancerz = math.clamp(g:GetAttribute("Pancerz") or 0, 0, 0.8)
+	local przed = cel.hum.Health
 	cel.hum:TakeDamage(ile * (1 - pancerz))
+	if cel.hum.Health < przed then -- ForceField chroni po odrodzeniu, wtedy nie ma liczby
+		DamageNumbers.taken(g, ile * (1 - pancerz))
+	end
 end
 
 -- czy na prostej od a do b nie ma ziemi (to samo sprawdzenie co przy broni gracza w Ataki)

@@ -105,6 +105,14 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 - Łączenie: co najmniej 2 kryształki, blisko siebie (kwadrat 14 studsów), leżące 10 s i dalej niż 40 studsów od każdego gracza. Exp się sumuje i nie przepada.
 - Exp dostaje ten, kto zebrał, a nie ten, kto zabił.
 
+### DamageNumbers (liczby obrażeń)
+
+Liczba wyskakuje nad trafionym mobem i nad graczem, którego coś zraniło. Moduł sam nic nie liczy. Mówi mu o tym `Moby` w dwóch miejscach, przez które przechodzą wszystkie obrażenia: w `Moby.obrazenia` i w `zran`. Nowa broń ani nowy atak moba nie potrzebują więc nic dodatkowego.
+
+- **Nad mobem** pokazuje się całe trafienie, także gdy mob miał mniej HP. Przy zabijaniu na 1 hita z panelu admina pokazuje się HP, które mu zostało.
+- **Nad graczem** pokazują się obrażenia po odjęciu pancerza i tylko wtedy, gdy zdrowie naprawdę spadło, czyli nie przy nieśmiertelności i nie przy ochronie po odrodzeniu.
+- Serwer zbiera obrażenia przez 0,05 s (`SEND_EVERY`) i wysyła je tylko temu graczowi, którego dotyczą, po 6 bajtów na moba. Kilka trafień w jednego moba w tym czasie daje jedną liczbę. Zgubiony pakiet to tylko kilka liczb, których nie widać.
+
 ## Klient (`StarterPlayerScripts`)
 
 | Skrypt | Rola |
@@ -116,6 +124,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
+| `DamageNumbersView` | Rysuje liczby obrażeń: białe nad mobami, czerwone nad graczem. Moba znajduje po atrybucie `Id` na kopii z `MobyWidok`, a liczba zabijającego ciosu zostaje tam, gdzie mob zginął. Napisy są w jednym ScreenGui, stoją na całych pikselach i wracają do użycia. Naraz jest ich nad mobami najwyżej 60 (`MAX`), na dotyku 30. |
 | `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
 | `AdminPanel` | Panel admina, część bety. |
 
@@ -123,6 +132,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 
 - `Piksele`: klocki pikselowego UI i czcionka Arcade (najostrzejsza w rozmiarach 8, 16, 24, 32).
 - `PasekHUD`: wygląd górnego paska.
+- `DamageNumbersConfig`: kolory, wielkość, czas, ruch i limity liczb obrażeń.
 - `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
 - `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz są w tabeli `TIMES` na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inne), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `beforeOpen` od pokazania okna do OPEN (raz w całości, potem w pętli od `loopFrom`), `open1`-`open4` od OPEN, `itemLoop` w pętli, dopóki widać przedmiot. Po DROP / TAKE wszystko milknie w `CLOSE_FADE`, a same przyciski nie mają dźwięku. `beforeOpen` i `open1`-`open4` to fragmenty jednego wgranego pliku (`region`, w sekundach), bo Roblox ogranicza liczbę wgrań. Fragment musi mieć ustawione `TimePosition` na swój początek, inaczej dźwięk, który się jeszcze wczytuje, rusza od początku pliku. `M.preload()` zostawia w `SoundService` po jednym dźwięku z każdego pliku, bez tego każdy nowy spóźnia się o około 0,4 s.
 - `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawioną `ikona` w `Ataki` pokazuje obrazek po wylosowaniu, bez obwódki.
@@ -138,6 +148,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `Admin` | klient do serwera | panel admina (beta) |
 | `MobyRuch` (Unreliable), `MobyZdarzenia` | serwer do klienta | moby, tworzone przy starcie gry |
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
+| `DamageNumbers` (Unreliable) | serwer do klienta | ile obrażeń zadał i dostał ten gracz, tworzone przy starcie gry |
 | `WeaponEvents` | serwer do klienta | co rysuje `WeaponsView`, tworzone przy starcie gry |
 
 Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina.

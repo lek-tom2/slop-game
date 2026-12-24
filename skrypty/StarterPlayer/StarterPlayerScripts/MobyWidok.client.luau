@@ -97,6 +97,7 @@ RUCH.OnClientEvent:Connect(function(b)
 			end
 			local c = w.bryla:Clone()
 			c.Name = w.nazwa
+			c:SetAttribute("Id", id) -- po tym numerze DamageNumbersView znajduje moba
 			c:SetAttribute("Numer", nil)
 			local extras = findExtras(c) -- zanim główna część się przesunie
 			c.CFrame = CFrame.new(p) * CFrame.Angles(0, kat, 0) * w.srodek
