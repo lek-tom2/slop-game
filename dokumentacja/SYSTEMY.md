@@ -115,6 +115,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `KulkiWidok` | Rysuje kryształki. Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
+| `Fog` | Mgła wokół gracza, na testach. Do 3 kafelków jest czysto, od 4 (`TILES`) nic nie widać. Kafelek dalej ozdoby i skrzynki nie są rysowane i nie rzucają cienia, a kolizje zostają. Włącza ją i wyłącza atrybut `Fog` na `workspace` (przycisk FOG w panelu admina), a stan na start ustawia `ON` w skrypcie. Inne skrypty czytają z `FogHideFrom`, ile studsów od gracza nic już nie widać (brak atrybutu: mgły nie ma). Oba atrybuty są tylko u klienta. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
 | `AdminPanel` | Panel admina, część bety. |
