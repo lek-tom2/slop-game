@@ -58,6 +58,10 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 - Cienki pasek expa, pod nim z lewej czas, złoto i zabici, z prawej cena skrzyni i level. Środek ma zostać pusty.
 
+## Pasek zdrowia pod postacią
+
+- Pod graczem jest mały pasek jego zdrowia, sam pasek, bez cyfr.
+
 ## Mapa
 
 - Drzewa rozłożone równo po całej mapie, bez skupisk, około 160.
