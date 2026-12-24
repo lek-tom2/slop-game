@@ -1,0 +1,3 @@
+Stary golem z panelu admina (ciemnoszary, omszały), zastąpiony 2026-12-24 golemami 1, 5 i 5A. Nie ma wracać do gry.
+MobGolem.build.luau robił jego wzór z modelu "Mossy Golem" z wystawy, którego już tam nie ma.
+Gotowy stary wzór jest w miejscu na Robloksie, w ServerStorage.KopiaMobyPrzedGolemem, i w wersji 232 z historii miejsca.

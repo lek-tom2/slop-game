@@ -19,10 +19,15 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
 - [ ] liście drzew i krzaki bez kolizji: przechodzenie gracza i mobów, omijanie samych pni
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
-- [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
+- [ ] przyciski SPAWN MOB w panelu admina
+- [ ] golem jako wróg: chód, uderzenie w ziemię, skok z uderzeniem, pył, iskry i losowanie modelu. Sprawdzony w edytorze na symulacji serwera i gracza (uniki, tłum 120 mobów, ściana, urwisko, rampa, drzewo, pauza, śmierć i przeniesienie w trakcie ataku, 200 mobów naraz) i na nieruchomych zdjęciach. Niesprawdzone: Play, opóźnienia prawdziwej sieci, wczytywanie animacji, pył w wielkości z gry, telefon, kilku graczy i balans
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
 - [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
+- [ ] ruch 1:1 z filmu z Megabonka (prototyp): sprawdzony w Play, ale na osobnym, pustym miejscu testowym ze sterowaniem ze skryptu: bieg, seria skoków, ślizg, rampy, krawędzie, ściany, strome zbocza, dodatkowy skok, okno kart w locie, śmierć, 15-60 FPS, a na symulowanym telefonie gałka, przyciski JUMP i SLIDE i obracanie kamery palcem, każde osobno. Na prawdziwej mapie sprawdź skały, ruiny, kłody i walkę z mobami przy dużej prędkości, a poza tym prawdziwy telefon (bieg, skok i ślizg kilkoma palcami naraz), pada i grę kilku osób. Wolniejsze nabieranie prędkości w locie, animacja ślizgu i cały ruch wolniejszy o 13% (`SPEED`) też są sprawdzone tylko na miejscu testowym, na jednym awatarze. Tak samo lądowanie w ślizgu na rampach zbudowanych przez `Mapa.Budowa` (32° i 17°)
+- [ ] zderzenia gracza z mobami: sprawdzone w Play, ale na osobnym, pustym miejscu testowym ze sterowaniem ze skryptu, a moby były tam zwykłymi bryłami: bieg, ślizg i skok w każdego moba, hopy po głowach, rampy, tłum 400 mobów, ściana i róg, jeden i trzy golemy, skok golema na gracza, śmierć w tłumie i odrodzenie, sztuczne opóźnienie 120 i 300 ms. Hopy, rampy i ślizg bez mobów wyszły tak samo jak przed zmianą. Niesprawdzone: prawdziwa mapa i modele, prawdziwa sieć, telefon i kilku graczy
+- [ ] kamera na samą mysz (`MouseCamera`): na miejscu testowym działają kursor przy oknie, na czacie i po M, śmierć i odrodzenie, widok z pierwszej osoby, ugięcie przy lądowaniu i lekkie wygładzenie obrotu, ale bez prawdziwej myszy. Sprawdź też menu Robloxa i okno skrzyni
 - [ ] wyciszony dźwięk chodzenia (`QuietFootsteps`): sprawdzony w edytorze na sztucznej postaci
+- [ ] wychodzenie mobów z ziemi (wysuwanie, trzęsienie, pył) i przenoszenie dalekich mobów bliżej gracza zamiast znikania: sprawdzone w edytorze na symulacji serwera i gracza (czas, brak ciosów w trakcie, pakiety, pauza, 250 mobów) i na nieruchomym podglądzie wyglądu. Przesuw w bok zamiast przechyłu: sprawdzony w edytorze na symulacji gracza (przesuw, brak przechyłu, szkielet, mumia, wojownik i golem wtedy nie chodzą). Niesprawdzone: Play, wygląd w ruchu z kamery gracza, telefon i kilku graczy
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.
@@ -39,15 +44,15 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 
 ## Beta: do usunięcia, gdy właściciel powie
 
-- **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. Golem jest tylko w panelu: bez panelu usuń też rodzaj `Golem` albo daj mu wagę. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
+- **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
 - **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Dźwięk przed OPEN i cztery dźwięki otwierania są już od właściciela. Tymczasowy jest jeszcze `itemLoop` (przy pokazanym przedmiocie).
 - **Wystawa modeli:** folder `workspace.WystawaBETA`, daleko za górami. Mapa go nie potrzebuje.
 
 ## Cudza lub niedokończona praca w Studio
 
-Nie ruszaj bez zgody autora golemów czekających na ocenę: stoją na wystawie, ale na razie tylko w pamięci otwartego Studio. Skryptu golemów z wystawy nie ma w repozytorium.
+Na wystawie stoi siedem golemów: 1, 1A, 1B, 1C, 1D, 5 i 5A. Do gry właściciel wybrał 1, 5 i 5A, a o pozostałych nie zdecydował, więc ich nie usuwaj. Skryptu, który je zrobił, nie ma w repozytorium.
 
-Mob `Golem` ma własną kopię golema „Mossy Golem” w `ServerScriptService.Moby.Golem`, więc nie zależy od wystawy.
+Mob `Golem` nie zależy od wystawy. Jego modele są w `ReplicatedStorage.GolemModels`, a robi je `budowanie/GolemEnemy.build.luau` z `ServerStorage.GolemyAnimowane`, więc tego folderu też nie usuwaj. Skrypty i wzór moba sprzed tej zmiany są w `ServerStorage.KopiaMobyPrzedGolemem`.
 
 Za zgodą właściciela usunięto 23.12.2026 z `ServerStorage` stare kopie: `Laka`, `Laka_plaska`, `KopiaLobby`, `KopiaPrzedLobby`, `KopiaBudowle`, `KopiaGolemyZWystawy` i `KopiaFilar`. Są w wersji 192 z historii miejsca na Robloksie.

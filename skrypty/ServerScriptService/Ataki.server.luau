@@ -11,10 +11,12 @@ local Mapa = require(script.Parent:WaitForChild("Mapa"))
 local Kulki = require(script.Parent:WaitForChild("Kulki"))
 local Weapons = require(script.Parent:WaitForChild("Weapons")) -- nowe bronie: co robią i ich liczby (Weapons.Config)
 
+local GolemConfig = require(RS:WaitForChild("GolemConfig")) -- exp i złoto za golema
+
 local levelUp = RS:WaitForChild("LevelUp") -- serwer -> klient: karty; klient -> serwer: wybór
 
 local MAX_POZIOM = 5
-local EXP_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = 25 }
+local EXP_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = GolemConfig.EXP }
 local function expNaLevel(level)
 	return 5 + level * 5
 end
@@ -37,10 +39,11 @@ local ULEPSZENIA = {
 	Serce = { nazwa = "Heart", opis = "+25 max HP and full heal" },
 	Sila = { nazwa = "Power", opis = "+15% damage for all weapons" },
 	Zegar = { nazwa = "Clock", opis = "Weapons attack 10% faster" },
+	AirJump = { nazwa = "Air Jump", opis = "+1 jump in the air", max = 2 }, -- max: własny limit poziomu zamiast MAX_POZIOM
 }
 
 -- złoto za moby i przedmioty ze skrzynek
-local ZLOTO_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = 25 }
+local ZLOTO_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = GolemConfig.GOLD }
 local RZADKOSCI_P = {
 	{ nazwa = "Common", szansa = 60, kolor = Color3.fromRGB(86, 227, 162) },
 	{ nazwa = "Rare", szansa = 28, kolor = Color3.fromRGB(70, 140, 255) },
@@ -56,6 +59,7 @@ local PRZEDMIOTY = {
 	{ id = "Ostrze", nazwa = "Blade", rzadkosc = "Rare", opis = "+12% damage" },
 	{ id = "Klepsydra", nazwa = "Hourglass", rzadkosc = "Rare", opis = "Weapons attack 8% faster" },
 	{ id = "Tarcza", nazwa = "Shield", rzadkosc = "Rare", opis = "-8% damage taken" },
+	{ id = "SpringSocks", nazwa = "Spring Socks", rzadkosc = "Rare", opis = "+1 jump in the air" },
 	{ id = "Kiel", nazwa = "Vampire Fang", rzadkosc = "Epic", opis = "+1 HP per kill" },
 	{ id = "Kolczan", nazwa = "Quiver", rzadkosc = "Epic", opis = "+1 projectile per shot" }, -- Spear, Boomerang, Acid Flask i Bolt
 	{ id = "Korona", nazwa = "Crown", rzadkosc = "Legendary", opis = "+60% damage, +60% gold" },
@@ -98,10 +102,10 @@ end
 -- pauza: moby i bronie stoją, dopóki ktoś wybiera kartę albo ma otwarte okno skrzynki
 local function odswiezPauze()
 	local pauza = false
-	for _, s in stan do
-		if s.karty or s.lup then
-			pauza = true
-		end
+	for g, s in stan do
+		local choosing = s.karty ~= nil or s.lup ~= nil
+		g:SetAttribute("Choosing", choosing) -- StarterPlayerScripts.Movement: ten gracz stoi
+		pauza = pauza or choosing
 	end
 	Moby.pauza = pauza
 end
@@ -119,6 +123,8 @@ local function reset(g)
 	g:SetAttribute("Zabite", 0)
 	g:SetAttribute("Zloto", 0)
 	g:SetAttribute("Pancerz", 0)
+	g:SetAttribute("MoveSpeed", 16)
+	g:SetAttribute("ExtraJumps", 0)
 	g:SetAttribute("KosztSkrzynki", KOSZT_SKRZYNKI)
 	g:SetAttribute("Przedmioty", "")
 	odswiezPauze()
@@ -158,6 +164,13 @@ local function statBroni(s, nazwa)
 	return b.obrazenia * (1.3 ^ (poz - 1)) * mnoznikObrazen(s), b.co * (0.9 ^ (poz - 1)) * mnoznikCzasu(s), poz
 end
 
+-- prędkość biegu i dodatkowe skoki dla StarterPlayerScripts.Movement
+local function updateMovement(g)
+	local s = stan[g]
+	g:SetAttribute("MoveSpeed", predkoscBiegu(s))
+	g:SetAttribute("ExtraJumps", (s.ulepszenia.AirJump or 0) + ile(s, "SpringSocks"))
+end
+
 local function losujKarty(s)
 	local pula = {}
 	for _, nazwa in WEAPONS_IN_GAME do
@@ -171,7 +184,7 @@ local function losujKarty(s)
 	end
 	for nazwa, u in ULEPSZENIA do
 		local poz = s.ulepszenia[nazwa] or 0
-		if poz < MAX_POZIOM then
+		if poz < (u.max or MAX_POZIOM) then
 			table.insert(pula, { typ = "ulepszenie", id = nazwa, tytul = u.nazwa .. " " .. (poz + 1), opis = u.opis })
 		end
 	end
@@ -227,6 +240,7 @@ levelUp.OnServerEvent:Connect(function(g, numer)
 	end
 	s.karty = nil
 	zastosuj(g, karta)
+	updateMovement(g)
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.WalkSpeed = predkoscBiegu(s)
@@ -507,6 +521,7 @@ local function dajPrzedmiot(g, p)
 		hum.WalkSpeed = predkoscBiegu(s)
 	end
 	g:SetAttribute("Pancerz", 1 - 0.92 ^ ile(s, "Tarcza"))
+	updateMovement(g)
 	g:SetAttribute("Przedmioty", opiszPrzedmioty(s))
 end
 
