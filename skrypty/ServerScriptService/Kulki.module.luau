@@ -21,7 +21,6 @@ M.WIDAC = 6 * Mapa.ROZMIAR -- od tylu studsów od gracza (6 kafli) kryształek n
 M.FIOLETOWY = 5 -- od tylu expa kryształek jest fioletowy, poniżej niebieski
 M.CZERWONY = 25 -- a od tylu czerwony
 M.LACZ_PO = 180 -- po tylu sekundach gry kryształek wlatuje w najbliższy i oddaje mu exp, a tamten liczy czas od nowa
-M.ANIMACJA = 1 -- jak jeden wlatuje w drugi: 1 HOP, 2 MAGNET, 3 ORBIT, 4 PIXELS, 5 CLASH, 0 bez animacji (CrystalMerge; też atrybut)
 
 local NAD_ZIEMIA = 1.1 -- środek kryształka nad podłożem
 local SKALA = 32 -- pozycje wysyłane w 1/32 studsa, jak przy mobach
@@ -30,7 +29,6 @@ local zdalne = RS:FindFirstChild("KulkiZdarzenia") or Instance.new("RemoteEvent"
 zdalne.Name = "KulkiZdarzenia"
 zdalne:SetAttribute("Lot", M.LOT)
 zdalne:SetAttribute("Widac", M.WIDAC)
-zdalne:SetAttribute("Animacja", M.ANIMACJA)
 zdalne.Parent = RS
 
 local kulki = {} -- [id] = { x, y, z, exp, od }

@@ -4,7 +4,7 @@
 -- Zebrana leci do gracza i znika; w tej samej chwili serwer dolicza exp. Kolor mówi, ile expa jest w środku; wzory są
 -- w ReplicatedStorage: KrysztalExp (niebieski, 1-4), KrysztalExp5 (fioletowy, 5-24), KrysztalExp25 (czerwony, od 25).
 -- Od 6 kafli od gracza (WIDAC) kryształek nie jest wczytany: zostaje tylko jego miejsce i kolor, a model powstaje, gdy gracz podejdzie.
--- Gdy dwa się łączą, jeden wlatuje w drugi: ruch jest w ReplicatedStorage.CrystalMerge, a animację wybiera serwer (Kulki.ANIMACJA).
+-- Gdy dwa się łączą, jeden wlatuje w drugi, za każdym razem losowo jedną z dwóch animacji (ReplicatedStorage.CrystalMerge).
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local CrystalSound = require(RS:WaitForChild("CrystalSound"))
@@ -95,8 +95,7 @@ local function polacz(a, k, kolor)
 	end
 	local kamera = workspace.CurrentCamera.CFrame
 	local widac = a.czesc and k.czesc and (naEkranie(a.p, kamera) or naEkranie(k.p, kamera))
-	local styl = ZDALNE:GetAttribute("Animacja") or 1
-	local leci = widac and laczenia:start(styl, a.kolor, kolor, a.czesc, ROZMIARY[a.kolor], a.p, k, k.p, kamera, function()
+	local leci = widac and laczenia:start(a.kolor, kolor, a.czesc, ROZMIARY[a.kolor], a.p, k, k.p, kamera, function()
 		zmienKolor(k, kolor)
 	end)
 	if not leci then
@@ -197,7 +196,7 @@ RunService.PreRender:Connect(function(dt)
 			k.czesc.Color = BIALY
 			k.czesc.UsePartColor = m.flash
 			p += m.shift + Vector3.new(0, (m.tall - 1) * rozmiar.Y / 2, 0) -- dolny czubek zostaje na miejscu
-			table.insert(ramki, CFrame.lookAlong(p, v, gora) * CFrame.Angles(0, 0, m.roll) * CFrame.Angles(0, kat + m.turn, 0))
+			table.insert(ramki, CFrame.lookAlong(p, v, gora) * CFrame.Angles(0, 0, m.roll) * CFrame.Angles(0, kat, 0))
 			if m.over then
 				k.merge = nil
 			end
