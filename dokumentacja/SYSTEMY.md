@@ -49,8 +49,8 @@ Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`.
 
 - **Limit:** 250 mobów (`MAX_MOBOW`), w panelu admina 1-500.
 - **Pojawianie:** zwykle 100-120 studsów od gracza, nigdy bliżej niż 70, przed biegnącym do 40% dalej. Nie przy krawędzi wyższego kafelka, bo wychodzący z ziemi mob wystawałby ze ściany.
-- **Wychodzenie z ziemi:** każdy nowy i przeniesiony mob przez 1,2 s wysuwa się z ziemi, lekko się trzęsąc, w pikselowym pyle. W tym czasie stoi i patrzy na gracza, nie rani i nie rzuca, ale można go trafić. Czas, głębokość, trzęsienie i ilość pyłu są w `ReplicatedStorage.MobyWychodzenie`.
-- **Daleko od graczy:** powyżej 180 studsów mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 256 idzie 1,5 raza szybciej. Gdy co najmniej 60% mobów jest dalej niż 180, najstarszy z nich (po jednym na klatkę) przenosi się w pobliże gracza, w zwykłą odległość pojawiania się, i znów wychodzi z ziemi. Nic nie znika: zdrowie, rodzaj i exp zostają.
+- **Wychodzenie z ziemi:** każdy nowy i przeniesiony mob przez 1,2 s wysuwa się z ziemi, lekko drgając w lewo i w prawo (cały model, bez przechyłu), w pikselowym pyle. W tym czasie stoi i patrzy na gracza, nie rani i nie rzuca, ale można go trafić. Czas, głębokość, siła drgania i ilość pyłu są w `ReplicatedStorage.MobyWychodzenie`.
+- **Daleko od graczy:** powyżej 180 studsów mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 256 idzie 1,5 raza szybciej. Gdy co najmniej 40% mobów jest dalej niż 180 (`PROG_ZGUBIONYCH`), najstarszy z nich (po jednym na klatkę) przenosi się w pobliże gracza, w zwykłą odległość pojawiania się, i znów wychodzi z ziemi. Nic nie znika: zdrowie, rodzaj i exp zostają.
 - **Ruch w pionie:** spadają z normalną grawitacją, wspinają się 12 studsów na sekundę.
 - **Stosy:** szybszy mob wchodzi na wolniejszego tylko wtedy, gdy ten stoi na ziemi albo na co najmniej dwóch innych. Z tego wychodzą niskie piramidy, nie wieże.
 - **Przeszkody:** ozdoby mapy są po starcie zamieniane na siatkę co 1 stud. Mob wybiera, co szybsze: obejść czy wejść. Na przeszkody wyższe niż 8 studsów się nie wspina. Drzewo liczy się na wysokość całego pnia, więc moby je obchodzą, a przez liście i krzaki przechodzą.
@@ -110,9 +110,9 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 
 | Skrypt | Rola |
 | --- | --- |
-| `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem, i ich wychodzenie z ziemi. Przesunięcie w dół i przechył dostaje główna część moba, więc wszystko, co jedzie za nią, wychodzi razem z nią. Trzęsienie to sam przechył, bez ruchu w poziomie, żeby `MobyAnimacje` nie włączało chodu. Pył: jedna niewidoczna część `workspace.PylWychodzenia`, najwyżej `PYL_NA_SEKUNDE` cząstek na sekundę. |
+| `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem, i ich wychodzenie z ziemi. Przesunięcie w dół i w bok dostaje główna część moba, więc wszystko, co jedzie za nią, wychodzi razem z nią. Trzęsienie to przesuw całego moba w lewo i w prawo, bez przechyłu. Póki mob wychodzi, kopia ma atrybut `Wychodzi`, a `MobyAnimacje` i `GolemView` nie biorą wtedy przesuwu za chód. Pył: jedna niewidoczna część `workspace.PylWychodzenia`, najwyżej `PYL_NA_SEKUNDE` cząstek na sekundę. |
 | `WeaponsView` | Rysuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. |
-| `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
+| `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. Kopia z atrybutem `Wychodzi` (wychodzi z ziemi) nie chodzi. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki. Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
@@ -129,7 +129,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 - `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawioną `ikona` w `Ataki` pokazuje obrazek po wylosowaniu, bez obwódki.
 - `CrystalSound`: dźwięk zbierania kryształków, słyszy go tylko zbierający. Przy zbieraniu pod rząd ton rośnie, a po 0,8 s przerwy zaczyna od początku. Fioletowy kryształek gra dwoma głosami, czerwony czterema. Najwyżej około 20 kryształków na sekundę ma dźwięk, nadmiar czeka do 0,58 s albo milczy (exp liczy się zawsze). Głośność: `M.VOLUME`.
 - `RuchMobow`: dane animacji. Plik tworzy `tekstury/generuj_ruch.pl`, nie poprawiaj go ręcznie.
-- `MobyWychodzenie`: liczby wychodzenia mobów z ziemi, wspólne dla `Moby` i `MobyWidok` (`CZAS`, `GLEBOKOSC`, `TRZESIENIE`, `TRZESIENIE_HZ`, ilość pyłu) i funkcja `przesuniecie(wiek, wysokosc, los)`. Wzór może mieć atrybut `WysokoscWidoku`, gdy widoczny model jest wyższy niż bryła do zderzeń: wtedy chowa się na tę wysokość.
+- `MobyWychodzenie`: liczby wychodzenia mobów z ziemi, wspólne dla `Moby` i `MobyWidok` (`CZAS`, `GLEBOKOSC`, `PRZESUW`, `TRZESIENIE_HZ`, ilość pyłu) i funkcja `przesuniecie(wiek, wysokosc, rozmiar, los)`: o ile mob jest pod ziemią i o ile w bok. Wzór może mieć atrybut `WysokoscWidoku`, gdy widoczny model jest wyższy niż bryła do zderzeń: wtedy chowa się na tę wysokość.
 
 ## Połączenia
 

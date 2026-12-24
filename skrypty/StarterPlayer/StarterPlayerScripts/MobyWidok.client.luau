@@ -5,7 +5,8 @@
 -- (rysowana OPOZNIENIE sekund za serwerem). Błysk przy trafieniu, rzut i znikanie przychodzą przez MobyZdarzenia.
 -- MobyAnimacje rusza kończynami tych kopii jak wcześniej (nazwa = rodzaj, atrybut "Rzut").
 -- Nowy i przeniesiony bliżej gracza mob wychodzi z ziemi (bit 64 w bajcie rodzaju): wysuwa się, trzęsie i kurzy;
--- liczby są w ReplicatedStorage.MobyWychodzenie. Przesunięcie i przechył dostaje główna część, więc to, co za nią jedzie, też.
+-- liczby są w ReplicatedStorage.MobyWychodzenie. Przesunięcie dostaje główna część, więc to, co za nią jedzie, też;
+-- póki mob wychodzi, kopia ma atrybut Wychodzi (MobyAnimacje i GolemView nie biorą wtedy przesuwu w bok za chód).
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local RUCH = RS:WaitForChild("MobyRuch")
@@ -162,6 +163,7 @@ RUCH.OnClientEvent:Connect(function(b)
 			c.CFrame = CFrame.new(p) * CFrame.Angles(0, kat, 0) * w.srodek
 			if wychodzi then
 				c.CFrame += Vector3.new(0, -W.GLEBOKOSC * w.wysokosc, 0) -- jeszcze cały pod ziemią
+				c:SetAttribute("Wychodzi", true) -- MobyAnimacje i GolemView: przesuw w bok to nie chód
 			end
 			for _, e in extras or {} do
 				e.part.CFrame = c.CFrame * e.offset
@@ -300,9 +302,11 @@ RunService.PreRender:Connect(function(dt)
 			local wiek = rt - m.wychodziOd
 			if wiek >= W.CZAS then
 				m.wychodziOd = nil
+				m.czesc:SetAttribute("Wychodzi", nil)
 			else
-				local dy, ax, az = W.przesuniecie(wiek, m.wzor.wysokosc, m.los)
-				ramka = (ramka + Vector3.new(0, dy, 0)) * CFrame.Angles(ax, 0, az)
+				local wz = m.wzor
+				local dy, dx = W.przesuniecie(wiek, wz.wysokosc, math.max(wz.wysokosc, wz.promien * 2), m.los)
+				ramka += Vector3.new(c * dx, dy, -s * dx) -- w dół i w bok (w prawo od moba), bez przechyłu
 				if wiek >= 0 and wiek < W.CZAS * 0.85 and zegar >= (m.pylDo or 0) and odl < W.PYL_ZASIEG and v:Dot(przod) > 0 then
 					kurz(m.wzor, p, if m.pylDo then W.PYL_ILE else W.PYL_ILE * 3)
 					m.pylDo = zegar + W.PYL_CO
