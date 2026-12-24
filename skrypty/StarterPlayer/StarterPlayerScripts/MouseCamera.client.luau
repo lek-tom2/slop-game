@@ -131,6 +131,9 @@ end)
 task.spawn(function()
 	local before = player.CameraMinZoomDistance
 	player.CameraMinZoomDistance = C.CAMERA_DISTANCE
+	repeat
+		task.wait(0.1)
+	until humanoid -- on a slow computer the start takes longer than the 10 seconds below
 	local start = os.clock()
 	repeat
 		task.wait(0.1)
