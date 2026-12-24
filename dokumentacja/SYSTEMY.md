@@ -55,6 +55,7 @@ Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`,
 - **Stosy:** szybszy mob wchodzi na wolniejszego tylko wtedy, gdy ten stoi na ziemi albo na co najmniej dwóch innych. Z tego wychodzą niskie piramidy, nie wieże.
 - **Przeszkody:** ozdoby mapy są po starcie zamieniane na siatkę co 1 stud. Mob wybiera, co szybsze: obejść czy wejść. Na przeszkody wyższe niż 8 studsów się nie wspina. Drzewo liczy się na wysokość całego pnia, więc moby je obchodzą, a przez liście i krzaki przechodzą.
 - **Dotyk:** bryła moba musi stykać się z postacią w poziomie i w pionie przez 0,1 s. Potem mob bije co 0,8 s (slime) albo 1,2-1,25 s (reszta), golem co 1,5 s. Po ciosie gracz jest nietykalny przez 0,3 s, ale uderzenie golema w ziemię rani mimo to. Stanie na głowie moba to też dotyk.
+- **Odepchnięcie:** każdy cios moba (dotyk, żebro, uderzenie golema) lekko odpycha trafionego gracza. `zran` wysyła mu przez `Knockback` punkt, od którego ma odepchnąć: miejsce moba albo miejsce, z którego poleciało żebro. Resztę liczy `Movement`. Nieśmiertelność z panelu admina wyłącza tylko obrażenia, nie odepchnięcie.
 - **Zderzenia z graczem:** moby nie mają fizyki, więc gracza zatrzymuje na nich jego własny skrypt (`Movement` z `MobCollision`, opis przy ruchu). Serwer na końcu kroku odsuwa lekkie moby poza koło gracza (pół szerokości moba + `MOB_GAP`), a gdy gracz idzie, mob ucieka też na bok. Golema (`ciezki`) gracz nie ruszy.
 
 Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycja, promien)`, `Moby.Zabity.Event` (mob, rodzaj, pozycja, zabojca), `Moby.pauza`, `Moby.czas()`, `Moby.liczba()`, `Moby.wyczysc()`, `Moby.wychodzi(mob)` (czy mob jeszcze wychodzi z ziemi).
@@ -144,6 +145,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - Ślizg: nie da się nim skręcać. W dół zbocza przyspiesza bez końca, pod górę zwalnia, na płaskim powoli hamuje. Lądowanie z wciśniętym Ctrl na opadającym zboczu zamienia spadanie na prędkość w przód, prawie dwa razy mocniej niż lądowanie bez Ctrl.
 - Skok: 11 studsów i 1,26 s w powietrzu. Pod górę dodaje 73% prędkości wznoszenia, w dół zabiera całą prędkość opadania. Skrypt ustawia u siebie `workspace.Gravity` 55,7 zamiast 196,2. To dotyczy tylko klienta: jego postaci i luźnych obiektów, które sam symuluje. Serwer i moby mają zwykłą grawitację.
 - Moby: gracz przez nie nie przechodzi (`ReplicatedStorage.MobCollision`, liczby `MOB_...` w `MovementConfig`). Mob jest tu kołem z wysokością. W lekkiego gracz wbiega z 70% prędkości biegu i dalej zwalnia, a po około 0,3 s mob schodzi mu z drogi. Tyle trwa, zanim odsunięcie z serwera dotrze na ekran, dlatego do tej chwili `MobyWidok` rysuje moba odsuniętego (`pushed`). Głowa lekkiego moba jest ziemią (niewidoczna część `MobHead`, tylko u tego gracza): można na niej wylądować i się od niej odbić, ale stanie na niej rani. Golem zatrzymuje w miejscu. Gdy skoczy na gracza, odsuwa go najwyżej 14 studsów na sekundę, a z jego grzbietu gracz się zsuwa. Zamknięty przez golemy, na przykład w rogu, po 0,4 s bez ruchu może przez nie przechodzić przez 2 s.
+- Odepchnięcie po ciosie moba (liczby `KNOCK_...` w `MovementConfig`): 25 studsów/s, w 0,2 s spada do zera, razem około 2,5 studsa w poziomie, także w locie. To osobna prędkość obok własnej, więc seria hopów ani nie traci, ani nie zyskuje. Następne odepchnięcie jest najwcześniej po 0,7 s, a odepchnięcia nigdy się nie sumują, żeby horda nie wystrzeliła gracza ani go nie zatrzymała. Przez moby i ściany nie przepycha.
 - Szczyt rampy: powyżej 1,5 biegu gracz z niego wylatuje, wolniejszy trzyma się ziemi. Zbocza ponad 50° są ścianą.
 - Granica prędkości: 7 prędkości biegu i 122 studsy/s.
 - Stan `Landed`: Humanoid ląduje za wcześnie, jeszcze nad ziemią, i zmienia wtedy prędkość. Dlatego `Movement` wyłącza ten stan tuż nad ziemią i sam go ustawia w chwili lądowania.
@@ -174,6 +176,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | `Admin` | klient do serwera | panel admina (beta) |
 | `MobyRuch` (Unreliable), `MobyZdarzenia` | serwer do klienta | moby, tworzone przy starcie gry |
 | `GolemAttacks` | serwer do klienta | który golem zaczął który atak, tworzone przy starcie gry |
+| `Knockback` | serwer do klienta | cios moba: punkt, od którego odepchnąć gracza, tworzone przy starcie gry |
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
 | `WeaponEvents` | serwer do klienta | co rysuje `WeaponsView`, tworzone przy starcie gry |
 

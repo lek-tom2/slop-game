@@ -121,10 +121,33 @@ end
 ---------------------------------------------------------------- velocity
 local nx, nz, most = {}, {}, {} -- contacts: direction to the enemy, the highest speed that way
 
--- velocity: horizontal, what he wants. step: an enemy whose head is at most this much above his feet is not in the way.
--- push: how fast he can push a light enemy. ray: finds walls.
--- Returns what is left of the velocity, and the velocity with which golems that came too close move him away.
-function MobCollision.limit(velocity: Vector3, feet: Vector3, step: number, push: number, ray: RaycastParams, dt: number): (Vector3, Vector3)
+-- what the contacts leave of a velocity
+local function held(velocity: Vector3, contacts: number): Vector3
+	local x, z = velocity.X, velocity.Z
+	for _ = 1, if contacts > 1 then ROUNDS else 1 do
+		for n = 1, contacts do
+			local over = x * nx[n] + z * nz[n] - most[n]
+			if over > 0 then
+				x -= nx[n] * over
+				z -= nz[n] * over
+			end
+		end
+	end
+	return Vector3.new(x, 0, z)
+end
+
+-- velocity: horizontal, what he wants. knock: the push of a hit. step: an enemy whose head is at most this much above his
+-- feet is not in the way. push: how fast he can push a light enemy. ray: finds walls.
+-- Returns what is left of the velocity, and the velocity that others give him: the hit, and golems that came too close.
+function MobCollision.limit(
+	velocity: Vector3,
+	knock: Vector3,
+	feet: Vector3,
+	step: number,
+	push: number,
+	ray: RaycastParams,
+	dt: number
+): (Vector3, Vector3)
 	local contacts, out, inGolem, againstGolem = 0, Vector3.zero, false, false
 	for n = 1, count do
 		local one = near[n]
@@ -150,7 +173,7 @@ function MobCollision.limit(velocity: Vector3, feet: Vector3, step: number, push
 				end
 			end
 			-- does he touch it on his way in this frame?
-			local way = velocity * dt
+			local way = (velocity + knock) * dt
 			local closest = (d - way * math.clamp(d:Dot(way) / math.max(way:Dot(way), 1e-6), 0, 1)).Magnitude
 			if closest < contact then
 				contacts += 1
@@ -161,17 +184,7 @@ function MobCollision.limit(velocity: Vector3, feet: Vector3, step: number, push
 		end
 	end
 
-	local x, z = velocity.X, velocity.Z
-	for _ = 1, if contacts > 1 then ROUNDS else 1 do
-		for n = 1, contacts do
-			local over = x * nx[n] + z * nz[n] - most[n]
-			if over > 0 then
-				x -= nx[n] * over
-				z -= nz[n] * over
-			end
-		end
-	end
-	local left = Vector3.new(x, 0, z)
+	local left = held(velocity, contacts)
 
 	-- he pushes against a golem and gets nowhere: in a corner or between several of them he may walk through
 	stuck = if againstGolem and velocity.Magnitude > 0.5 and left.Magnitude < 2 then stuck + dt else 0
@@ -185,6 +198,13 @@ function MobCollision.limit(velocity: Vector3, feet: Vector3, step: number, push
 
 	if out.Magnitude > C.MOB_OUT then
 		out = out.Unit * C.MOB_OUT
+	end
+	if knock ~= Vector3.zero then -- together never faster than one of them
+		local fastest = math.max(out.Magnitude, knock.Magnitude)
+		out += held(left + knock, contacts) - left
+		if out.Magnitude > fastest then
+			out = out.Unit * fastest
+		end
 	end
 	return left, out
 end

@@ -137,6 +137,15 @@ headPart.CastShadow = false
 headPart.Transparency = 1
 headPart.Size = Vector3.new(4, 1, 4)
 
+-- a hit of an enemy pushes him away: the server (SSS.Moby) tells from which point
+local hitFrom: Vector3? = nil -- waits for the next frame
+task.spawn(function()
+	local event = RS:WaitForChild("Knockback") :: RemoteEvent
+	event.OnClientEvent:Connect(function(from: Vector3)
+		hitFrom = from
+	end)
+end)
+
 ---------------------------------------------------------------- one character
 local MIN_NORMAL = math.cos(math.rad(C.MAX_SLOPE))
 local STICK = 1.5 -- studs: the feet follow the ground when it falls away by less than this
@@ -194,7 +203,8 @@ local function start(character: Model)
 
 	local model = Model.new()
 	local wrote = Vector3.zero -- the velocity the body got in the last frame
-	local pushed = Vector3.zero -- the part of it that came from golems
+	local pushed = Vector3.zero -- the part of it that came from hits and golems
+	local knockWay, knockedAt = Vector3.zero, -1
 	local onHead = false -- stands on an enemy
 	local lastPosition = root.Position
 	local clock = 0 -- seconds, stops while a window is open
@@ -223,6 +233,7 @@ local function start(character: Model)
 	local function reset()
 		model, wrote, pressedAt, rising = Model.new(), Vector3.zero, -1, false
 		pushed, onHead, headPart.Parent = Vector3.zero, false, nil
+		hitFrom, knockedAt = nil, -1
 		MobCollision.clear()
 		allowLanding(true)
 	end
@@ -366,10 +377,12 @@ local function start(character: Model)
 			and not (model.grounded and normal:Dot(lastNormal) < 0.999)
 			and not touched
 		then
-			if pushed ~= Vector3.zero then -- what golems did is not his own speed
-				flat -= pushed.Unit * math.clamp(flat:Dot(pushed.Unit), 0, pushed.Magnitude)
+			local own = flat
+			if pushed ~= Vector3.zero then -- he keeps his own speed, without the part that goes into the wall
+				local into = (model.velocity + pushed - flat).Unit
+				own = model.velocity - into * math.max(model.velocity:Dot(into), 0)
 			end
-			model.velocity, climb = flat, real.Y
+			model.velocity, climb = own, real.Y + (flat - own):Dot(normal) / normal.Y
 		end
 		lastNormal = normal
 		if rising and real:Dot(normal) < 1 then
@@ -467,10 +480,18 @@ local function start(character: Model)
 			runSpeed = runSpeed,
 			freeTime = C.FREE_TIME + slack,
 		}, dt)
-		model.velocity, pushed = MobCollision.limit(model.velocity, feet, step, C.MOB_PUSH * runSpeed, ray, dt)
+		if hitFrom then
+			local away = (root.Position - hitFrom) * Vector3.new(1, 0, 1)
+			if away.Magnitude > 0.1 and clock - knockedAt >= C.KNOCK_PAUSE then
+				knockWay, knockedAt = away.Unit, clock
+			end
+			hitFrom = nil
+		end
+		local knock = knockWay * (C.KNOCK_SPEED * math.max(1 - (clock - knockedAt + dt / 2) / C.KNOCK_TIME, 0))
+		model.velocity, pushed = MobCollision.limit(model.velocity, knock, feet, step, C.MOB_PUSH * runSpeed, ray, dt)
 		local pushedUp = -pushed:Dot(normal) / normal.Y -- along the ground
 
-		local y = real.Y -- on an edge the Humanoid holds the height
+		local y, up = real.Y, 0 -- on an edge the Humanoid holds the height; up: how fast the ground lifts him
 		climb, braked = 0, false
 		if jump or extra then
 			if jump then
@@ -496,20 +517,21 @@ local function start(character: Model)
 			end
 		elseif gap < stick then
 			-- along the ground, and down to it when a ramp falls away or a slide lowers the body
-			climb = Model.rise(model, normal) + pushedUp
-			y = climb - math.max(gap, -STICK) * FOLLOW
+			climb = Model.rise(model, normal) -- without `pushedUp`, that would turn into his own speed
+			up = climb + pushedUp
+			y = up - math.max(gap, -STICK) * FOLLOW
 		end
 
 		local velocity = model.velocity + pushed
 		wrote = Vector3.new(velocity.X, y, velocity.Z)
 		root.AssemblyLinearVelocity = wrote
-		humanoid.WalkSpeed = (velocity + Vector3.yAxis * climb).Magnitude -- on a slope it is the speed along the slope
+		humanoid.WalkSpeed = (velocity + Vector3.yAxis * up).Magnitude -- on a slope it is the speed along the slope
 		humanoid:Move(if velocity.Magnitude > 0.1 then velocity.Unit else Vector3.zero)
 		if keys ~= Vector2.zero then
 			facing = yaw + math.atan2(-keys.X, keys.Y)
 		end
 		-- the Humanoid is too slow to lift him where a ramp begins at high speed
-		local lift = if climb > 0 and gap < 0 then math.min(-gap, climb * dt) else 0
+		local lift = if up > 0 and gap < 0 then math.min(-gap, up * dt) else 0
 		root.CFrame = CFrame.new(root.Position + Vector3.yAxis * lift) * CFrame.Angles(0, facing, 0)
 		root.AssemblyAngularVelocity = Vector3.zero
 		local low = slideHeld and (model.sliding or not model.grounded)

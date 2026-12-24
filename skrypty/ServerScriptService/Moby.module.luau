@@ -109,6 +109,7 @@ local function zdalne(klasa, nazwa)
 end
 local RUCH = zdalne("UnreliableRemoteEvent", "MobyRuch") -- bez gwarancji: zgubiony pakiet zastępuje następny
 local ZDARZENIA = zdalne("RemoteEvent", "MobyZdarzenia") -- usunięcia, błyski, rzuty (pewne)
+local KNOCKBACK = zdalne("RemoteEvent", "Knockback") -- cios moba: punkt, od którego gracza odpycha (StarterPlayerScripts.Movement)
 local NUMER = {}
 do
 	local nazwy = {}
@@ -364,13 +365,18 @@ local DOTYK_CZAS = 0.1
 local PLAYER_TALL = 5 -- studsy od stóp gracza do głowy
 local SLIP_FROM = 3 -- gdy gracz idzie choć tak szybko, odpychany mob ucieka też na bok
 
--- zawsze = także w chwili nietykalności po innym ciosie (uderzenie golema w ziemię)
-local function zran(cel, ile, zawsze)
+-- skad = punkt, od którego cios lekko odpycha gracza; zawsze = także w chwili nietykalności po innym ciosie (uderzenie golema
+-- w ziemię)
+local function zran(cel, ile, skad, zawsze)
 	local g = cel.gracz
-	if (os.clock() < (nietykalnyDo[g] or 0) and not zawsze) or g:GetAttribute("Admin_Niesmiertelny") then
+	if os.clock() < (nietykalnyDo[g] or 0) and not zawsze then
 		return
 	end
 	nietykalnyDo[g] = os.clock() + 0.3
+	KNOCKBACK:FireClient(g, skad)
+	if g:GetAttribute("Admin_Niesmiertelny") then
+		return -- cios odpycha, ale nie rani
+	end
 	local pancerz = math.clamp(g:GetAttribute("Pancerz") or 0, 0, 0.8)
 	cel.hum:TakeDamage(ile * (1 - pancerz))
 end
@@ -459,7 +465,7 @@ local function ruszZebra(dt, gracze)
 			for _, g in gracze do
 				local v = g.hrp.Position - z.poz
 				if v.X * v.X + v.Z * v.Z <= 1.7 * 1.7 and math.abs(v.Y) <= 3.3 then
-					zran(g, z.r.obrazenia)
+					zran(g, z.r.obrazenia, z.poz - z.kier * z.przelecial) -- odpycha od miejsca rzutu
 					koniec = true
 					break
 				end
@@ -972,7 +978,7 @@ local function krok(dt)
 			end
 			if styka and teraz - d.dotykOd >= DOTYK_CZAS and os.clock() >= d.nastepnyAtak then
 				d.nastepnyAtak = os.clock() + (r.przerwa or 0.8)
-				zran(najblizszy, r.obrazenia)
+				zran(najblizszy, r.obrazenia, poz)
 			end
 		end
 		table.insert(lista, e)
