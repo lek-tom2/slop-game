@@ -43,23 +43,32 @@ Moby to zakotwiczone części bez Humanoida, przesuwane przez serwer. Dzięki te
 | `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 8 | 6 | 20 | 2 | 2 |
 | `Mumia` | mumia | 30 | 6.5 | 10 | 15 | 3 | 3 |
 | `Wojownik` | szkielet wojownik | 45 | 10 | 12 | 15 | 4 | 4 |
-| `Golem` | golem, tylko z panelu admina (beta) | 200 | 5 | 25 | brak | 25 | 25 |
+| `Golem` | golem, jeden z trzech modeli | 200 | 3 | 10 za dotyk, 35 i 40 za uderzenia | 2 | 25 | 25 |
 
-Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`. Wszystkie rodzaje z wagą pojawiają się od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`.
+Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Golem pojawia się od 60 sekundy, pozostałe rodzaje od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`.
 
 - **Limit:** 250 mobów (`MAX_MOBOW`), w panelu admina 1-500.
-- **Pojawianie:** zwykle 100-120 studsów od gracza, nigdy bliżej niż 70, przed biegnącym do 40% dalej.
-- **Daleko od graczy:** powyżej 180 studsów mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 256 idzie 1,5 raza szybciej. Gdy co najmniej 60% mobów jest dalej niż 180, znikają najstarsze z nich, bez nagrody.
+- **Pojawianie:** zwykle 100-120 studsów od gracza, nigdy bliżej niż 70, przed biegnącym do 40% dalej. Nie przy krawędzi wyższego kafelka, bo wychodzący z ziemi mob wystawałby ze ściany.
+- **Wychodzenie z ziemi:** każdy nowy i przeniesiony mob przez 1,2 s wysuwa się z ziemi, lekko się trzęsąc, w pikselowym pyle. W tym czasie stoi i patrzy na gracza, nie rani i nie rzuca, ale można go trafić. Czas, głębokość, trzęsienie i ilość pyłu są w `ReplicatedStorage.MobyWychodzenie`.
+- **Daleko od graczy:** powyżej 180 studsów mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 256 idzie 1,5 raza szybciej. Gdy co najmniej 60% mobów jest dalej niż 180, najstarszy z nich (po jednym na klatkę) przenosi się w pobliże gracza, w zwykłą odległość pojawiania się, i znów wychodzi z ziemi. Nic nie znika: zdrowie, rodzaj i exp zostają.
 - **Ruch w pionie:** spadają z normalną grawitacją, wspinają się 12 studsów na sekundę.
 - **Stosy:** szybszy mob wchodzi na wolniejszego tylko wtedy, gdy ten stoi na ziemi albo na co najmniej dwóch innych. Z tego wychodzą niskie piramidy, nie wieże.
 - **Przeszkody:** ozdoby mapy są po starcie zamieniane na siatkę co 1 stud. Mob wybiera, co szybsze: obejść czy wejść. Na przeszkody wyższe niż 8 studsów się nie wspina. Drzewo liczy się na wysokość całego pnia, więc moby je obchodzą, a przez liście i krzaki przechodzą.
-- **Dotyk:** bryła moba musi stykać się z postacią w poziomie i w pionie przez 0,1 s. Potem mob bije co 0,8 s (slime) albo 1,2-1,25 s (reszta), golem co 1,5 s. Po ciosie gracz jest nietykalny przez 0,3 s.
+- **Dotyk:** bryła moba musi stykać się z postacią w poziomie i w pionie przez 0,1 s. Potem mob bije co 0,8 s (slime) albo 1,2-1,25 s (reszta), golem co 1,5 s. Po ciosie gracz jest nietykalny przez 0,3 s, ale uderzenie golema w ziemię rani mimo to.
 
-Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycja, promien)`, `Moby.Zabity.Event` (mob, rodzaj, pozycja, zabojca), `Moby.pauza`, `Moby.czas()`, `Moby.liczba()`, `Moby.wyczysc()`.
+Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycja, promien)`, `Moby.Zabity.Event` (mob, rodzaj, pozycja, zabojca), `Moby.pauza`, `Moby.czas()`, `Moby.liczba()`, `Moby.wyczysc()`, `Moby.wychodzi(mob)` (czy mob jeszcze wychodzi z ziemi).
 
-**Golem** ma kilka części: serwer rusza jedną niewidoczną bryłą (8 x 10,5 x 8), a `MobyWidok` dosuwa do niej 21 widocznych części. Inne moby nie wchodzą mu na głowę (`bezWchodzenia`), a naraz może żyć najwyżej 10 (`maxNaraz`). Nie ma animacji chodu. Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
+Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
 
-**Sieć:** części mobów leżą na serwerze w `ServerStorage.MobySerwer` i nie trafiają do graczy. Serwer wysyła 20 razy na sekundę skrót ruchu (10 bajtów na moba), a klient rysuje własne kopie. **Zmiana wyglądu części na serwerze nie będzie widoczna u graczy.** Błysk, rzut i zniknięcie idą przez `MobyZdarzenia`.
+**Golem** jest wolny, ciężki i rzadki. Serwer rusza jedną niewidoczną bryłą do zderzeń, a model dokłada do niej u gracza `GolemView`. Są trzy modele (Golem 1, 5 i 5A) i każdy golem dostaje losowy. Liczy go `GolemConfig.look(id)` z numeru moba, więc serwer i wszyscy gracze widzą ten sam.
+
+- **Ataki** prowadzi `ServerScriptService.GolemBrain`, wołany z `Moby` co klatkę. GROUND SLAM to uderzenie pięściami w ziemię z bliska, a LEAP SLAM to skok w stronę gracza i uderzenie. W czasie ataku golem nie idzie.
+- **Obrażenia** z uderzenia padają raz, w kole przed golemem, w chwili, gdy gracz widzi pięści trafiające w ziemię. Da się z tego koła uciec albo przeskoczyć falę. Sam dotyk rani słabiej, tak jak u innych mobów.
+- **Bez ataku:** na rampie, na skale i na ruinie oraz gdy gracz stoi dużo wyżej albo niżej. Golem nie skacze też przez ścianę, urwisko ani drzewo, tylko idzie dalej.
+- **Liczba:** sam pojawia się, gdy żyją mniej niż trzy (`maxLosowo`), a z panelu admina może ich być do dziesięciu (`maxNaraz`).
+- Inne moby go nie przepychają (`ciezki`) i nie wchodzą mu na głowę (`bezWchodzenia`). Przeniesiony bliżej gracza przerywa atak, a w pauzie czekają atak i animacja.
+
+**Sieć:** części mobów leżą na serwerze w `ServerStorage.MobySerwer` i nie trafiają do graczy. Serwer wysyła 20 razy na sekundę skrót ruchu (10 bajtów na moba), a klient rysuje własne kopie. **Zmiana wyglądu części na serwerze nie będzie widoczna u graczy.** Błysk, rzut i zniknięcie idą przez `MobyZdarzenia`. Bajt rodzaju w pakiecie to numer rodzaju (1-63) + 64, gdy mob wychodzi z ziemi, + 128, gdy jest daleko. Wychodzenie liczy się od czasu pierwszego pakietu z tym mobem, tak samo u serwera i u gracza. Przeniesiony mob ma ten sam numer, a gracz robi mu nową kopię w nowym miejscu.
 
 ### Ataki
 
@@ -100,7 +109,7 @@ Działanie nowych broni. `Ataki` decyduje, kto ma którą broń i kiedy strzela,
 
 Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 
-- Kolor zależy od ilości expa w środku: 1-4 niebieski, 5-24 fioletowy, od 25 czerwony. Losowane moby dają 1-4, więc u nich fioletowe i czerwone powstają tylko z łączenia. Golem daje 25, czyli od razu czerwony.
+- Kolor zależy od ilości expa w środku: 1-4 niebieski, 5-24 fioletowy, od 25 czerwony. Pozostałe moby dają 1-4, więc u nich fioletowe i czerwone powstają tylko z łączenia. Golem daje 25, czyli od razu czerwony.
 - Zbieranie: 15 studsów w poziomie, 21 w pionie. Kryształek leci 0,3 s i dopiero wtedy exp się dolicza. Śmierć w trakcie lotu oznacza utratę tego expa.
 - Łączenie: co najmniej 2 kryształki, blisko siebie (kwadrat 14 studsów), leżące 10 s i dalej niż 40 studsów od każdego gracza. Exp się sumuje i nie przepada.
 - Exp dostaje ten, kto zebrał, a nie ten, kto zabił.
@@ -109,7 +118,8 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 
 | Skrypt | Rola |
 | --- | --- |
-| `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem. |
+| `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem, i ich wychodzenie z ziemi. Przesunięcie w dół i przechył dostaje główna część moba, więc wszystko, co jedzie za nią, wychodzi razem z nią. Trzęsienie to sam przechył, bez ruchu w poziomie, żeby `MobyAnimacje` nie włączało chodu. Pył: jedna niewidoczna część `workspace.PylWychodzenia`, najwyżej `PYL_NA_SEKUNDE` cząstek na sekundę. Kopia moba ma w atrybucie `Id` jego numer. |
+| `GolemView` | Dokłada golemom model, animacje, pył, iskry i biały błysk po trafieniu. Tempo chodu wynika z prawdziwej prędkości golema, a atak rusza 0,1 s po serwerze, tak jak cały widok mobów. Pył i iskry wychodzą przy znaczniku `Uderzenie` w animacji. |
 | `WeaponsView` | Rysuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. |
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki. Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
@@ -149,6 +159,8 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawioną `ikona` w `Ataki` pokazuje obrazek po wylosowaniu, bez obwódki.
 - `CrystalSound`: dźwięk zbierania kryształków, słyszy go tylko zbierający. Przy zbieraniu pod rząd ton rośnie, a po 0,8 s przerwy zaczyna od początku. Fioletowy kryształek gra dwoma głosami, czerwony czterema. Najwyżej około 20 kryształków na sekundę ma dźwięk, nadmiar czeka do 0,58 s albo milczy (exp liczy się zawsze). Głośność: `M.VOLUME`.
 - `RuchMobow`: dane animacji. Plik tworzy `tekstury/generuj_ruch.pl`, nie poprawiaj go ręcznie.
+- `MobyWychodzenie`: liczby wychodzenia mobów z ziemi, wspólne dla `Moby` i `MobyWidok` (`CZAS`, `GLEBOKOSC`, `TRZESIENIE`, `TRZESIENIE_HZ`, ilość pyłu) i funkcja `przesuniecie(wiek, wysokosc, los)`. Wzór może mieć atrybut `WysokoscWidoku`, gdy widoczny model jest wyższy niż bryła do zderzeń: wtedy chowa się na tę wysokość.
+- `GolemConfig`: wszystkie liczby golema (siła, częstość, ataki, wielkość, prędkość i lista modeli), wspólne dla serwera i gracza. Po zmianie `SCALE` popraw też `BODY` i odległości ataków. Chwile ataku (`lock`, `hit`, `finish` i podobne) są zmierzone w animacjach, więc zmieniaj je tylko razem z nimi.
 
 ## Połączenia
 
@@ -158,6 +170,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | `Lup` | w obie strony | łup ze skrzyni i `zabierz` albo `wyrzuc` |
 | `Admin` | klient do serwera | panel admina (beta) |
 | `MobyRuch` (Unreliable), `MobyZdarzenia` | serwer do klienta | moby, tworzone przy starcie gry |
+| `GolemAttacks` | serwer do klienta | który golem zaczął który atak, tworzone przy starcie gry |
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
 | `WeaponEvents` | serwer do klienta | co rysuje `WeaponsView`, tworzone przy starcie gry |
 
@@ -167,9 +180,11 @@ Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSp
 
 Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
-- `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem` z 21 częściami w środku (robi go `budowanie/MobGolem.build.luau` z golema na wystawie).
+- `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem`, niewidoczna bryła do zderzeń.
+- `ReplicatedStorage.GolemModels`: trzy modele golema z kośćmi, animacjami, pyłem i iskrami. Razem z bryłą `Moby.Golem` robi je `budowanie/GolemEnemy.build.luau` z pełnowymiarowych modeli w `ServerStorage.GolemyAnimowane`. Animacje WALK, GROUND SLAM i LEAP SLAM: Golem 1 ma 129699941194720, 100088740420972 i 119180710498843, a Golem 5 i 5A mają wspólne 102321797328613, 81245853920282 i 132419030944408.
 - `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w wersji 192 z historii miejsca, w `ServerStorage.KopiaBudowle` (później usuniętym).
 - `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25`.
+- `ReplicatedStorage.MobyWychodzenie.Pyl`: ParticleEmitter z pikselowym pyłem (obrazek 136726216905675, ten sam co przy golemach z animacjami, tylko mniejszy, Lifetime 0,3-0,55 s). Bez niego moby wychodzą z ziemi bez pyłu.
 - `MaterialService`: warianty materiałów poniżej.
 
 | Wariant | Materiał bazowy | Obrazek | Studsów na kafelek |
@@ -193,7 +208,7 @@ Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
 - **Nie uruchamiaj całego `budowanie/Wzory.build.luau` na prawdziwym folderze.** Kasuje on `Mapa.Wzory` i nie odtwarza wszystkich 65 wzorów (brakuje m.in. kłód, mszystych ruin i budowli z szarej cegły). Najpierw buduj w osobnym folderze.
 - **Nie uruchamiaj `budowanie/WystawaBETA.build.luau`**, bo usunie z wystawy kłody i mszyste ruiny, a nowe budowle zamieni na stare.
-- `budowanie/Filar.build.luau` i `budowanie/MobGolem.build.luau` same nie zadziałają: ich wzorów (`ServerStorage.KopiaFilar` i golema „Mossy Golem” z wystawy) nie ma już w miejscu, ale są w wersji 192 z historii na Robloksie. Gotowy mob to `ServerScriptService.Moby.Golem`.
+- `budowanie/Filar.build.luau` sam nie zadziała: jego wzoru (`ServerStorage.KopiaFilar`) nie ma już w miejscu, ale jest w wersji 192 z historii na Robloksie.
 - Slime ma twarz po stronie +Z, dlatego `Moby` ustawia bryły tyłem do kierunku ruchu.
 - `Neon` mocno rozjaśnia kolory, więc wybieraj ciemniejsze niż na podglądzie.
 - Świeżo wgrana tekstura może być przez chwilę biała.

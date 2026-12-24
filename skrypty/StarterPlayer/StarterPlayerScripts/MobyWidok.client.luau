@@ -4,11 +4,15 @@
 -- kopia bryły z ReplicatedStorage.MobyWzory w workspace.Moby, płynnie przesuwana między pakietami
 -- (rysowana OPOZNIENIE sekund za serwerem). Błysk przy trafieniu, rzut i znikanie przychodzą przez MobyZdarzenia.
 -- MobyAnimacje rusza kończynami tych kopii jak wcześniej (nazwa = rodzaj, atrybut "Rzut").
+-- Golem to tutaj tylko niewidoczna bryła: model i animacje dokłada do niej GolemView.
+-- Nowy i przeniesiony bliżej gracza mob wychodzi z ziemi (bit 64 w bajcie rodzaju): wysuwa się, trzęsie i kurzy;
+-- liczby są w ReplicatedStorage.MobyWychodzenie. Przesunięcie i przechył dostaje główna część, więc to, co za nią jedzie, też.
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local RUCH = RS:WaitForChild("MobyRuch")
 local ZDARZENIA = RS:WaitForChild("MobyZdarzenia")
 local wzoryFolder = RS:WaitForChild("MobyWzory")
+local W = require(RS:WaitForChild("MobyWychodzenie"))
 
 local folder = workspace:FindFirstChild("Moby")
 if not folder then
@@ -25,8 +29,9 @@ local BLYSK = 0.08
 local CO_KLATKE = 60 -- do tylu studsów od kamery mob przesuwa się co klatkę, dalej co 2., za RZADKO co 4.,
 local RZADKO = 120 -- a poza ekranem co 8. (MobyAnimacje robi tak samo z kończynami)
 local BIALY = Color3.new(1, 1, 1)
+local SKOK = 50 -- dalszy przeskok między pakietami to przeniesienie: nowa kopia zamiast przesuwania przez pół mapy
 
-local wzory = {} -- [numer rodzaju] = { bryla, nazwa, kolor, srodek }
+local wzory = {} -- [numer rodzaju] = { bryla, nazwa, kolor, srodek, wysokosc, promien }
 local function dodajWzor(w)
 	local nr = w:GetAttribute("Numer")
 	if not nr or not w:IsA("BasePart") then
@@ -39,6 +44,8 @@ local function dodajWzor(w)
 		kolor = w.Color,
 		-- to samo co M.RODZAJE[...].srodek na serwerze: środek bryły względem punktu na ziemi
 		srodek = if biodra then CFrame.new(-biodra.Position) else CFrame.new(0, w.Size.Y / 2, 0),
+		wysokosc = w:GetAttribute("WysokoscWidoku") or w.Size.Y, -- jak głęboko schować przy wychodzeniu z ziemi
+		promien = math.max(w.Size.X, w.Size.Z) / 2, -- gdzie kurzy się wokół wychodzącego moba
 	}
 end
 for _, w in wzoryFolder:GetChildren() do
@@ -46,19 +53,56 @@ for _, w in wzoryFolder:GetChildren() do
 end
 wzoryFolder.ChildAdded:Connect(dodajWzor)
 
--- mob z wielu części (golem): czesc to niewidoczna bryła, a jej dzieci jadą za nią; nil = zwykły mob
-local function findExtras(czesc)
-	local extras
-	for _, p in czesc:GetChildren() do
-		if p:IsA("BasePart") then
-			extras = extras or {}
-			table.insert(extras, { part = p, offset = czesc.CFrame:ToObjectSpace(p.CFrame), color = p.Color })
-		end
+-- pył przy wychodzeniu z ziemi: jedna niewidoczna część i po jednym pyle (z RS.MobyWychodzenie.Pyl) na rodzaj,
+-- skalowanym do szerokości moba. Przed każdą cząstką przyczep przeskakuje w nowe miejsce (cząstka zostaje, gdzie powstała).
+local pylCzesc = Instance.new("Part")
+pylCzesc.Name = "PylWychodzenia"
+pylCzesc.Anchored = true
+pylCzesc.CanCollide = false
+pylCzesc.CanQuery = false
+pylCzesc.CanTouch = false
+pylCzesc.Transparency = 1
+pylCzesc.Size = Vector3.new(0.2, 0.2, 0.2)
+pylCzesc.Parent = workspace
+local pyly = {} -- [wzor] = { przyczep, emiter, ile }
+local budzetPylu = 0 -- ile cząstek wolno jeszcze wypuścić (odnawia się co klatkę, W.PYL_NA_SEKUNDE)
+local function skaluj(sekwencja, s)
+	local k = {}
+	for _, p in sekwencja.Keypoints do
+		table.insert(k, NumberSequenceKeypoint.new(p.Time, p.Value * s, p.Envelope * s))
 	end
-	return extras
+	return NumberSequence.new(k)
+end
+local function kurz(w, p, ile)
+	if not W.pyl then
+		return
+	end
+	local d = pyly[w]
+	if not d then
+		local s = math.clamp(w.promien / 1.5, 0.6, 2) -- wzór pyłu jest dla moba szerokiego na 3 studsy, duży nie znika w chmurze
+		local przyczep = Instance.new("Attachment")
+		local emiter = W.pyl:Clone()
+		emiter.Size = skaluj(emiter.Size, s)
+		emiter.Speed = NumberRange.new(emiter.Speed.Min * math.sqrt(s), emiter.Speed.Max * math.sqrt(s))
+		emiter.Parent = przyczep
+		przyczep.Parent = pylCzesc
+		d = { przyczep = przyczep, emiter = emiter, ile = math.max(1, math.round(s)) }
+		pyly[w] = d
+	end
+	ile *= d.ile
+	if budzetPylu < ile then
+		return
+	end
+	budzetPylu -= ile
+	for _ = 1, ile do
+		local kat = math.random() * 2 * math.pi
+		local r = w.promien * (0.5 + 0.5 * math.random())
+		d.przyczep.WorldPosition = Vector3.new(p.X + math.cos(kat) * r, p.Y + 0.3, p.Z + math.sin(kat) * r)
+		d.emiter:Emit(1)
+	end
 end
 
-local moby = {} -- [id] = { czesc, extras, wzor, nr, ts, ps, ys, ostatnio, blyskDo, stoi }
+local moby = {} -- [id] = { czesc, wzor, nr, ts, ps, ys, ostatnio, blyskDo, stoi, wychodzil, wychodziOd, pylDo }
 local usuniete = {} -- [id] = do kiedy ignorować spóźnione pakiety
 local function usun(id)
 	local m = moby[id]
@@ -82,11 +126,16 @@ RUCH.OnClientEvent:Connect(function(b)
 			continue
 		end
 		local bajt = buffer.readu8(b, o + 2)
-		local nr, daleko = bajt % 128, bajt >= 128
+		local nr, wychodzi, daleko = bajt % 64, bajt % 128 >= 64, bajt >= 128
 		local p = Vector3.new(buffer.readi16(b, o + 3), buffer.readi16(b, o + 5), buffer.readi16(b, o + 7)) / SKALA
 		local kat = buffer.readu8(b, o + 9) / 256 * 2 * math.pi
 		local m = moby[id]
 		if m and m.nr ~= nr then
+			usun(id)
+			m = nil
+		end
+		if m and t > m.ts[#m.ts] and ((wychodzi and not m.wychodzil) or (p - m.ps[#m.ps]).Magnitude > SKOK) then
+			-- przeniesiony bliżej gracza: nowa kopia w nowym miejscu (bez przesuwania przez mapę, animacje od nowa)
 			usun(id)
 			m = nil
 		end
@@ -98,13 +147,15 @@ RUCH.OnClientEvent:Connect(function(b)
 			local c = w.bryla:Clone()
 			c.Name = w.nazwa
 			c:SetAttribute("Numer", nil)
-			local extras = findExtras(c) -- zanim główna część się przesunie
+			c:SetAttribute("Id", id) -- GolemView: wygląd i ataki tego golema
 			c.CFrame = CFrame.new(p) * CFrame.Angles(0, kat, 0) * w.srodek
-			for _, e in extras or {} do
-				e.part.CFrame = c.CFrame * e.offset
+			if wychodzi then
+				c.CFrame += Vector3.new(0, -W.GLEBOKOSC * w.wysokosc, 0) -- jeszcze cały pod ziemią
 			end
 			c.Parent = folder
-			m = { czesc = c, extras = extras, wzor = w, nr = nr, ts = { t }, ps = { p }, ys = { kat }, ostatnio = zegar, los = math.random(0, 7), p = p }
+			m = { czesc = c, wzor = w, nr = nr, ts = { t }, ps = { p }, ys = { kat }, ostatnio = zegar, los = math.random(0, 7), p = p }
+			m.wychodzil = wychodzi -- flaga z ostatniego pakietu
+			m.wychodziOd = if wychodzi then t else nil -- czas serwera początku wychodzenia (ten sam liczy serwer)
 			moby[id] = m
 			continue
 		end
@@ -122,6 +173,7 @@ RUCH.OnClientEvent:Connect(function(b)
 		m.ts[k], m.ps[k], m.ys[k] = t, p, kat
 		m.ostatnio = zegar
 		m.stoi = false
+		m.wychodzil = wychodzi
 		while k > 6 do
 			table.remove(m.ts, 1)
 			table.remove(m.ps, 1)
@@ -146,9 +198,6 @@ ZDARZENIA.OnClientEvent:Connect(function(doUsuniecia, blyski, rzuty, wszystko)
 		local m = moby[id]
 		if m then
 			m.czesc.Color = BIALY
-			for _, e in m.extras or {} do
-				e.part.Color = BIALY
-			end
 			m.blyskDo = zegar + BLYSK
 		end
 	end
@@ -175,10 +224,14 @@ RunService.PreRender:Connect(function(dt)
 	local kam, przod = kamera.Position, kamera.LookVector
 	local pauza = workspace:GetAttribute("MobyPauza") == true
 	local rt = workspace:GetServerTimeNow() - OPOZNIENIE
+	budzetPylu = math.min(budzetPylu + dt * W.PYL_NA_SEKUNDE, W.PYL_NA_SEKUNDE * 0.25)
 	local n = 0
 	for id, m in moby do
 		if pauza then
 			m.ostatnio = zegar
+			if m.wychodziOd then
+				m.wychodziOd += dt -- w pauzie wychodzenie czeka (na serwerze też)
+			end
 		elseif zegar - m.ostatnio > ZNIKA_PO then
 			usun(id)
 			continue
@@ -186,11 +239,8 @@ RunService.PreRender:Connect(function(dt)
 		if m.blyskDo and zegar >= m.blyskDo then
 			m.blyskDo = nil
 			m.czesc.Color = m.wzor.kolor
-			for _, e in m.extras or {} do
-				e.part.Color = e.color
-			end
 		end
-		if m.stoi then
+		if m.stoi and not m.wychodziOd then
 			continue -- już stoi w ostatnim znanym miejscu
 		end
 		local v = m.p - kam
@@ -226,14 +276,20 @@ RunService.PreRender:Connect(function(dt)
 		n += 1
 		czesci[n] = m.czesc
 		local ramka = CFrame.new(p.X + o.X * c + o.Z * s, p.Y + o.Y, p.Z - o.X * s + o.Z * c, c, 0, s, 0, 1, 0, -s, 0, c)
-		ramki[n] = ramka
-		if m.extras then
-			for _, e in m.extras do
-				n += 1
-				czesci[n] = e.part
-				ramki[n] = ramka * e.offset
+		if m.wychodziOd then
+			local wiek = rt - m.wychodziOd
+			if wiek >= W.CZAS then
+				m.wychodziOd = nil
+			else
+				local dy, ax, az = W.przesuniecie(wiek, m.wzor.wysokosc, m.los)
+				ramka = (ramka + Vector3.new(0, dy, 0)) * CFrame.Angles(ax, 0, az)
+				if wiek >= 0 and wiek < W.CZAS * 0.85 and zegar >= (m.pylDo or 0) and odl < W.PYL_ZASIEG and v:Dot(przod) > 0 then
+					kurz(m.wzor, p, if m.pylDo then W.PYL_ILE else W.PYL_ILE * 3)
+					m.pylDo = zegar + W.PYL_CO
+				end
 			end
 		end
+		ramki[n] = ramka
 	end
 	if n > 0 then
 		for i = n + 1, #czesci do

@@ -11,10 +11,12 @@ local Mapa = require(script.Parent:WaitForChild("Mapa"))
 local Kulki = require(script.Parent:WaitForChild("Kulki"))
 local Weapons = require(script.Parent:WaitForChild("Weapons")) -- nowe bronie: co robią i ich liczby (Weapons.Config)
 
+local GolemConfig = require(RS:WaitForChild("GolemConfig")) -- exp i złoto za golema
+
 local levelUp = RS:WaitForChild("LevelUp") -- serwer -> klient: karty; klient -> serwer: wybór
 
 local MAX_POZIOM = 5
-local EXP_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = 25 }
+local EXP_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = GolemConfig.EXP }
 local function expNaLevel(level)
 	return 5 + level * 5
 end
@@ -41,7 +43,7 @@ local ULEPSZENIA = {
 }
 
 -- złoto za moby i przedmioty ze skrzynek
-local ZLOTO_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = 25 }
+local ZLOTO_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = GolemConfig.GOLD }
 local RZADKOSCI_P = {
 	{ nazwa = "Common", szansa = 60, kolor = Color3.fromRGB(86, 227, 162) },
 	{ nazwa = "Rare", szansa = 28, kolor = Color3.fromRGB(70, 140, 255) },
