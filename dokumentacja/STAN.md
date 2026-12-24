@@ -22,7 +22,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
 - [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
-- [ ] prototyp ruchu: ślizg, bunnyhop, dodatkowe skoki, zjeżdżanie z ramp i przycisk SLIDE na telefonie. W edytorze sprawdzono tylko wzory prędkości i działanie karty oraz przedmiotu
+- [ ] ruch jak w Megabonku (prototyp): bunnyhop na wyczucie, przyspieszanie w locie, ślizg, rampy, dodatkowe skoki i przycisk SLIDE na telefonie. Skrypt sprawdzono tylko w edytorze na sztucznej postaci, bez prawdziwej fizyki Robloxa. W Play sprawdź też, czy wolniejsze spadanie dotyczy tylko gracza i czy postać w ślizgu trzyma się rampy
 - [ ] wyciszony dźwięk chodzenia (`QuietFootsteps`): sprawdzony w edytorze na sztucznej postaci
 - [ ] telefon i pad
 

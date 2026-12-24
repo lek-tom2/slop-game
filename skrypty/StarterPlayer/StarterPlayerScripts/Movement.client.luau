@@ -1,6 +1,7 @@
 --!strict
--- StarterPlayerScripts.Movement: slide (Ctrl or C, B on a gamepad, SLIDE button on touch screens), bunny hop and
--- extra jumps. The rules are in ReplicatedStorage.MovementModel, the numbers in ReplicatedStorage.MovementConfig.
+-- StarterPlayerScripts.Movement: movement modelled on Megabonk: slide (Ctrl or C, B on a gamepad, SLIDE button on touch
+-- screens), bunny hop on timing, speed from steering in the air, extra jumps.
+-- The rules are in ReplicatedStorage.MovementModel, the numbers in ReplicatedStorage.MovementConfig.
 -- The Humanoid still does the walking: every frame it gets our direction and speed (WalkSpeed, only on this client).
 -- From the server (SSS.Ataki), player attributes: MoveSpeed, ExtraJumps, Choosing (card or chest window open).
 local Players = game:GetService("Players")
@@ -13,6 +14,9 @@ local UserInputService = game:GetService("UserInputService")
 local C = require(RS:WaitForChild("MovementConfig")) :: any
 local Model = require(RS:WaitForChild("MovementModel")) :: any
 local Piksele = require(RS:WaitForChild("Piksele")) :: any
+
+-- longer jumps, only for this client's own character: the server and the mobs keep the normal gravity
+workspace.Gravity = Model.GRAVITY
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -83,9 +87,15 @@ local function steering(action: InputAction): Vector3
 	if not camera or move.Magnitude < 0.05 then
 		return Vector3.zero
 	end
+	if move.Magnitude > 1 then
+		move = move.Unit
+	end
+	if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+		-- two keys at once are faster than one
+		move *= math.min(move.Magnitude / math.max(math.abs(move.X), math.abs(move.Y)), C.DIAGONAL)
+	end
 	local _, yaw = camera.CFrame:ToOrientation()
-	local wish = CFrame.Angles(0, yaw, 0):VectorToWorldSpace(Vector3.new(move.X, 0, -move.Y))
-	return if wish.Magnitude > 1 then wish.Unit else wish
+	return CFrame.Angles(0, yaw, 0):VectorToWorldSpace(Vector3.new(move.X, 0, -move.Y))
 end
 
 ---------------------------------------------------------------- look
@@ -147,10 +157,19 @@ local function start(character: Model)
 	ray.FilterDescendantsInstances = { character }
 	ray.RespectCanCollide = true
 
-	local jumpedAt, leftGroundAt, bufferedAt = -1, -1, -1
+	humanoid.UseJumpPower = false
+	humanoid.JumpHeight = C.JUMP_HEIGHT
+	for _, state in { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll } do
+		humanoid:SetStateEnabled(state, false) -- no tripping over things at high speed
+	end
+
+	local jumpedAt, leftGroundAt, landedAt = -1, -1, -1
+	local groundNormal = Vector3.yAxis
 	local jumpHeld = false
+	local pressedAt = -1 -- a jump press still waiting for the ground, -1 = none
+	local missedAt = -math.huge -- the last press that came to nothing
+	local mashed = false -- the waiting press came right after a missed one
 	local extraUsed = 0
-	local inAir = false -- the jump that starts now is an extra one, not a hop
 	local blockedFor = 0
 	local fallSpeed = 0 -- just before landing; the Humanoid stops the fall on its own
 
@@ -199,27 +218,39 @@ local function start(character: Model)
 		end
 	end
 
-	local connection = humanoid.StateChanged:Connect(function(_, new)
-		if new == JUMPING then
-			jumpedAt = os.clock()
-			if not inAir then
-				extraUsed = 0
-				Model.jumped(model, player:GetAttribute("MoveSpeed") or 16)
-			end
-			inAir = false
-		end
-	end)
-
-	local function jump(extra: boolean)
-		inAir = extra
-		humanoid:ChangeState(JUMPING)
+	-- a jump starts now
+	local function jumped(extra: boolean)
+		jumpedAt = os.clock()
 		if extra then
 			extraUsed += 1
 			puff(root.Position - Vector3.new(0, root.Size.Y / 2 + humanoid.HipHeight, 0))
+		else
+			extraUsed = 0
+			local runSpeed = player:GetAttribute("MoveSpeed") or 16
+			Model.jumped(model, runSpeed, groundNormal, mashed, slideAction:GetState() == true)
+		end
+		pressedAt, mashed = -1, false
+	end
+	local connection = humanoid.StateChanged:Connect(function(_, new)
+		if new == JUMPING and os.clock() - jumpedAt > 0.1 then -- otherwise it is the one we have just started
+			jumped(false)
+		end
+	end)
+	-- at once, also just after landing and in the air, where the Humanoid does not take Jump
+	local function jumpNow(extra: boolean)
+		jumped(extra)
+		local velocity = root.AssemblyLinearVelocity
+		local again = humanoid:GetState() == JUMPING -- the last jump has only just started: there is no state to change
+		root.AssemblyLinearVelocity = Vector3.new(velocity.X, if again then Model.TAKE_OFF else 0, velocity.Z)
+		if not again then
+			humanoid:ChangeState(JUMPING)
 		end
 	end
 
 	RunService:BindToRenderStep("PlayerMovement", Enum.RenderPriority.Input.Value + 1, function(dt)
+		-- Roblox's control script has just set Jump: true for as long as the key is held
+		local pressed = humanoid.Jump and not jumpHeld
+		jumpHeld = humanoid.Jump
 		if humanoid.Health <= 0 or humanoid.PlatformStand then -- PlatformStand: noclip of the admin panel
 			setSlidePose(false)
 			model = Model.new()
@@ -227,14 +258,13 @@ local function start(character: Model)
 		end
 		local now = os.clock()
 		local runSpeed: number = player:GetAttribute("MoveSpeed") or 16
-		local pressed = humanoid.Jump and not jumpHeld
-		jumpHeld = humanoid.Jump
 
 		if player:GetAttribute("Choosing") then
 			-- cards or the chest window: stand still, the speed comes back afterwards
 			setSlidePose(false)
 			humanoid.WalkSpeed = 0
-			bufferedAt = -1
+			humanoid.Jump = false
+			pressedAt = -1
 			return
 		end
 		local action = findMoveAction()
@@ -242,42 +272,64 @@ local function start(character: Model)
 			setSlidePose(false)
 			humanoid.WalkSpeed = runSpeed
 			model = Model.new()
+			pressedAt = -1
 			return
 		end
 
 		-- ground
 		local velocity = root.AssemblyLinearVelocity
 		local standing = root.Size.Y / 2 + humanoid.HipHeight + (if isR6 then 2 else 0)
-		local hit = workspace:Raycast(root.Position, Vector3.new(0, -(standing + 6), 0), ray)
+		local hit = workspace:Raycast(root.Position, Vector3.new(0, -(standing + math.max(6, fallSpeed * 0.25)), 0), ray)
 		local gap = if hit then hit.Distance - standing else math.huge
 		local grounded = false
 		if now - jumpedAt > 0.2 then
 			-- the second part keeps the player on the ground when a ramp falls away under fast feet
 			grounded = humanoid.FloorMaterial ~= Enum.Material.Air or (model.grounded and gap < 1.5)
 		end
+		local landsIn = math.huge -- seconds
 		if grounded then
+			if not model.grounded then
+				landedAt = now
+			end
 			extraUsed = 0
 			leftGroundAt = now
+			groundNormal = if hit then hit.Normal else Vector3.yAxis
 		else
 			fallSpeed = -velocity.Y
-		end
-		local normal = if grounded and hit then hit.Normal else Vector3.yAxis
-
-		-- jumps in the air (the first jump is the Humanoid's own)
-		local canJump = humanoid:GetStateEnabled(JUMPING)
-		if pressed and not grounded and canJump then
-			if now - leftGroundAt < C.COYOTE_TIME and jumpedAt < leftGroundAt then
-				jump(false)
-			elseif velocity.Y < 0 and gap < C.BUFFER_HEIGHT then
-				bufferedAt = now
-			elseif now - jumpedAt > 0.1 and extraUsed < (player:GetAttribute("ExtraJumps") or 0) then
-				jump(true)
+			if hit and hit.Normal.Y > 0.1 then
+				landsIn = gap / math.max(-velocity:Dot(hit.Normal) / hit.Normal.Y, 0.1)
 			end
 		end
-		if grounded and canJump and now - bufferedAt < C.JUMP_BUFFER then
-			humanoid.Jump = true
-			bufferedAt = -1
+
+		-- every jump needs its own press, holding the key does nothing
+		local slack = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then C.HOP_TOUCH else 0
+		local canJump = humanoid:GetStateEnabled(JUMPING)
+		if pressed and canJump then
+			if pressedAt >= 0 then
+				missedAt = pressedAt
+			end
+			mashed = now - missedAt < C.MASH_TIME
+			pressedAt = now
+			if not grounded then
+				if now - leftGroundAt < C.COYOTE_TIME and jumpedAt < leftGroundAt then
+					jumpNow(false)
+				elseif
+					landsIn > C.HOP_BEFORE + slack
+					and now - jumpedAt > 0.1
+					and extraUsed < (player:GetAttribute("ExtraJumps") or 0)
+				then
+					jumpNow(true)
+				end
+			end
 		end
+		local hop = false
+		if grounded and pressedAt >= 0 then
+			hop = canJump and landedAt - pressedAt <= C.HOP_BEFORE + slack
+			if not hop then
+				missedAt, pressedAt = pressedAt, -1 -- too early
+			end
+		end
+		humanoid.Jump = hop
 
 		-- a wall stops us: take the real speed instead of pushing on
 		local flat = Vector3.new(velocity.X, 0, velocity.Z)
@@ -296,22 +348,29 @@ local function start(character: Model)
 			wish = steering(action),
 			slide = slideAction:GetState() == true,
 			grounded = grounded,
-			normal = normal,
+			normal = if grounded then groundNormal else Vector3.yAxis,
 			fallSpeed = fallSpeed,
 			runSpeed = runSpeed,
+			grace = C.HOP_AFTER + slack,
 		}, dt)
+		if hop then
+			jumpNow(false)
+		end
 
 		local v: Vector3 = model.velocity
 		speed = v.Magnitude
 		humanoid.WalkSpeed = speed
 		humanoid:Move(if speed > 0.1 then v.Unit else Vector3.zero)
-		if grounded and normal.Y < 0.99 and normal.Y > 0.5 and (model.sliding or speed > runSpeed * 1.05) then
-			-- follow the ramp instead of flying off it
-			root.AssemblyLinearVelocity = Vector3.new(velocity.X, -(normal.X * v.X + normal.Z * v.Z) / normal.Y, velocity.Z)
+		if grounded and not hop and speed > 4 and groundNormal.Y < 0.99 and groundNormal.Y > 0.5 then
+			-- follow the ramp instead of flying off it, and come down to it when a slide lowers the body
+			local along = -(groundNormal.X * v.X + groundNormal.Z * v.Z) / groundNormal.Y
+			if along < 0 or model.sliding or speed > runSpeed * 1.05 then
+				root.AssemblyLinearVelocity = Vector3.new(velocity.X, along - math.clamp(gap, 0, 1.5) * 10, velocity.Z)
+			end
 		end
 
 		setSlidePose(model.sliding)
-		local over = math.clamp((speed / runSpeed - 1) / (C.MAX_SPEED - 1), 0, 1)
+		local over = math.clamp((speed / runSpeed - C.DIAGONAL) / (C.FOV_FULL - C.DIAGONAL), 0, 1)
 		setFov(over * C.FOV_EXTRA, dt)
 	end)
 

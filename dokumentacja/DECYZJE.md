@@ -45,7 +45,17 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 ## Ruch
 
-- Wzorem ma być ruch z Megabonka: ślizg pod Ctrl, bunnyhop, dodatkowy skok z karty i ze skrzynki (właściciel, 23.12.2026). Na razie prototyp do oceny. Wszystkie liczby, nazwy Air Jump i Spring Socks oraz rzadkość Rare dobrało AI, można je zmieniać.
+- Wzorem ma być ruch z Megabonka: ślizg pod Ctrl, bunnyhop, dodatkowy skok z karty i ze skrzynki (właściciel, 23.12.2026). Na razie prototyp do oceny. Nazwy Air Jump i Spring Socks oraz rzadkość Rare dobrało AI, można je zmieniać.
+- Ruch ma być bardzo podobny do Megabonka, „w 100%” (właściciel, 23.12.2026). Odtwarzamy zasady i tempo własnym kodem, bez plików z tamtej gry.
+- Trzymanie spacji nie daje bunnyhopu, każdy skok trzeba dobrze wyczuć (właściciel, 23.12.2026). W Megabonku każdy skok to też osobne naciśnięcie, ale klepanie na oślep, na przykład kółkiem myszy, tam działa. U nas kosztuje prędkość.
+- Zasady Megabonka znamy tylko od graczy, opisu od twórcy nie znaleźliśmy:
+  - [How To Go Fast](https://steamcommunity.com/sharedfiles/filedetails/?id=3580446535), pomiary na liczniku prędkości z gry: kąty w locie, bieg na skos, tarcie, lądowanie bez ślizgu i ze ślizgiem;
+  - [Bunny Hopping](https://steamcommunity.com/sharedfiles/filedetails/?id=3575226808): W+A albo W+D z obrotem kamery, skręcanie w ślizgu, odpychanie od zbocza;
+  - [How to go Fast](https://steamcommunity.com/sharedfiles/filedetails/?id=3573527777), komentarze: ślizg na płaskim tylko zwalnia;
+  - [Use of Bunnyhop](https://steamcommunity.com/app/3405340/discussions/0/685242695859467969/): osobne naciśnięcie na każdy skok;
+  - [Movement Guide](https://gamer-guides.com/megabonk/movement-guide/): prędkości i czas lotu.
+- Na wyczucie dobrało AI, można zmieniać w `MovementConfig`: długość okna na skok, karę za klepanie, tarcie, siłę przyspieszania i skręcania w locie, przyspieszenie na rampie, 1,41 na skos i granice prędkości.
+- Skok ma 8 studsów, bo moby wspinają się najwyżej na 8. Wyższy dałby graczowi miejsca, w których nic go nie dosięgnie.
 
 ## Skrzynie
 
