@@ -1,0 +1,242 @@
+-- StarterPlayerScripts.GolemView: draws the golems for this player.
+-- MobyWidok moves an invisible body for every golem (workspace.Moby, attribute "Id" = enemy id). Here each body gets one of the
+-- models from ReplicatedStorage.GolemModels, the same one for all players, with the WALK, GROUND SLAM and LEAP SLAM animations.
+-- Attacks are started by the server (GolemAttacks, SSS.GolemBrain). Dust and sparks come out where the animation has its
+-- "Uderzenie" marker: under a foot or under the fists.
+local ContentProvider = game:GetService("ContentProvider")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+local C = require(RS:WaitForChild("GolemConfig"))
+local models = RS:WaitForChild("GolemModels")
+local attackStarted = RS:WaitForChild("GolemAttacks")
+local folder = workspace:WaitForChild("Moby")
+
+local FADE = 0.3 -- seconds of blending between walking, standing and attacks
+local FLASH = Color3.new(1, 1, 1) -- MobyWidok gives a body this color for a moment when it is hit
+local DUST_RANGE = 150 -- no dust and sparks farther than this from the camera
+local STEP_DUST, LANDING_DUST, SLAM_DUST = 0.4, 0.7, 1 -- how much of the full burst
+
+local templates = {}
+for _, look in C.LOOKS do
+	local model = models:WaitForChild(look.model):Clone()
+	model:ScaleTo(C.SCALE) -- the animations scale with the model
+	templates[look.model] = model
+end
+task.spawn(function()
+	ContentProvider:PreloadAsync(models:GetDescendants()) -- otherwise the first golem has no texture and starts its first attack late
+end)
+
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+groundParams.FilterDescendantsInstances = { workspace:WaitForChild("Mapa") }
+
+local golems = {} -- [body] = golem
+local byId = {} -- [enemy id] = golem
+
+---------------------------------------------------------------- dust and sparks
+local LIMBS = { stopaP = { "stopaP" }, stopaL = { "stopaL" }, piesci = { "piescP", "piescL" } }
+
+-- where the limb touches the ground: the middle of a foot or the lowest end of a forearm
+local function touchPoint(model, limb)
+	if string.sub(limb, 1, 5) == "stopa" then
+		return model[limb].Position
+	end
+	local arm = model["przedramie" .. string.sub(limb, 6)]
+	local cf, size = arm.CFrame, arm.Size * 0.36
+	local lowest = cf.Position
+	for _, reach in { cf.XVector * size.X, cf.YVector * size.Y, cf.ZVector * size.Z } do
+		for _, p in { cf.Position + reach, cf.Position - reach } do
+			if p.Y < lowest.Y then
+				lowest = p
+			end
+		end
+	end
+	return lowest
+end
+
+local function burst(golem, where, strength)
+	if (golem.root.Position - workspace.CurrentCamera.CFrame.Position).Magnitude > DUST_RANGE then
+		return
+	end
+	for _, limb in LIMBS[where] or {} do
+		local p = touchPoint(golem.model, limb)
+		local ground = workspace:Raycast(p + Vector3.new(0, 4, 0), Vector3.new(0, -9, 0), groundParams)
+		if ground then -- nothing under it, for example when the golem climbs a wall
+			local attachment = golem.root["Impact_" .. limb]
+			attachment.WorldPosition = Vector3.new(p.X, ground.Position.Y + 0.15, p.Z)
+			for _, emitter in attachment:GetChildren() do
+				emitter:Emit(math.ceil(emitter:GetAttribute("Ile") * strength))
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------- golems
+local function add(body)
+	if body.Name ~= "Golem" or golems[body] then
+		return
+	end
+	local id = body:GetAttribute("Id") or 0
+	local look = C.look(id)
+	local model = templates[look.model]:Clone()
+	local root = model.PrimaryPart
+	-- body = box standing on the ground, facing +Z like all enemies; the models face -Z
+	local offset = CFrame.new(0, C.ROOT_HEIGHT * C.SCALE - body.Size.Y / 2, 0) * CFrame.Angles(0, math.pi, 0)
+	root.CFrame = body.CFrame * offset
+	model.Parent = body
+
+	local flash = Instance.new("Highlight")
+	flash.FillColor = FLASH
+	flash.FillTransparency = 0.3
+	flash.OutlineTransparency = 1
+	flash.DepthMode = Enum.HighlightDepthMode.Occluded
+	flash.Enabled = false
+	flash.Parent = model
+	body:GetPropertyChangedSignal("Color"):Connect(function()
+		flash.Enabled = body.Color == FLASH
+	end)
+
+	local animator = model.AnimationController.Animator
+	local function load(name, priority)
+		local track = animator:LoadAnimation(model.Animations[name])
+		track.Priority = priority
+		return track
+	end
+	-- first pose of GROUND SLAM, held still: a golem that neither walks nor attacks
+	load("GROUND SLAM", Enum.AnimationPriority.Idle):Play(0, 1, 0)
+	local walk = load("WALK", Enum.AnimationPriority.Movement)
+	walk:Play(0, 0.001, 0)
+
+	local golem = {
+		id = id,
+		slower = look.slower,
+		model = model,
+		root = root,
+		offset = offset,
+		last = body.Position,
+		speed = 0, -- how fast it moves on the screen
+		walk = walk,
+		rate = 0, -- speed of the WALK animation, 0 = stands
+		stride = model:GetAttribute("PredkoscChodu") * C.SCALE * C.STRIDE, -- studs per second at rate 1
+		attacks = {},
+		attack = nil, -- the attack animation that is playing
+		number = nil, -- and which one of C.ATTACKS it is
+		waiting = nil, -- { number, start }: an attack the server has already started, but this player sees enemies VIEW_DELAY later
+	}
+	walk:GetMarkerReachedSignal("Uderzenie"):Connect(function(where)
+		if golem.rate > 0 then
+			burst(golem, where, STEP_DUST)
+		end
+	end)
+	for number, a in C.ATTACKS do
+		local track = load(a.animation, Enum.AnimationPriority.Action)
+		track:GetMarkerReachedSignal("Uderzenie"):Connect(function(where)
+			burst(golem, where, if where == "piesci" then SLAM_DUST else LANDING_DUST)
+		end)
+		golem.attacks[number] = track
+	end
+	golems[body] = golem
+	byId[id] = golem
+end
+
+folder.ChildAdded:Connect(add)
+folder.ChildRemoved:Connect(function(body)
+	local golem = golems[body]
+	if golem then
+		golems[body] = nil
+		if byId[golem.id] == golem then
+			byId[golem.id] = nil
+		end
+	end
+end)
+for _, body in folder:GetChildren() do
+	add(body)
+end
+
+attackStarted.OnClientEvent:Connect(function(id, number, start)
+	local golem = byId[id]
+	if golem then
+		golem.waiting = { number = number, start = start }
+	end
+end)
+
+local function setWalk(golem, rate)
+	if (rate > 0) ~= (golem.rate > 0) then
+		golem.walk:AdjustWeight(if rate > 0 then 1 else 0.001, FADE)
+	elseif math.abs(rate - golem.rate) < 0.05 then
+		return
+	end
+	golem.rate = rate
+	golem.walk:AdjustSpeed(rate)
+end
+
+local function stopAttack(golem)
+	if golem.attack then
+		golem.attack:Stop(FADE)
+		golem.attack = nil
+	end
+end
+
+-- the server carries a leaping golem along the ground and the animation lifts it only a little, so the view adds an arc
+local function arcHeight(golem)
+	local a = golem.attack and C.ATTACKS[golem.number]
+	if not (a and a.arc) then
+		return 0
+	end
+	local u = (golem.attack.TimePosition / golem.slower - a.takeoff) / (a.landing - a.takeoff)
+	return if u > 0 and u < 1 then a.arc * 4 * u * (1 - u) else 0
+end
+
+local function startAttack(golem, number, late)
+	stopAttack(golem)
+	local track = golem.attacks[number]
+	if track.Length > 0 and late >= track.Length then
+		return
+	end
+	track:Play(FADE, 1, C.ATTACK_SPEED)
+	if late > 0.05 then
+		track.TimePosition = late
+	end
+	golem.attack, golem.number = track, number
+end
+
+local wasPaused = false
+RunService.PreRender:Connect(function(dt)
+	local paused = workspace:GetAttribute("MobyPauza") == true
+	local seen = workspace:GetServerTimeNow() - C.VIEW_DELAY -- the moment of the server this player is looking at
+	for body, golem in golems do
+		local position = body.Position
+		golem.root.CFrame = body.CFrame * golem.offset + Vector3.new(0, arcHeight(golem), 0)
+		local way = ((position - golem.last) * Vector3.new(1, 0, 1)).Magnitude
+		golem.last = position
+
+		local attack, waiting = golem.attack, golem.waiting
+		if paused ~= wasPaused then
+			golem.walk:AdjustSpeed(if paused then 0 else golem.rate)
+			if attack then
+				attack:AdjustSpeed(if paused then 0 else C.ATTACK_SPEED)
+			end
+		end
+		if paused then
+			if waiting then
+				waiting.start += dt -- the server does not count this time either
+			end
+			continue
+		end
+
+		if attack and attack.Length > 0 and (not attack.IsPlaying or attack.TimePosition >= attack.Length - FADE) then
+			stopAttack(golem)
+		end
+		if waiting and seen >= waiting.start then
+			golem.waiting = nil
+			startAttack(golem, waiting.number, (seen - waiting.start) * C.ATTACK_SPEED)
+		end
+		golem.speed += (way / dt - golem.speed) * math.min(1, dt * 6)
+		setWalk(golem, if golem.attack or golem.speed < 0.5 then 0 else golem.speed / golem.stride)
+	end
+	wasPaused = paused
+end)

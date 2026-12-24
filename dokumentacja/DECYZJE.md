@@ -13,9 +13,9 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 ## Wrogowie
 
-- Tylko zielony slime, klasyczny szkielet, mumia i wojownik. Inne slime'y i boss zostały usunięte.
-- Golem (ciemnoszary, omszały) na razie tylko z panelu admina, do testów. Nie dodawaj go do losowania bez prośby.
-- Atak wręcz: bez animacji, obrażenia od razu, mob się nie zatrzymuje. Powód: właściciel chce natychmiastowych obrażeń. Dotyczy też przyszłych wrogów.
+- Tylko zielony slime, klasyczny szkielet, mumia, wojownik i golem. Inne slime'y i boss zostały usunięte.
+- Golem walczy w grze razem z innymi wrogami. Na razie są to wszystkie trzy modele, 1, 5 i 5A, losowane przy każdym pojawieniu. Ma swoje animacje chodu, uderzenia w ziemię i skoku z uderzeniem oraz pikselowy pył i iskry. Odłamki skał przy uderzeniu zostały odrzucone. Zastąpił ciemnoszarego, omszałego golema z panelu admina, który nie ma wracać do gry.
+- Atak wręcz: bez animacji, obrażenia od razu, mob się nie zatrzymuje. Powód: właściciel chce natychmiastowych obrażeń. Dotyczy też przyszłych wrogów. Wyjątek: uderzenia golema w ziemię mają animacje i ranią dopiero, gdy pięści trafią w ziemię.
 - Obrażenia wręcz tylko przy prawdziwym dotknięciu, nie z odległości.
 - Szkielet rzuca połówką żebra, potem idzie dalej, a żebro odrasta w marszu. Następny rzut dopiero, gdy odrośnie.
 - Moby jednego rodzaju idą równym krokiem. Powód: wygląd.
@@ -23,7 +23,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Każdy pojawiający się mob wychodzi z ziemi: wysuwa się, lekko się trzęsie i kurzy pikselowym pyłem. Powód: wygląd. To, że w tym czasie stoi i nie rani, ale można go trafić, jest założeniem, nie decyzją właściciela.
 - Moby mają obchodzić drzewa, skały i ruiny albo na nie wchodzić, zależnie od tego, co szybsze.
 - Niskie piramidy zamiast wież z mobów.
-- Statystyki czterech wrogów to wartości na próbę, nie decyzja właściciela.
+- Statystyki wrogów to wartości na próbę, nie decyzja właściciela. Dotyczy to też wszystkich liczb w `GolemConfig`: siły, częstości, zasięgu ciosów, wielkości i prędkości golema.
 
 ## Exp i kryształki
 

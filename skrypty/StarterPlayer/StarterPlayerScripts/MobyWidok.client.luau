@@ -4,6 +4,7 @@
 -- kopia bryły z ReplicatedStorage.MobyWzory w workspace.Moby, płynnie przesuwana między pakietami
 -- (rysowana OPOZNIENIE sekund za serwerem). Błysk przy trafieniu, rzut i znikanie przychodzą przez MobyZdarzenia.
 -- MobyAnimacje rusza kończynami tych kopii jak wcześniej (nazwa = rodzaj, atrybut "Rzut").
+-- Golem to tutaj tylko niewidoczna bryła: model i animacje dokłada do niej GolemView.
 -- Nowy i przeniesiony bliżej gracza mob wychodzi z ziemi (bit 64 w bajcie rodzaju): wysuwa się, trzęsie i kurzy;
 -- liczby są w ReplicatedStorage.MobyWychodzenie. Przesunięcie i przechył dostaje główna część, więc to, co za nią jedzie, też.
 local RunService = game:GetService("RunService")
@@ -101,19 +102,7 @@ local function kurz(w, p, ile)
 	end
 end
 
--- mob z wielu części (golem): czesc to niewidoczna bryła, a jej dzieci jadą za nią; nil = zwykły mob
-local function findExtras(czesc)
-	local extras
-	for _, p in czesc:GetChildren() do
-		if p:IsA("BasePart") then
-			extras = extras or {}
-			table.insert(extras, { part = p, offset = czesc.CFrame:ToObjectSpace(p.CFrame), color = p.Color })
-		end
-	end
-	return extras
-end
-
-local moby = {} -- [id] = { czesc, extras, wzor, nr, ts, ps, ys, ostatnio, blyskDo, stoi, wychodzil, wychodziOd, pylDo }
+local moby = {} -- [id] = { czesc, wzor, nr, ts, ps, ys, ostatnio, blyskDo, stoi, wychodzil, wychodziOd, pylDo }
 local usuniete = {} -- [id] = do kiedy ignorować spóźnione pakiety
 local function usun(id)
 	local m = moby[id]
@@ -158,16 +147,13 @@ RUCH.OnClientEvent:Connect(function(b)
 			local c = w.bryla:Clone()
 			c.Name = w.nazwa
 			c:SetAttribute("Numer", nil)
-			local extras = findExtras(c) -- zanim główna część się przesunie
+			c:SetAttribute("Id", id) -- GolemView: wygląd i ataki tego golema
 			c.CFrame = CFrame.new(p) * CFrame.Angles(0, kat, 0) * w.srodek
 			if wychodzi then
 				c.CFrame += Vector3.new(0, -W.GLEBOKOSC * w.wysokosc, 0) -- jeszcze cały pod ziemią
 			end
-			for _, e in extras or {} do
-				e.part.CFrame = c.CFrame * e.offset
-			end
 			c.Parent = folder
-			m = { czesc = c, extras = extras, wzor = w, nr = nr, ts = { t }, ps = { p }, ys = { kat }, ostatnio = zegar, los = math.random(0, 7), p = p }
+			m = { czesc = c, wzor = w, nr = nr, ts = { t }, ps = { p }, ys = { kat }, ostatnio = zegar, los = math.random(0, 7), p = p }
 			m.wychodzil = wychodzi -- flaga z ostatniego pakietu
 			m.wychodziOd = if wychodzi then t else nil -- czas serwera początku wychodzenia (ten sam liczy serwer)
 			moby[id] = m
@@ -212,9 +198,6 @@ ZDARZENIA.OnClientEvent:Connect(function(doUsuniecia, blyski, rzuty, wszystko)
 		local m = moby[id]
 		if m then
 			m.czesc.Color = BIALY
-			for _, e in m.extras or {} do
-				e.part.Color = BIALY
-			end
 			m.blyskDo = zegar + BLYSK
 		end
 	end
@@ -256,9 +239,6 @@ RunService.PreRender:Connect(function(dt)
 		if m.blyskDo and zegar >= m.blyskDo then
 			m.blyskDo = nil
 			m.czesc.Color = m.wzor.kolor
-			for _, e in m.extras or {} do
-				e.part.Color = e.color
-			end
 		end
 		if m.stoi and not m.wychodziOd then
 			continue -- już stoi w ostatnim znanym miejscu
@@ -310,13 +290,6 @@ RunService.PreRender:Connect(function(dt)
 			end
 		end
 		ramki[n] = ramka
-		if m.extras then
-			for _, e in m.extras do
-				n += 1
-				czesci[n] = e.part
-				ramki[n] = ramka * e.offset
-			end
-		end
 	end
 	if n > 0 then
 		for i = n + 1, #czesci do

@@ -8,6 +8,7 @@
 -- Każdy nowy i przeniesiony mob najpierw wychodzi z ziemi (ReplicatedStorage.MobyWychodzenie): stoi, nie rani i nie rzuca,
 -- ale można go trafić. Wysuwanie, trzęsienie i pył rysuje gracz (StarterPlayerScripts.MobyWidok).
 -- Zasada Tomka: wrogowie walczący z bliska nie mają animacji ataku, ranią od razu po dotknięciu gracza i nie stają.
+-- Wyjątek: golem uderza w ziemię i skacze z animacją, a wtedy stoi (GolemBrain).
 -- Animację ma tylko atak z dystansu: klasyczny szkielet rzuca połówką żebra. Ruch kończyn robi klient: StarterPlayerScripts.MobyAnimacje.
 --
 -- Dla przyszłej broni:
@@ -20,6 +21,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Mapa = require(script.Parent:WaitForChild("Mapa")) -- wysokość podłogi (losowe kwadraty)
+local GolemConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("GolemConfig")) -- wszystkie liczby golema
+local GolemBrain = require(script.Parent:WaitForChild("GolemBrain")) -- co robi golem: idzie, uderza w ziemię albo skacze
 local WYCHODZENIE = require(game:GetService("ReplicatedStorage"):WaitForChild("MobyWychodzenie")) -- czas wychodzenia z ziemi
 local M = {}
 
@@ -47,10 +50,12 @@ M.RODZAJE = {
 	Mumia = {
 		wzor = "Mumia", hp = 30, predkosc = 6.5, obrazenia = 10, rozmiar = 2.8, kolor = Color3.fromRGB(74, 120, 84), od = 0, waga = 15, przerwa = 1.25,
 	},
-	-- BETA: golem nie ma wagi, więc sam się nie pojawia, tylko z panelu admina (M.spawnNear). Rusza się cały, bez animacji kończyn.
+	-- golem: liczby w ReplicatedStorage.GolemConfig, ataki w GolemBrain, modele i animacje u gracza w GolemView.
+	-- obrazenia = za dotyk, ciezki = inne moby go nie przepychają, maxLosowo = gdy tyle żyje, następny nie pojawia się sam
 	Golem = {
-		wzor = "Golem", hp = 200, predkosc = 5, obrazenia = 25, rozmiar = 8, kolor = Color3.fromRGB(134, 146, 194), od = 0, przerwa = 1.5,
-		czesci = true, bezWchodzenia = true, maxNaraz = 10,
+		wzor = "Golem", hp = GolemConfig.HEALTH, predkosc = GolemConfig.SPEED, obrazenia = GolemConfig.TOUCH_DAMAGE, rozmiar = GolemConfig.BODY,
+		kolor = Color3.fromRGB(134, 146, 194), od = GolemConfig.FROM, waga = GolemConfig.WEIGHT, przerwa = GolemConfig.TOUCH_PAUSE,
+		golem = true, ciezki = true, bezWchodzenia = true, maxNaraz = GolemConfig.MAX_ALIVE, maxLosowo = GolemConfig.MAX_RANDOM,
 	},
 	Wojownik = {
 		wzor = "Wojownik", hp = 45, predkosc = 10, obrazenia = 12, rozmiar = 3.2, kolor = Color3.fromRGB(156, 141, 108), od = 0, waga = 15, przerwa = 1.25,
@@ -247,9 +252,6 @@ local function stworz(nazwa, pozycja)
 	local t = M.czas()
 	local mnoznikHp = 1 + t / 180 -- z czasem moby są twardsze
 	local p = r.bryla:Clone() -- zakotwiczony, bez kolizji i cienia (ustawione we wzorze)
-	if r.czesci then
-		p:ClearAllChildren() -- serwerowi wystarczy bryła do zderzeń, widoczne części rysuje MobyWidok
-	end
 	p.Name = nazwa
 	p.Size = r.wielkosc
 	p.Color = r.kolor
@@ -352,9 +354,10 @@ local DOTYK_GRACZ = 1.4 -- promień postaci + 0,2 zapasu
 local DOTYK_DOL, DOTYK_GORA = 3.5, 3.3
 local DOTYK_CZAS = 0.1
 
-local function zran(cel, ile)
+-- zawsze = także w chwili nietykalności po innym ciosie (uderzenie golema w ziemię)
+local function zran(cel, ile, zawsze)
 	local g = cel.gracz
-	if os.clock() < (nietykalnyDo[g] or 0) or g:GetAttribute("Admin_Niesmiertelny") then
+	if (os.clock() < (nietykalnyDo[g] or 0) and not zawsze) or g:GetAttribute("Admin_Niesmiertelny") then
 		return
 	end
 	nietykalnyDo[g] = os.clock() + 0.3
@@ -468,12 +471,22 @@ local function ruszZebra(dt, gracze)
 	end
 end
 
+local function ileRodzaju(nazwa)
+	local n = 0
+	for _, d in moby do
+		if d.rodzaj == nazwa then
+			n += 1
+		end
+	end
+	return n
+end
+
 local function losujRodzaj()
 	local t = M.czas()
 	local pula = {}
 	local suma = 0
 	for nazwa, r in M.RODZAJE do
-		if r.waga and t >= r.od then
+		if r.waga and t >= r.od and (not r.maxLosowo or ileRodzaju(nazwa) < r.maxLosowo) then
 			table.insert(pula, { nazwa, r.waga })
 			suma += r.waga
 		end
@@ -803,6 +816,9 @@ function M.spawnNear(kind, origin, look, count)
 	return #spots
 end
 
+-- tyle o świecie musi wiedzieć GolemBrain
+local SWIAT_GOLEMA = { ground = Mapa.wysokosc, onMap = naMapie, gap = przeszkoda, hurt = zran }
+
 ---------------------------------------------------------------- pętla
 local doPojawienia = 0
 
@@ -906,6 +922,7 @@ local function krok(dt)
 			-- bez zderzeń z innymi mobami (mogą na siebie nachodzić); teren dalej normalnie
 			d.daleko = true
 			d.akcja = nil
+			d.golem = nil
 			d.kierunek = kierunek
 			d.nastepnyKierunek = teraz + M.CO_ILE_DALEKO * (0.8 + math.random() * 0.4)
 			d.szybko = odl > M.ZASIEG_SZYBKO -- bardzo daleko: szybciej, żeby dogonił gracza
@@ -925,7 +942,11 @@ local function krok(dt)
 				naprzod = Vector3.zero
 				e.kierunek, e.patrz = Vector3.zero, kierunek -- stoi (nie wspina się i nie obchodzi), ale patrzy na gracza
 			end
-			local dalej = poz + naprzod * r.predkosc * dt
+			if r.golem then
+				naprzod, e.predkosc, e.patrz = GolemBrain.step(d, idMoba(d), najblizszy, odl, kierunek, dt, gracze, SWIAT_GOLEMA)
+				e.kierunek = naprzod
+			end
+			local dalej = poz + naprzod * (e.predkosc or r.predkosc) * dt
 			e.x, e.z = dalej.X, dalej.Z
 
 			-- dotyk gracza: rani od razu, bez animacji, ale tylko przy prawdziwym dotknięciu: bryła moba styka się
@@ -1043,6 +1064,9 @@ local function krok(dt)
 			zachodzi = math.min(zachodzi, 4 * dt) -- świeżo wrócił z daleka: rozsuwa się powoli
 		end
 		local we, wo = o.promien / min, e.promien / min
+		if e.r.ciezki ~= o.r.ciezki then
+			we, wo = if e.r.ciezki then 0 else 1, if o.r.ciezki then 0 else 1 -- ciężkiego lżejszy nie przepchnie
+		end
 		e.x += nx * zachodzi * we
 		e.z += nz * zachodzi * we
 		o.x -= nx * zachodzi * wo
