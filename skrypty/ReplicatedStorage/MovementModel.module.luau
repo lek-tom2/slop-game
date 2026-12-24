@@ -1,6 +1,7 @@
 --!strict
--- ReplicatedStorage.MovementModel: how the horizontal speed of the player changes, modelled on Megabonk. Only numbers,
--- no instances, so it can be checked in the editor. StarterPlayerScripts.Movement feeds it and moves the character.
+-- ReplicatedStorage.MovementModel: how the horizontal speed of the player changes, with the rules measured on a recording
+-- of Megabonk. Only numbers, no instances, so it can be checked in the editor. StarterPlayerScripts.Movement feeds it and
+-- moves the character.
 local C = require(script.Parent:WaitForChild("MovementConfig")) :: any
 
 local MovementModel = {}
@@ -11,145 +12,144 @@ MovementModel.TAKE_OFF = 4 * C.JUMP_HEIGHT / C.JUMP_TIME -- upwards speed of a j
 export type State = {
 	velocity: Vector3, -- horizontal, studs per second
 	grounded: boolean,
-	groundTime: number, -- seconds since landing
+	groundTime: number, -- seconds since landing or the end of a slide
+	airTime: number, -- seconds since leaving the ground
 	sliding: boolean,
 	slideSpent: boolean, -- the slide ran out; press Ctrl again or land with it
 }
 
 export type Input = {
-	wish: Vector3, -- where the player steers, horizontal, in run speeds: length 0-1, with two keys up to DIAGONAL
+	keys: Vector2, -- to the right and forward, each -1 to 1 (W+D = 1, 1)
+	yaw: number, -- which way "forward" is, radians
 	slide: boolean, -- Ctrl held
 	grounded: boolean,
 	normal: Vector3, -- of the ground
-	fallSpeed: number, -- downwards, studs per second
+	fallSpeed: number, -- downwards, studs per second, before this frame: in a fall, but also along the ground
 	runSpeed: number,
-	grace: number, -- seconds after landing in which the ground does not slow you down
+	freeTime: number, -- of groundTime, in which the ground takes no speed
 }
 
 function MovementModel.new(): State
-	return { velocity = Vector3.zero, grounded = true, groundTime = 1, sliding = false, slideSpent = false }
+	return { velocity = Vector3.zero, grounded = true, groundTime = 1, airTime = 1, sliding = false, slideSpent = false }
 end
 
 local function withSpeed(v: Vector3, speed: number): Vector3
 	return if v.Magnitude > 1e-3 then v.Unit * math.max(speed, 0) else Vector3.zero
 end
 
-local function approach(v: Vector3, target: Vector3, step: number): Vector3
-	local delta = target - v
-	return if delta.Magnitude <= step then target else v + delta.Unit * step
+-- a key pushes along its axis until the speed along it is run speed; what is faster already stays
+local function push(v: Vector3, axis: Vector3, key: number, runSpeed: number, step: number): Vector3
+	local way = axis * math.sign(key)
+	return v + way * math.clamp(runSpeed * math.abs(key) - v:Dot(way), 0, step * math.abs(key))
 end
 
--- degrees from v to direction, negative the other way round
-local function angleTo(v: Vector3, direction: Vector3): number
-	if v.Magnitude < 1e-3 or direction.Magnitude < 1e-3 then
-		return 0
+local function fly(s: State, i: Input, right: Vector3, forward: Vector3, dt: number): Vector3
+	local step = (if s.airTime < C.HOP_PUSH_TIME then C.GROUND_PUSH else C.AIR_PUSH) * dt
+	local limit = C.AIR_LIMIT * i.runSpeed * (if i.slide then C.AIR_LIMIT_LOW else 1)
+	local lost = 1 - math.exp(-C.AIR_LOSS * dt)
+	local function along(v: Vector3, axis: Vector3, key: number): Vector3
+		local speed = v:Dot(axis)
+		if key == 0 or speed * math.sign(key) >= limit * math.abs(key) then -- nothing pushes here
+			return v - axis * (speed * lost)
+		end
+		return push(v, axis, key, limit, step)
 	end
-	return math.deg(math.atan2(v.Z * direction.X - v.X * direction.Z, v:Dot(direction)))
+	return along(along(s.velocity, right, i.keys.X), forward, i.keys.Y)
 end
 
-local function rotate(v: Vector3, degrees: number): Vector3
-	return CFrame.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(v)
-end
-
-local function run(s: State, i: Input, dt: number): Vector3
-	local v, target = s.velocity, i.wish * i.runSpeed
-	local speed, limit = v.Magnitude, math.max(target.Magnitude, i.runSpeed)
-	if speed <= limit + 0.01 then
-		return approach(v, target, (if target.Magnitude > 0 then C.RUN_ACCEL else C.GROUND_FRICTION) * dt)
-	elseif s.groundTime <= i.grace then
-		return v -- just landed: a jump now keeps everything
+local function run(s: State, i: Input, right: Vector3, forward: Vector3, dt: number): Vector3
+	local step = C.GROUND_PUSH * dt
+	local kept = if s.groundTime < i.freeTime then 1 else math.exp(-C.GROUND_BRAKE * dt)
+	local function along(v: Vector3, axis: Vector3, key: number): Vector3
+		local speed = v:Dot(axis)
+		if speed * key <= 0 then -- no key here, or the opposite one
+			v -= axis * (speed * (1 - kept))
+		elseif math.abs(speed) > i.runSpeed * math.abs(key) then -- a stick held less far
+			v -= axis * ((speed - i.runSpeed * key) * (1 - math.abs(key)) * (1 - kept))
+		end
+		return push(v, axis, key, i.runSpeed, step)
 	end
-	local turn = math.clamp(angleTo(v, target), -C.RUN_TURN * dt, C.RUN_TURN * dt)
-	return withSpeed(rotate(v, turn), math.max(speed - C.GROUND_FRICTION * dt, limit))
+	local v = along(along(s.velocity, right, i.keys.X), forward, i.keys.Y)
+	local limit = i.runSpeed * math.clamp(i.keys.Magnitude, 1, C.DIAGONAL)
+	return withSpeed(v, math.max(v.Magnitude * kept, math.min(v.Magnitude, limit)))
 end
 
-local function slide(s: State, i: Input, downhill: Vector3, dt: number): Vector3
-	local v = s.velocity
-	local turn = math.clamp(angleTo(v, i.wish), -C.SLIDE_TURN * dt, C.SLIDE_TURN * dt)
-	local speed = v.Magnitude * (1 - C.SLIDE_TURN_LOSS * math.abs(turn)) - C.SLIDE_FRICTION * dt
-	return withSpeed(rotate(v, turn), speed) + downhill * (C.SLOPE_ACCEL * dt)
-end
-
--- what steering at this angle to the flight does to the speed: 1 the most gain, 0 nothing, -1 full braking
-local function gainAt(angle: number, shrink: number): number
-	local from, best, to = C.GAIN_FROM * shrink, C.GAIN_BEST * shrink, C.GAIN_TO * shrink
-	if angle <= from then
-		return 0
-	elseif angle <= best then
-		return (angle - from) / (best - from)
-	elseif angle <= to then
-		return (to - angle) / (to - best)
-	end
-	return -math.min((angle - to) / (90 - to), 1)
-end
-
-local function fly(s: State, i: Input, dt: number): Vector3
-	local v, target = s.velocity, i.wish * i.runSpeed
-	local speed, wanted = v.Magnitude, target.Magnitude
-	local accel = C.AIR_ACCEL * (if i.slide then C.CROUCH_ACCEL else 1) * dt
-	if wanted < 0.1 then
-		return v -- no keys: the flight goes on
-	elseif speed < math.min(wanted, i.runSpeed) * 0.9 then
-		return approach(v, target, accel)
-	end
-	local shrink = 1 / (1 + C.GAIN_SHRINK * math.max(speed / i.runSpeed - 1, 0))
-	local angle = angleTo(v, target)
-	local size = math.abs(angle)
-	-- at run speed every angle steers, faster than that small ones do nothing
-	local free = math.min(math.deg(math.acos(math.min(wanted / speed, 1))), C.GAIN_FROM * shrink)
-	local turn = math.deg(C.AIR_STEER * i.runSpeed * math.sin(math.rad(size)) / speed) * dt
-	v = rotate(v, math.sign(angle) * math.clamp(size - free, 0, turn))
-
-	if speed < wanted and size < 90 then
-		speed = math.min(speed + accel * math.cos(math.rad(size)), wanted)
-	end
-	local gain = gainAt(size, shrink)
-	return withSpeed(v, speed + gain * (if gain > 0 then C.AIR_GAIN * i.runSpeed else C.AIR_BRAKE) * dt)
+-- out of a slide the ground gives no push after the take-off
+local function leaveGround(s: State)
+	s.airTime = if s.sliding then C.HOP_PUSH_TIME else 0
+	s.grounded, s.sliding = false, false
 end
 
 -- one frame; changes the state in place
 function MovementModel.step(s: State, i: Input, dt: number)
+	local turn = CFrame.Angles(0, i.yaw, 0)
+	local right, forward = turn.RightVector, turn.LookVector
 	if not i.slide then
 		s.slideSpent = false
 	end
 	if not i.grounded then
-		s.grounded = false
-		s.sliding = false
-		s.velocity = fly(s, i, dt)
-	else
-		local downhill = Vector3.new(i.normal.X, 0, i.normal.Z) * i.normal.Y
-		local onSlope = downhill.Magnitude > C.SLOPE_MIN
-		if not s.grounded then
-			s.grounded = true
-			s.groundTime = 0
-			s.slideSpent = false
-			if i.slide then
-				s.velocity += downhill * (math.max(i.fallSpeed, 0) * C.FALL_TO_SPEED)
-			end
+		if s.grounded then
+			leaveGround(s)
 		else
-			s.groundTime += dt
+			s.airTime += dt
+		end
+		s.velocity = fly(s, i, right, forward, dt)
+	else
+		-- the ground takes away the part of the velocity that goes into it: downhill a fall gives speed, the foot of a
+		-- ramp costs some
+		local slope = Vector3.new(i.normal.X, 0, i.normal.Z)
+		local goesDown = s.velocity:Dot(slope) > 0
+		local gain = slope * math.max(i.fallSpeed * i.normal.Y - s.velocity:Dot(i.normal), 0)
+		s.velocity += gain
+		s.groundTime += dt
+		if not s.grounded then
+			s.grounded, s.groundTime, s.slideSpent = true, 0, false
+			if i.slide then -- the keys push once more, and going downhill everything counts about twice
+				local step = C.SLIDE_PUSH
+				if goesDown then
+					s.velocity += gain * C.SLIDE_LANDING
+					step *= 2
+				end
+				local v = push(s.velocity, right, i.keys.X, i.runSpeed, step)
+				s.velocity = push(v, forward, i.keys.Y, i.runSpeed, step)
+			end
 		end
 
+		local downhill = slope * i.normal.Y -- as long as sin x cos of the slope
+		local onSlope = downhill.Magnitude > C.SLOPE_MIN
 		local fastEnough = s.velocity.Magnitude >= i.runSpeed * C.SLIDE_MIN
 		if s.sliding and not (fastEnough or onSlope) then
 			s.slideSpent = true
 		end
 		s.sliding = i.slide and (onSlope or (fastEnough and not s.slideSpent))
-		s.velocity = if s.sliding then slide(s, i, downhill, dt) else run(s, i, dt)
+		if not s.sliding then
+			s.velocity = run(s, i, right, forward, dt)
+		else
+			s.groundTime = 0
+			if onSlope then
+				s.velocity += downhill * (C.SLIDE_PULL * dt)
+			else
+				s.velocity = withSpeed(s.velocity, s.velocity.Magnitude - C.SLIDE_BRAKE * i.runSpeed * dt)
+			end
+		end
 	end
 	s.velocity = withSpeed(s.velocity, math.min(s.velocity.Magnitude, i.runSpeed * C.MAX_SPEED, C.MAX_STUDS))
 end
 
--- a jump from the ground; mashed: the key was pressed over and over instead of once at landing
-function MovementModel.jumped(s: State, runSpeed: number, normal: Vector3, mashed: boolean, slideHeld: boolean)
+-- upwards speed that keeps the feet on the ground
+function MovementModel.rise(s: State, normal: Vector3): number
+	return -(normal.X * s.velocity.X + normal.Z * s.velocity.Z) / normal.Y
+end
+
+-- A jump, returns its upwards speed. rise: how fast he was going up; mashed: the key was pressed over and over instead of
+-- once at the landing.
+function MovementModel.jump(s: State, rise: number, runSpeed: number, mashed: boolean): number
 	local speed = s.velocity.Magnitude
 	if mashed and speed > runSpeed then
-		local loss = if slideHeld then C.MASH_LOSS_SLIDE else C.MASH_LOSS
-		s.velocity = withSpeed(s.velocity, speed - (speed - runSpeed) * loss)
+		s.velocity = withSpeed(s.velocity, speed - (speed - runSpeed) * C.MASH_LOSS)
 	end
-	s.velocity += Vector3.new(normal.X, 0, normal.Z) * (MovementModel.TAKE_OFF * C.SLOPE_JUMP)
-	s.grounded = false
-	s.sliding = false
+	leaveGround(s)
+	return MovementModel.TAKE_OFF + (if rise > 0 then C.JUMP_UPHILL * rise else rise)
 end
 
 return MovementModel

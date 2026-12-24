@@ -22,8 +22,8 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
 - [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
-- [ ] ruch jak w Megabonku (prototyp): bunnyhop na wyczucie, przyspieszanie w locie, ślizg, rampy, dodatkowe skoki i przycisk SLIDE na telefonie. Skrypt sprawdzono tylko w edytorze na sztucznej postaci, bez prawdziwej fizyki Robloxa. W Play sprawdź też, czy wolniejsze spadanie dotyczy tylko gracza i czy postać w ślizgu trzyma się rampy
-- [ ] kamera na samą mysz (`MouseCamera`): kursor przy kartach, skrzyni i po M, menu Robloxa, widok z pierwszej osoby. Sprawdzone tylko w edytorze na sztucznej myszy
+- [ ] ruch 1:1 z filmu z Megabonka (prototyp): sprawdzony w Play, ale na osobnym, pustym miejscu testowym ze sterowaniem ze skryptu: bieg, seria skoków, ślizg, rampy, krawędzie, ściany, strome zbocza, dodatkowy skok, okno kart w locie, śmierć, 15-60 FPS. Na prawdziwej mapie sprawdź skały, ruiny, kłody i walkę z mobami przy dużej prędkości, a poza tym przyciski JUMP i SLIDE na telefonie, pada i grę kilku osób
+- [ ] kamera na samą mysz (`MouseCamera`): na miejscu testowym działają kursor przy oknie, na czacie i po M, śmierć i odrodzenie, widok z pierwszej osoby i ugięcie przy lądowaniu, ale bez prawdziwej myszy. Sprawdź też menu Robloxa i okno skrzyni
 - [ ] wyciszony dźwięk chodzenia (`QuietFootsteps`): sprawdzony w edytorze na sztucznej postaci
 - [ ] telefon i pad
 

@@ -1,15 +1,20 @@
 --!strict
--- StarterPlayerScripts.MouseCamera: the mouse turns the camera all the time, without holding the right button.
+-- StarterPlayerScripts.MouseCamera: the mouse turns the camera all the time, without holding the right button, and the view
+-- is the one of Megabonk: wide, from a fixed distance, with a short drop at every landing (numbers: RS.MovementConfig).
 -- The cursor comes back for the cards and the chest window, and with M (the ADMIN button, the player list).
 -- Roblox's own camera does the turning: it reacts to the mouse whenever the cursor is locked.
 -- Shift lock is off in the place (StarterPlayer.EnableMouseLockOption), it would turn the character with the camera.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
+
+local C = require(RS:WaitForChild("MovementConfig")) :: any
 
 local player = Players.LocalPlayer
 
+---------------------------------------------------------------- mouse
 local wantsCursor = false
 local context = Instance.new("InputContext")
 context.Name = "MouseCamera"
@@ -20,7 +25,7 @@ local binding = Instance.new("InputBinding")
 binding.KeyCode = Enum.KeyCode.M
 binding.Parent = cursorAction
 cursorAction.Pressed:Connect(function()
-	if not UserInputService:GetFocusedTextBox() then
+	if not UserInputService:GetFocusedTextBox() and not player:GetAttribute("Choosing") then
 		wantsCursor = not wantsCursor
 	end
 end)
@@ -30,9 +35,11 @@ context.Parent = RS
 local locked = false
 -- after the camera step, because Roblox's camera sets the cursor there too
 RunService:BindToRenderStep("MouseCamera", Enum.RenderPriority.Camera.Value + 1, function()
+	local chat = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
 	local lock = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		and not wantsCursor
 		and not player:GetAttribute("Choosing") -- from SSS.Ataki: cards or the chest window
+		and not (chat and chat.IsFocused)
 	if lock then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 	elseif UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
@@ -42,4 +49,59 @@ RunService:BindToRenderStep("MouseCamera", Enum.RenderPriority.Camera.Value + 1,
 		locked = lock
 		UserInputService.MouseIconEnabled = not lock
 	end
+end)
+
+---------------------------------------------------------------- view
+local ROBLOX_HEIGHT = 1.5 -- Roblox's camera looks at a point this much above the root part of a 2 studs high one
+local humanoid: Humanoid? = nil
+local lift = 0 -- studs, how much higher than Roblox's camera we look
+local fall = 0 -- studs per second, just before a landing
+local landedAt = -1000
+
+local function onCharacter(character: Model)
+	local found = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	if found and character:WaitForChild("HumanoidRootPart", 10) and player.Character == character then
+		humanoid = found
+		found.StateChanged:Connect(function(_, new)
+			-- not on every small step, and never in the middle of the last one
+			if new == Enum.HumanoidStateType.Landed and fall > C.LANDING_KICK_FALL and os.clock() - landedAt > 0.5 then
+				landedAt = os.clock()
+			end
+		end)
+	end
+end
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+
+RunService:BindToRenderStep("CameraView", Enum.RenderPriority.Camera.Value - 1, function(dt)
+	local camera = workspace.CurrentCamera
+	if camera and camera.FieldOfView ~= C.FOV then
+		camera.FieldOfView = C.FOV
+	end
+	local root = humanoid and humanoid.RootPart
+	if camera and humanoid and root then
+		fall = math.max(-root.AssemblyLinearVelocity.Y, fall - 300 * dt) -- just above the ground it is slower already
+		-- a slide lowers the body, not the view: both follow at the same pace
+		local wanted = C.CAMERA_HEIGHT - (root.Size.Y / 2 + humanoid.HipHeight) - (ROBLOX_HEIGHT + (root.Size.Y - 2) / 2)
+		local zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude
+		wanted *= if humanoid.Health > 0 then math.min(zoom / 10, 1) else 0 -- less close up, none on a dead body
+		lift += (wanted - lift) * (1 - math.exp(-10 * dt))
+		local t = (os.clock() - landedAt) / C.LANDING_KICK_TIME
+		humanoid.CameraOffset = Vector3.new(0, lift - C.LANDING_KICK * t * math.exp(1 - t), 0)
+	end
+end)
+
+-- the starting distance; the player can still zoom
+task.spawn(function()
+	local before = player.CameraMinZoomDistance
+	player.CameraMinZoomDistance = C.CAMERA_DISTANCE
+	local start = os.clock()
+	repeat
+		task.wait(0.1)
+		local camera = workspace.CurrentCamera
+		local distance = if camera then (camera.CFrame.Position - camera.Focus.Position).Magnitude else 0
+	until math.abs(distance - C.CAMERA_DISTANCE) < 1 or os.clock() - start > 10
+	player.CameraMinZoomDistance = before
 end)

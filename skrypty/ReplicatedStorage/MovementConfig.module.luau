@@ -1,57 +1,61 @@
 --!strict
--- ReplicatedStorage.MovementConfig: every number of the player movement (running, slide, bunny hop, flight, jump).
--- Modelled on Megabonk. [M] = described or measured by its players (sources in dokumentacja/DECYZJE.md), the other
--- numbers are ours, chosen by feel. "x run speed" grows with Boots and other bonuses, the rest is studs and seconds.
+-- ReplicatedStorage.MovementConfig: every number of the player movement and of the camera.
+-- [F] = measured frame by frame on Tomek's recording of Megabonk (24.12.2026, first character); the height of that
+-- character counts as 7 studs. The other numbers are ours. "x run speed" grows with Boots and other bonuses.
 return {
-	MAX_SPEED = 6, -- x run speed: nothing goes faster than this [M: slopes give about 3.5 to 6]...
-	MAX_STUDS = 120, -- ...nor than this, however many speed bonuses the player has
+	RUN_SPEED = 1.2, -- run speed = this x MoveSpeed from the server (16) [F]
+	MAX_SPEED = 7, -- x run speed: nothing goes faster than this [F: up to 5.8 out of a slide]...
+	MAX_STUDS = 140, -- ...nor than this, however many speed bonuses the player has
+	MAX_SLOPE = 50, -- degrees: anything steeper is a wall, not ground
+	FLY_OFF = 1.5, -- x run speed: slower, the feet follow the ground over the top of a ramp; faster, he flies on
+
+	-- Running and flying work along two axes of the camera, forward and sideways. A key pushes only while the speed along
+	-- its own axis is below run speed. So holding a side key in the air and turning the camera to the same side gives
+	-- speed: the axis turns away from the flight and the key can push again. [F]
 
 	-- running
-	RUN_ACCEL = 200, -- how fast you reach run speed, nearly at once
-	DIAGONAL = 1.41, -- x run speed with two movement keys, like W+D [M: faster, but the number is a guess]; 1 = off
-	GROUND_FRICTION = 160, -- speed above run speed lost per second without a slide [M: a bad hop loses all of it]
-	RUN_TURN = 540, -- degrees per second while that speed is being lost
+	GROUND_PUSH = 92, -- studs per second, every second; the same at any run speed [F]
+	GROUND_BRAKE = 15.3, -- per second: how fast the speed above running and the one along an axis without a key fade [F]
+	DIAGONAL = 1.09, -- x run speed with two keys, like W+D [F]
+	FREE_TIME = 0.07, -- seconds after a landing, or after standing up from a slide, in which the ground takes nothing [F]
 
-	-- slide (hold Ctrl): no push at the start [M]
+	-- flight
+	AIR_PUSH = 42.6, -- like GROUND_PUSH [F]
+	AIR_LIMIT = 0.97, -- x run speed: a key pushes in the air up to this speed along its axis [F]...
+	AIR_LIMIT_LOW = 0.5, -- ...and with Ctrl held only up to this part of it [F]
+	AIR_LOSS = 0.138, -- part of the speed lost per second along an axis on which no key pushes [F]
+	-- seconds after a take-off with GROUND_PUSH instead of AIR_PUSH, not out of a slide: most of the speed of a hop chain.
+	-- On the film it is 0.14 from the touch, and our hop stands about 0.05 of that. [F]
+	HOP_PUSH_TIME = 0.09,
+
+	-- slide (hold Ctrl): no steering, no limit of speed [F]
+	SLIDE_PULL = 101, -- on a slope: speed gained per second = this x sin x cos of its angle; uphill it is lost [F]
+	SLIDE_BRAKE = 0.4, -- x run speed lost per second on flat ground [F: 0.05 to 0.65]
 	SLIDE_MIN = 0.5, -- x run speed: slower than this the slide ends on flat ground
-	SLIDE_FRICTION = 12, -- speed lost per second, the same at every speed [M]
-	SLIDE_TURN = 90, -- degrees per second
-	SLIDE_TURN_LOSS = 0.008, -- part of the speed lost with every degree of a turn [M: turning costs speed]
-	SLOPE_ACCEL = 90, -- speed gained per second = this * sin * cos of the slope angle; uphill it is lost
-	SLOPE_MIN = 0.12, -- slopes flatter than this (sin * cos) count as flat ground
-	FALL_TO_SPEED = 0.6, -- part of the fall that turns into speed when you land sliding on a slope
+	SLOPE_MIN = 0.12, -- slopes flatter than this (sin x cos) count as flat ground
+	-- landing with Ctrl held
+	SLIDE_LANDING = 0.93, -- downhill: this much more of the speed that a fall gives on a slope [F]
+	SLIDE_PUSH = 6.7, -- studs per second: one push to the held keys, twice as much downhill [F]
 
-	-- bunny hop: every hop is a separate press and only keeps the speed [M]
-	HOP_BEFORE = 0.1, -- jump pressed at most this long before landing...
-	HOP_AFTER = 0.1, -- ...or after it: no speed is lost. Later the ground slows you down [M: "a few frames"]
+	-- bunny hop: every hop is a separate press, holding the key does nothing
+	HOP_CONTACT = 0.033, -- seconds on the ground before a hop [F: two frames]
+	HOP_BEFORE = 0.1, -- jump pressed at most this long before landing still counts; after landing there is FREE_TIME
 	HOP_TOUCH = 0.05, -- added to both on touch screens
 	MASH_TIME = 0.3, -- a press this soon after a wasted one is mashing, not timing...
 	MASH_LOSS = 0.5, -- ...and that hop loses this part of the speed above run speed
-	MASH_LOSS_SLIDE = 0.3, -- the same with the slide held
-
-	-- camera: it does not change a flight or a slide, only what the keys mean the next time
-	NEW_DIRECTION = 20, -- degrees the stick has to move to count as a new direction; keys always do
-	LANDING_TURN = 45, -- degrees: at every landing the flight can turn this far to where you look, without losing speed
-
-	-- flight: speed comes from steering at an angle to the flight (change between W+D and W+A with every hop)
-	AIR_ACCEL = 60, -- up to the speed you would run at
-	CROUCH_ACCEL = 0.3, -- x AIR_ACCEL with the slide held [M]
-	GAIN_FROM = 30, -- degrees between the flight and the steering: below this nothing changes [M]...
-	GAIN_BEST = 45, -- ...here you gain the most [M]...
-	GAIN_TO = 60, -- ...and above this you slow down [M]
-	GAIN_SHRINK = 0.1, -- these angles get smaller with speed [M]: divided by 1 + this for every run speed above the first
-	AIR_GAIN = 0.9, -- x run speed gained per second at the best angle
-	AIR_STEER = 2, -- x run speed: the sideways pull, so the faster you fly, the slower you turn [M]
-	AIR_BRAKE = 40, -- speed lost per second when steering sideways or back
 
 	-- jump
-	JUMP_HEIGHT = 8, -- studs; mobs climb at most 8 (Moby.PRZ_MAX_WSPIN), a higher jump would reach places safe from them
-	JUMP_TIME = 1, -- seconds in the air on flat ground [M: 1.0 to 1.15]; gravity comes from these two numbers
-	SLOPE_JUMP = 0.25, -- part of the jump that pushes away from a slope: faster downhill, slower uphill [M]
+	JUMP_HEIGHT = 11, -- studs [F]
+	JUMP_TIME = 1.257, -- seconds in the air on flat ground [F]; gravity comes from these two numbers
+	JUMP_UPHILL = 0.73, -- this part of the upward speed along a slope is added to the jump; downhill all of it is taken [F]
 	COYOTE_TIME = 0.1, -- a jump this long after walking off an edge is still the normal one
 
 	-- look
 	SLIDE_LOWER = 1.2, -- studs the body goes down in a slide
-	FOV_EXTRA = 14, -- degrees added to the camera...
-	FOV_FULL = 4, -- ...all of them at this many run speeds
+	FOV = 85, -- degrees, the same at every speed [F]
+	CAMERA_DISTANCE = 21, -- studs [F]; the player can still zoom
+	CAMERA_HEIGHT = 7.5, -- studs above the feet: the point the camera looks at [F]
+	LANDING_KICK = 1.4, -- studs the camera drops at a landing [F]...
+	LANDING_KICK_TIME = 0.1, -- ...seconds to its lowest point; after about 0.6 it is back [F]
+	LANDING_KICK_FALL = 10, -- studs per second: nothing when he falls slower than this [F]
 }

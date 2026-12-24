@@ -114,7 +114,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki. Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop na wyczucie, lot, dodatkowe skoki, własna grawitacja gracza. Opis niżej. |
-| `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`) oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Wymaga wyłączonego `StarterPlayer.EnableMouseLockOption` (ustawienie miejsca, skrypt nie może go zmienić). |
+| `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`), podczas pisania na czacie oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Ustawia też widok z Megabonka: pole widzenia 85°, 21 studsów odległości na start, punkt patrzenia 7,5 studsa nad stopami i krótkie ugięcie przy lądowaniu. Wymaga ustawień miejsca, których skrypt nie może zmienić: w `StarterPlayer` wyłączone `EnableMouseLockOption`, a `DevTouchCameraMovementMode` i `DevComputerCameraMovementMode` na `Classic` (tryb Follow sam obraca kamerę, a to dawałoby prędkość za darmo). |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
@@ -123,15 +123,19 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 
 ### Movement (prototyp)
 
-Zasady są w `ReplicatedStorage.MovementModel` (same liczby, bez obiektów), a wszystkie wartości w `ReplicatedStorage.MovementConfig`. `Movement` co klatkę podaje Humanoidowi kierunek i prędkość, więc **`WalkSpeed` ustawiony przez serwer nie zmienia już prędkości gracza**. Serwer steruje ruchem przez atrybuty `MoveSpeed`, `ExtraJumps` i `Choosing`.
+Zasady są w `ReplicatedStorage.MovementModel` (same liczby, bez obiektów), a wszystkie wartości w `ReplicatedStorage.MovementConfig`. `Movement` co klatkę wpisuje postaci własną prędkość (`AssemblyLinearVelocity`) i podaje Humanoidowi tę samą, żeby niczego nie poprawiał. Dlatego **`WalkSpeed` ustawiony przez serwer nie zmienia prędkości gracza**. Humanoid pilnuje już tylko wysokości nad ziemią, stanów, animacji i dźwięków. Serwer steruje ruchem przez atrybuty `MoveSpeed`, `ExtraJumps` i `Choosing`.
 
-- Bunnyhop: każdy skok to osobne naciśnięcie, przytrzymana spacja daje tylko jeden. Naciśnięcie od 0,1 s przed lądowaniem do 0,1 s po nim (na dotyku 0,15 s) zachowuje całą prędkość, ale nic nie dodaje. Spóźnione kosztuje prędkość, za wczesne przepada. Kolejne naciśnięcie do 0,3 s po nietrafionym to klepanie na oślep: skok jest, ale zabiera połowę prędkości ponad bieg, a z wciśniętym ślizgiem 30%.
-- Lot: tu rośnie prędkość. Gracz musi sterować pod kątem 30-60° do kierunku lotu, najlepiej 45°, a powyżej 60° hamuje. W praktyce trzeba zmieniać W+D i W+A przy kolejnych skokach. Im szybciej leci, tym mniejsze są te kąty i tym wolniej skręca. Bez klawiszy prędkość się nie zmienia.
-- Kamera: sam jej obrót nie zmienia prędkości ani toru lotu i ślizgu. Klawisze znaczą „tam, gdzie patrzę” podczas biegu i w chwili, gdy je zmieniasz. Przy każdym lądowaniu cały lot skręca bez utraty prędkości w stronę, w którą patrzy gracz, najwyżej o 45°.
-- Ślizg: bez pchnięcia na starcie. Na płaskim zawsze hamuje tak samo, skręcanie zabiera prędkość, w dół rampy przyspiesza, pod górę zwalnia. Zjazd z całej rampy zaczęty biegiem kończy się przy około 60 studsach/s.
-- Skok: 8 studsów i 1 s w powietrzu. Na rampie odpycha od zbocza, więc w dół przyspiesza, a pod górę zwalnia. Skrypt ustawia u siebie `workspace.Gravity` 64 zamiast 196,2. To dotyczy tylko klienta: jego postaci i luźnych obiektów, które sam symuluje. Serwer i moby mają zwykłą grawitację.
-- Bieg na skos (dwa klawisze) jest 1,41 raza szybszy, tylko na klawiaturze.
-- Granica prędkości: 6 prędkości biegu i 120 studsów/s.
+Bieg to 1,2 × `MoveSpeed`, czyli 19,2 studsa/s bez ulepszeń. Niżej „bieg” znaczy tę prędkość.
+
+- Klawisze działają osobno na dwóch osiach kamery: przód-tył i bok. Klawisz pcha tylko wtedy, gdy prędkość wzdłuż jego osi jest mniejsza od biegu. Dwa klawisze naraz dają 1,09 biegu. Siła pchania jest stała, więc z butami i innymi bonusami gracz biega szybciej, ale trochę dłużej się rozpędza.
+- Bunnyhop: każdy skok to osobne naciśnięcie, przytrzymana spacja daje tylko jeden. Naciśnięcie od 0,1 s przed lądowaniem do 0,07 s po nim (na dotyku po 0,05 s więcej) zachowuje całą prędkość. Później ziemia w ułamku sekundy hamuje do biegu. Za wczesne naciśnięcie przepada. Kolejne do 0,3 s po nietrafionym to klepanie na oślep: skok jest, ale zabiera połowę prędkości ponad bieg.
+- Lot: tu rośnie prędkość. Trzeba trzymać klawisz w bok (na przykład W+D) i obracać kamerę w tę samą stronę. Oś klawisza odwraca się wtedy od kierunku lotu i klawisz znów może pchać. Najmocniej pcha przez pierwsze 0,09 s po odbiciu, ale nie po skoku ze ślizgu. Na osi, na której nic nie pcha, prędkość spada o 13% na sekundę. Im szybciej gracz leci, tym wolniej trzeba obracać kamerę: od około 75° na sekundę przy prędkości biegu do około 35° przy czterech. Za szybki obrót zabiera prędkość. Z wciśniętym Ctrl klawisze pchają w locie tylko do połowy prędkości biegu.
+- Ślizg: nie da się nim skręcać. W dół zbocza przyspiesza bez końca, pod górę zwalnia, na płaskim powoli hamuje. Lądowanie z wciśniętym Ctrl na opadającym zboczu zamienia spadanie na prędkość w przód, prawie dwa razy mocniej niż lądowanie bez Ctrl.
+- Skok: 11 studsów i 1,26 s w powietrzu. Pod górę dodaje 73% prędkości wznoszenia, w dół zabiera całą prędkość opadania. Skrypt ustawia u siebie `workspace.Gravity` 55,7 zamiast 196,2. To dotyczy tylko klienta: jego postaci i luźnych obiektów, które sam symuluje. Serwer i moby mają zwykłą grawitację.
+- Szczyt rampy: powyżej 1,5 biegu gracz z niego wylatuje, wolniejszy trzyma się ziemi. Zbocza ponad 50° są ścianą.
+- Granica prędkości: 7 prędkości biegu i 140 studsów/s.
+- Stan `Landed`: Humanoid ląduje za wcześnie, jeszcze nad ziemią, i zmienia wtedy prędkość. Dlatego `Movement` wyłącza ten stan tuż nad ziemią i sam go ustawia w chwili lądowania.
+- `JumpHeight` to 0,01. Prędkość w górę wpisuje skrypt, a przy zerze Roblox chowa przycisk skoku na telefonie.
 - Dodatkowe skoki: karta Air Jump (najwyżej 2 poziomy) i przedmiot Spring Socks (bez limitu). Tuż przed lądowaniem spacja jest bunnyhopem i nie zużywa dodatkowego skoku.
 - Postać w ślizgu używa animacji siedzenia awatara, bo nie ma jeszcze własnej.
 - Prędkość liczy klient, jak przy zwykłym chodzeniu. Serwer jej nie sprawdza.
