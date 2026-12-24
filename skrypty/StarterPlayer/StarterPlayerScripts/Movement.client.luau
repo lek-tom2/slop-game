@@ -130,6 +130,7 @@ end
 local MIN_NORMAL = math.cos(math.rad(C.MAX_SLOPE))
 local STICK = 1.5 -- studs: the feet follow the ground when it falls away by less than this
 local FOLLOW = 15 -- per second: how fast the feet come back to the ground then
+local LEAN = 15 -- per second: how fast the sliding body leans with the slope
 local SLIPPERY = PhysicalProperties.new(0.7, 0, 0, 100, 100) -- otherwise the body sticks to walls in the air
 local JUMPING = Enum.HumanoidStateType.Jumping
 local RUNNING = Enum.HumanoidStateType.Running
@@ -150,6 +151,7 @@ local function start(character: Model)
 	end
 	local foundHumanoid = character:WaitForChild("Humanoid", 10)
 	local foundRoot = character:WaitForChild("HumanoidRootPart", 10)
+	local animator = foundHumanoid and foundHumanoid:WaitForChild("Animator", 10) :: Animator?
 	if not foundHumanoid or not foundRoot or player.Character ~= character or stop then
 		return
 	end
@@ -212,33 +214,45 @@ local function start(character: Model)
 
 	local fullHip: number? = nil -- the standing height, only while he is low
 	local pose: AnimationTrack? = nil
+	if animator and not isR6 then
+		local animation = Instance.new("Animation")
+		animation.AnimationId = C.SLIDE_ANIMATION
+		local track = animator:LoadAnimation(animation)
+		track.Priority = Enum.AnimationPriority.Action
+		track.Looped = true
+		pose = track
+	end
 	local function setPose(on: boolean)
-		if on and not pose and not isR6 then
-			-- the avatar's own sitting animation, until there is a slide animation
-			local animate = character:FindFirstChild("Animate")
-			local sit = animate and animate:FindFirstChild("sit")
-			local animation = sit and sit:FindFirstChildOfClass("Animation")
-			local animator = humanoid:FindFirstChildOfClass("Animator")
-			if animation and animator then
-				local track = animator:LoadAnimation(animation)
-				track.Priority = Enum.AnimationPriority.Action
-				track.Looped = true
-				pose = track
-			end
-		end
 		if pose and on ~= pose.IsPlaying then
 			if on then
-				pose:Play(0.05)
+				pose:Play(0.08)
 			else
-				pose:Stop(0.1)
+				pose:Stop(0.12)
 			end
 		end
+	end
+	-- in a slide the body leans with the slope (only this player sees it)
+	local lowerTorso = character:FindFirstChild("LowerTorso")
+	local hips = lowerTorso and lowerTorso:FindFirstChild("Root") :: any -- AnimationConstraint, or Motor6D on older rigs
+	local lean = Vector3.yAxis -- the way up of the body
+	local leaning: RBXScriptConnection? = nil
+	if hips and (hips:IsA("AnimationConstraint") or hips:IsA("Motor6D")) then
+		leaning = RunService.PreSimulation:Connect(function(dt)
+			local up = if pose and pose.IsPlaying and model.grounded then lastNormal else Vector3.yAxis
+			lean = lean:Lerp(up, 1 - math.exp(-LEAN * dt)).Unit
+			if lean.Y < 0.9999 then
+				local turn = root.CFrame.Rotation
+				local tilt = turn:Inverse() * CFrame.fromRotationBetweenVectors(Vector3.yAxis, lean) * turn
+				local now = hips.Transform
+				hips.Transform = CFrame.new(now.Position) * tilt * now.Rotation
+			end
+		end)
 	end
 	local function setLow(on: boolean)
 		if on and not fullHip and not isR6 then
 			local height = humanoid.HipHeight
 			fullHip = height
-			humanoid.HipHeight = math.max(height - C.SLIDE_LOWER, 0.3)
+			humanoid.HipHeight = height * (1 - C.SLIDE_LOWER)
 		elseif fullHip and not on then
 			humanoid.HipHeight = fullHip
 			fullHip = nil
@@ -463,6 +477,9 @@ local function start(character: Model)
 		stop = nil
 		RunService:UnbindFromRenderStep("PlayerMovement")
 		partAdded:Disconnect()
+		if leaning then
+			leaning:Disconnect()
+		end
 		workspace.Gravity = Model.GRAVITY
 	end
 end

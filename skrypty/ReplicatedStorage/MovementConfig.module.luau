@@ -23,6 +23,9 @@ return {
 	AIR_PUSH = 42.6, -- like GROUND_PUSH [F]
 	AIR_LIMIT = 0.97, -- x run speed: a key pushes in the air up to this speed along its axis [F]...
 	AIR_LIMIT_LOW = 0.5, -- ...and with Ctrl held only up to this part of it [F]
+	-- How fast hopping builds up speed: this part of the speed that a flight gives above run speed. 1 is like the film (up to
+	-- about 76 studs per second), 0.4 gives about half of it after one hop and at most about 52. Turning stays the same.
+	AIR_GAIN = 0.4,
 	AIR_LOSS = 0.138, -- part of the speed lost per second along an axis on which no key pushes [F]
 	-- seconds after a take-off with GROUND_PUSH instead of AIR_PUSH, not out of a slide: most of the speed of a hop chain.
 	-- On the film it is 0.14 from the touch, and our hop stands about 0.05 of that. [F]
@@ -51,7 +54,8 @@ return {
 	COYOTE_TIME = 0.1, -- a jump this long after walking off an edge is still the normal one
 
 	-- look
-	SLIDE_LOWER = 1.2, -- studs the body goes down in a slide
+	SLIDE_LOWER = 0.4, -- part of the standing height the body goes down in a slide
+	SLIDE_ANIMATION = "rbxassetid://77016415900853", -- made by budowanie/SlideAnimation.build.luau
 	FOV = 85, -- degrees, the same at every speed [F]
 	CAMERA_DISTANCE = 21, -- studs [F]; the player can still zoom
 	CAMERA_HEIGHT = 7.5, -- studs above the feet: the point the camera looks at [F]

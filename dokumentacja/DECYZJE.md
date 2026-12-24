@@ -58,6 +58,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
   - [Use of Bunnyhop](https://steamcommunity.com/app/3405340/discussions/0/685242695859467969/): osobne naciśnięcie na każdy skok;
   - [Movement Guide](https://gamer-guides.com/megabonk/movement-guide/): prędkości i czas lotu.
 - Z filmu nie dało się odczytać i dobrało to AI, można zmieniać w `MovementConfig`: długość okna na skok przed lądowaniem, karę za klepanie, hamowanie ślizgu na płaskim, granice prędkości, prędkość, od której gracz wylatuje ze szczytu rampy, i najbardziej strome zbocze, po którym się chodzi.
+- W locie prędkość ma rosnąć wolniej niż na filmie (właściciel po teście, 24.12.2026: za szybko i za dużo). Wartość `AIR_GAIN` = 0,4 dobrało AI. Ślizg ma mieć własną animację (właściciel, 24.12.2026).
 - Skok ma 11 studsów i trwa 1,26 s, bo tyle wychodzi z filmu (1,57 wzrostu postaci). Moby wspinają się najwyżej na 8 studsów, więc gracz wskoczy na rzeczy, na które mob nie wejdzie. Co z tym zrobić, właściciel jeszcze nie zdecydował.
 
 ## Skrzynie

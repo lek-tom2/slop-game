@@ -47,14 +47,22 @@ local function fly(s: State, i: Input, right: Vector3, forward: Vector3, dt: num
 	local step = (if s.airTime < C.HOP_PUSH_TIME then C.GROUND_PUSH else C.AIR_PUSH) * dt
 	local limit = C.AIR_LIMIT * i.runSpeed * (if i.slide then C.AIR_LIMIT_LOW else 1)
 	local lost = 1 - math.exp(-C.AIR_LOSS * dt)
+	local loss = Vector3.zero
 	local function along(v: Vector3, axis: Vector3, key: number): Vector3
 		local speed = v:Dot(axis)
 		if key == 0 or speed * math.sign(key) >= limit * math.abs(key) then -- nothing pushes here
-			return v - axis * (speed * lost)
+			loss += axis * (speed * lost)
+			return v
 		end
 		return push(v, axis, key, limit, step)
 	end
-	return along(along(s.velocity, right, i.keys.X), forward, i.keys.Y)
+	local v = along(along(s.velocity, right, i.keys.X), forward, i.keys.Y)
+	-- the direction turns in full, but only a part of the speed gained above run speed counts
+	local before = math.max(s.velocity.Magnitude, i.runSpeed)
+	if v.Magnitude > before then
+		v = withSpeed(v, before + (v.Magnitude - before) * C.AIR_GAIN)
+	end
+	return v - loss
 end
 
 local function run(s: State, i: Input, right: Vector3, forward: Vector3, dt: number): Vector3
