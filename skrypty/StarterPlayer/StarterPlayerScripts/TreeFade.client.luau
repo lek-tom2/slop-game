@@ -2,7 +2,7 @@
 -- Only on this player's screen: LocalTransparencyModifier is never sent to the server, and collisions stay as they were.
 -- The engine's own part search finds the trunks nearby a few times a second, so the cost does not grow with the map.
 local DISTANCE = 14 -- studs from the trunk, sideways, at which a tree starts to fade (crowns reach 8-16 studs)
-local TRANSPARENCY = 0.6 -- of a faded tree: 0 = solid, 1 = invisible
+local TRANSPARENCY = 0.5 -- of a faded tree: 0 = solid, 1 = invisible
 local FADE_TIME = 0.2 -- seconds of the change, both ways
 local MARGIN = 2 -- extra studs before the tree turns solid again, so it does not flicker at the edge
 local CHECK_EVERY = 0.15 -- seconds between two searches
