@@ -14,16 +14,13 @@ local Moby = require(script.Parent:WaitForChild("Moby"))
 local M = {}
 M.PROMIEN = 15 -- z tylu studsów (w poziomie) gracz zbiera kryształek
 M.PIONOWO = 21 -- i najwyżej tyle wyżej albo niżej od jego stóp
-M.MAX = 500 -- przy większej liczbie najstarszy oddaje exp najbliższemu (exp nie przepada)
-M.CO_ILE = 0.1 -- co ile sekund serwer sprawdza zbieranie
+M.MAX = 1000 -- przy większej liczbie najstarszy łączy się od razu, nie czekając M.LACZ_PO (exp nie przepada)
+M.CO_ILE = 0.1 -- co ile sekund serwer sprawdza zbieranie i łączenie
 M.LOT = 0.3 -- sekund leci zebrany kryształek; potem gracz dostaje exp (KulkiWidok czyta to z atrybutu)
+M.WIDAC = 6 * Mapa.ROZMIAR -- od tylu studsów od gracza (6 kafli) kryształek nie jest u niego wczytany; exp zostaje (też atrybut)
 M.FIOLETOWY = 5 -- od tylu expa kryształek jest fioletowy, poniżej niebieski
 M.CZERWONY = 25 -- a od tylu czerwony
--- łączenie: kryształki leżące blisko siebie sumują exp w jeden
-M.LACZ_ILE = 2 -- tyle sztuk wystarczy
-M.LACZ_PO = 30 -- tyle sekund gry każdy musi już leżeć
-M.LACZ_DALEKO = 3 * Mapa.ROZMIAR -- i tyle co najmniej mieć do najbliższego gracza: 3 kafle (192 studsy)
-M.LACZ_KOMORKA = 14 -- łączą się leżące w jednym kwadracie o tym boku (siatka co sekundę przesuwa się losowo)
+M.LACZ_PO = 180 -- po tylu sekundach gry kryształek wlatuje w najbliższy i oddaje mu exp, a tamten liczy czas od nowa
 
 local NAD_ZIEMIA = 1.1 -- środek kryształka nad podłożem
 local SKALA = 32 -- pozycje wysyłane w 1/32 studsa, jak przy mobach
@@ -31,13 +28,15 @@ local SKALA = 32 -- pozycje wysyłane w 1/32 studsa, jak przy mobach
 local zdalne = RS:FindFirstChild("KulkiZdarzenia") or Instance.new("RemoteEvent")
 zdalne.Name = "KulkiZdarzenia"
 zdalne:SetAttribute("Lot", M.LOT)
+zdalne:SetAttribute("Widac", M.WIDAC)
 zdalne.Parent = RS
 
 local kulki = {} -- [id] = { x, y, z, exp, od }
 local wLocie = {} -- zebrane, lecą do gracza: { gracz, postac, exp, zostalo }
 local liczba, licznik = 0, 0
 local czasGry = 0 -- stoi w pauzie
-local nowe, zebrane, usuniete, wszystko = {}, {}, {}, false -- do wysłania w tej klatce
+local nowe, zebrane, wszystko = {}, {}, false -- do wysłania w tej klatce
+local polaczone = {} -- też: { który, w który, kolor po połączeniu }
 
 function M.liczba()
 	return liczba
@@ -47,19 +46,12 @@ local function kolor(exp) -- 1 = niebieski, 2 = fioletowy, 3 = czerwony (wzory: 
 	return if exp >= M.CZERWONY then 3 elseif exp >= M.FIOLETOWY then 2 else 1
 end
 
-local function usun(id)
-	kulki[id] = nil
-	nowe[id] = nil
-	liczba -= 1
-	table.insert(usuniete, id)
-end
-
 function M.wyczysc()
 	table.clear(kulki)
 	table.clear(wLocie)
 	table.clear(nowe)
 	table.clear(zebrane)
-	table.clear(usuniete)
+	table.clear(polaczone)
 	liczba = 0
 	wszystko = true
 end
@@ -74,71 +66,16 @@ local function dodaj(x, y, z, exp, od)
 	liczba += 1
 end
 
--- kryształki z listy oddają exp kryształkowi cel i znikają; gdy suma zmienia kolor, w miejscu celu staje nowy
-local function zlacz(cel, lista)
-	local k = kulki[cel]
-	local suma = k.exp
-	for _, id in lista do
-		if id ~= cel then
-			suma += kulki[id].exp
-			usun(id)
-		end
-	end
-	if kolor(suma) == kolor(k.exp) then
-		k.exp = suma
-	else
-		usun(cel)
-		dodaj(k.x, k.y, k.z, suma, k.od)
-	end
-end
-
-local function daleko(k, gracze)
-	for _, g in gracze do
-		local dx, dz = k.x - g.poz.X, k.z - g.poz.Z
-		if dx * dx + dz * dz < M.LACZ_DALEKO * M.LACZ_DALEKO then
-			return false
-		end
-	end
-	return true
-end
-
--- co sekundę: leżące od dawna i daleko od graczy łączą się w obrębie kwadratu, a zostaje ten, który ma najwięcej expa
--- (jedno przejście po wszystkich, bez porównywania par)
-local function polaczDalekie(gracze)
-	local kom = M.LACZ_KOMORKA
-	local px, py, pz = math.random() * kom, math.random() * kom, math.random() * kom
-	local grupy = {}
+-- najstarszy, jeśli leży już tyle sekund, wlatuje w najbliższy, gdziekolwiek ten jest (zebrane są już poza listą)
+local function polacz(sekund)
+	local stary, od = nil, czasGry - sekund
 	for id, k in kulki do
-		if czasGry - k.od >= M.LACZ_PO and daleko(k, gracze) then
-			local klucz = Vector3.new((k.x + px) // kom, (k.y + py) // kom, (k.z + pz) // kom)
-			local gr = grupy[klucz]
-			if gr then
-				table.insert(gr, id)
-			else
-				grupy[klucz] = { id }
-			end
-		end
-	end
-	for _, gr in grupy do
-		if #gr >= M.LACZ_ILE then
-			local cel = gr[1]
-			for _, id in gr do
-				if kulki[id].exp > kulki[cel].exp then
-					cel = id
-				end
-			end
-			zlacz(cel, gr)
-		end
-	end
-end
-
--- awaryjnie, gdy mimo to jest ich więcej niż MAX: najstarszy oddaje exp najbliższemu
-local function polacz()
-	local stary, od = nil, math.huge
-	for id, k in kulki do
-		if k.od < od then
+		if k.od <= od then
 			stary, od = id, k.od
 		end
+	end
+	if not stary or liczba < 2 then
+		return
 	end
 	local s = kulki[stary]
 	local cel, odl = nil, math.huge
@@ -148,7 +85,13 @@ local function polacz()
 			cel, odl = id, d
 		end
 	end
-	zlacz(cel, { stary })
+	local k = kulki[cel]
+	k.exp += s.exp
+	k.od = czasGry
+	kulki[stary] = nil
+	nowe[stary] = nil
+	liczba -= 1
+	table.insert(polaczone, { stary, cel, kolor(k.exp) })
 end
 
 local params = RaycastParams.new()
@@ -179,7 +122,7 @@ function M.upusc(pozycja, exp)
 	end
 	dodaj(pozycja.X, podloze(pozycja) + NAD_ZIEMIA, pozycja.Z, exp, czasGry)
 	if liczba > M.MAX then
-		polacz()
+		polacz(0)
 	end
 end
 
@@ -206,9 +149,9 @@ function M.wyslij(...)
 end
 
 local function wyslijZmiany()
-	if wszystko or next(nowe) or #zebrane > 0 or #usuniete > 0 then
-		M.wyslij(wszystko, usuniete, zebrane, spakuj(nowe))
-		nowe, zebrane, usuniete, wszystko = {}, {}, {}, false
+	if wszystko or next(nowe) or #zebrane > 0 or #polaczone > 0 then
+		M.wyslij(wszystko, polaczone, zebrane, spakuj(nowe))
+		nowe, zebrane, polaczone, wszystko = {}, {}, {}, false
 	end
 end
 
@@ -248,15 +191,10 @@ local function doloty(dt, gracze, przyZebraniu)
 	end
 end
 
-local doSprawdzenia, doLaczenia = 0, 1
+local doSprawdzenia = 0
 local function krok(dt, gracze, przyZebraniu)
 	if not Moby.pauza and #gracze > 0 then
 		czasGry += dt
-		doLaczenia -= dt
-		if doLaczenia <= 0 then
-			doLaczenia = 1
-			polaczDalekie(gracze)
-		end
 	end
 	doloty(dt, gracze, przyZebraniu)
 	doSprawdzenia -= dt
@@ -287,6 +225,7 @@ local function krok(dt, gracze, przyZebraniu)
 					table.insert(wLocie, { gracz = g.gracz, postac = g.postac, exp = suma, zostalo = M.LOT })
 				end
 			end
+			polacz(M.LACZ_PO) -- najwyżej jeden naraz: łączą się po kolei, a nie wszystkie w jednej klatce
 		end
 	end
 	wyslijZmiany()
