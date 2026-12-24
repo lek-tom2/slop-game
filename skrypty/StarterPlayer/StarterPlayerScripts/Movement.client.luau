@@ -327,9 +327,13 @@ local function start(character: Model)
 		-- the body has the velocity we gave it, unless it hit something: then the real one counts. Not where the slope
 		-- changes: there the Humanoid is wrong for a moment, it wants the speed of the old slope along the new one.
 		local flat = Vector3.new(real.X, 0, real.Z)
+		-- In a slide the body is low and lies on a steep ramp before the feet reach it. The ground that pushed it back in the
+		-- last frame counts as a landing, with the velocity from before the hit.
+		local touched = not model.grounded and gap < STICK and (real - wrote):Dot(normal) > 1
 		if
 			(flat - model.velocity).Magnitude > math.max(2, model.velocity.Magnitude * 0.05)
 			and not (model.grounded and normal:Dot(lastNormal) < 0.999)
+			and not touched
 		then
 			model.velocity, climb = flat, real.Y
 		end
@@ -345,7 +349,7 @@ local function start(character: Model)
 		end
 		-- on an edge the ground under the middle of the body is deeper, but the Humanoid stands
 		local onEdge = humanoid.FloorMaterial ~= Enum.Material.Air and real.Y > -2
-		local grounded = not rising and not steep and (gap < 0.2 or onEdge or (model.grounded and gap < stick))
+		local grounded = not rising and not steep and (gap < 0.2 or touched or onEdge or (model.grounded and gap < stick))
 		stuckFor = if grounded or real.Magnitude > 3 then 0 else stuckFor + dt
 		grounded = grounded or stuckFor > 0.4 -- wedged between rocks: a jump must get him out
 		-- The Humanoid lands too early, still above the ground, and changes the speed then. So close to the ground it may

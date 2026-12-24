@@ -37,13 +37,13 @@ return {
 	HOP_PUSH_TIME = 0.09,
 
 	-- slide (hold Ctrl): no steering, no limit of speed [F]
-	-- SPEED ^ 2: so much slower at the end of the same slope
-	SLIDE_PULL = 101 * SPEED ^ 2, -- on a slope: speed gained per second = this x sin x cos of its angle; uphill it is lost [F]
+	-- ramps speed the player up like on the film, without SPEED
+	SLIDE_PULL = 101, -- on a slope: speed gained per second = this x sin x cos of its angle; uphill it is lost [F]
 	SLIDE_BRAKE = 0.4, -- x run speed lost per second on flat ground [F: 0.05 to 0.65]
 	SLIDE_MIN = 0.5, -- x run speed: slower than this the slide ends on flat ground
 	SLOPE_MIN = 0.12, -- slopes flatter than this (sin x cos) count as flat ground
 	-- landing with Ctrl held
-	SLIDE_LANDING = 1.93 * SPEED - 1, -- downhill: this much more of the speed that a fall gives on a slope [F: 0.93]
+	SLIDE_LANDING = 0.93, -- downhill: this much more of the speed that a fall gives on a slope [F]
 	SLIDE_PUSH = 6.7 * SPEED, -- studs per second: one push to the held keys, twice as much downhill [F]
 
 	-- bunny hop: every hop is a separate press, holding the key does nothing
