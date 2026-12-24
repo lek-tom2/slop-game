@@ -11,6 +11,7 @@ ItemIcons.BY_NAME = {
 	["Blade"] = "🗡️",
 	["Hourglass"] = "⏳",
 	["Shield"] = "🛡️",
+	["Spring Socks"] = "🧦",
 	["Vampire Fang"] = "🦷",
 	["Quiver"] = "🏹",
 	["Crown"] = "👑",

@@ -46,6 +46,25 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Karty można wybierać klawiszami 1, 2, 3.
 - Te liczby ustalił właściciel (powodu nie podał): Boots +10% szybkości, Lucky Pebble +10% obrażeń, Light Sandals +10% szybkości, Bandage +20 max HP, Crown +60% obrażeń i +60% złota. Opis i działanie w `Ataki` mają się zgadzać, więc zmieniaj je razem.
 
+## Ruch
+
+- Wzorem ma być ruch z Megabonka: ślizg pod Ctrl, bunnyhop, dodatkowy skok z karty i ze skrzynki (właściciel, 23.12.2026). Na razie prototyp do oceny. Nazwy Air Jump i Spring Socks oraz rzadkość Rare dobrało AI, można je zmieniać.
+- Ruch ma być „jeden do 1” jak na nagraniu z Megabonka, które przysłał właściciel (24.12.2026). Film jest ważniejszy od poradników i od wyczucia AI. Odtwarzamy zasady i tempo własnym kodem, bez plików z tamtej gry.
+- Liczby z oznaczeniem [F] w `MovementConfig` AI zmierzyło na tym nagraniu klatka po klatce. Pierwsza postać z filmu liczy się za 7 studsów wzrostu, a jej zwykły bieg to wtedy 19,2 studsa/s, czyli 1,2 × `MoveSpeed`.
+- Trzymanie spacji nie daje bunnyhopu, każdy skok trzeba dobrze wyczuć (właściciel, 23.12.2026). W Megabonku każdy skok to też osobne naciśnięcie, ale klepanie na oślep, na przykład kółkiem myszy, tam działa. U nas kosztuje prędkość.
+- Mysz obraca kamerę cały czas, bez prawego przycisku (właściciel, 24.12.2026). Klawisz M do kursora dobrało AI. Obrót ma być bardzo lekko wygładzony (właściciel, 24.12.2026), siłę `CAMERA_DELAY` = 0,03 s dobrało AI.
+- Kamera wpływa na lot: gdy obraca się w stronę wciśniętego klawisza, lot skręca i przyspiesza, i stąd bierze się prędkość bunnyhopu. Właściciel chciał najpierw, żeby kamera nie miała wpływu na ruch, ale po porównaniu z filmem zdecydował: „Niech kamera skręca, tak jak na filmie” (24.12.2026).
+- Zanim był film, zasady Megabonka znaliśmy tylko od graczy, opisu od twórcy nie znaleźliśmy:
+  - [How To Go Fast](https://steamcommunity.com/sharedfiles/filedetails/?id=3580446535), pomiary na liczniku prędkości z gry: kąty w locie, bieg na skos, tarcie, lądowanie bez ślizgu i ze ślizgiem;
+  - [Bunny Hopping](https://steamcommunity.com/sharedfiles/filedetails/?id=3575226808): W+A albo W+D z obrotem kamery, skręcanie w ślizgu, odpychanie od zbocza;
+  - [How to go Fast](https://steamcommunity.com/sharedfiles/filedetails/?id=3573527777), komentarze: ślizg na płaskim tylko zwalnia;
+  - [Use of Bunnyhop](https://steamcommunity.com/app/3405340/discussions/0/685242695859467969/): osobne naciśnięcie na każdy skok;
+  - [Movement Guide](https://gamer-guides.com/megabonk/movement-guide/): prędkości i czas lotu.
+- Z filmu nie dało się odczytać i dobrało to AI, można zmieniać w `MovementConfig`: długość okna na skok przed lądowaniem, karę za klepanie, hamowanie ślizgu na płaskim, granice prędkości, prędkość, od której gracz wylatuje ze szczytu rampy, i najbardziej strome zbocze, po którym się chodzi.
+- Postać ma być trochę wolniejsza ogółem (właściciel po teście, 24.12.2026). `SPEED` = 0,87 zmniejsza bieg, lot i ślizg po płaskim o 13%, wartość dobrało AI. Ślizg z rampy rozpędzał za wolno (właściciel po następnym teście, 24.12.2026), więc rampy znów rozpędzają tak jak na filmie, bez `SPEED`.
+- W locie prędkość ma rosnąć wolniej niż na filmie (właściciel po teście, 24.12.2026: za szybko i za dużo). Po następnych testach właściciel chciał 62 studsów/s zamiast 52, więc `AIR_GAIN` to teraz 0,88 (było 0,4). AI przyjęło, że chodzi o serię 10 dobrych skoków. Ślizg ma mieć własną animację, bez płynnego przejścia: postać od razu leży i od razu stoi (właściciel, 24.12.2026).
+- Skok ma 11 studsów i trwa 1,26 s, bo tyle wychodzi z filmu (1,57 wzrostu postaci). Moby wspinają się najwyżej na 8 studsów, więc gracz wskoczy na rzeczy, na które mob nie wejdzie. Co z tym zrobić, właściciel jeszcze nie zdecydował.
+
 ## Skrzynie
 
 - 50 na całą mapę, ustawione raz na początku, nie wokół gracza.

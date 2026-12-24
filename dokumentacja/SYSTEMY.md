@@ -67,10 +67,10 @@ Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu a
 
 - **Bronie w grze** (`WEAPONS_IN_GAME`): Spear (na start, `START_WEAPON`), Boomerang, Orbit Stones i Acid Flask. Ich działanie jest w module `Weapons`, opisanym niżej. Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
 - **Na razie wyjęte z gry:** `Pocisk` (Bolt, celuje w 3D w najbliższego widocznego moba), `Aura` i `Ciecie` (Slash). Ich kod został w `Ataki`, a dopisanie nazwy do `WEAPONS_IN_GAME` przywraca broń.
-- **Ulepszenia:** Boots, Heart, Power, Clock, do 5 poziomu.
+- **Ulepszenia:** Boots, Heart, Power, Clock do 5 poziomu i Air Jump do 2 (pole `max`).
 - **Exp na kolejny level:** `5 + level * 5`.
 - **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
-- **Przedmioty:** 11 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
+- **Przedmioty:** 12 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
 - Pociski zatrzymuje ziemia (`podZiemia`), a celowanie pomija moby zasłonięte ziemią (`czystyStrzal`). Użyj obu w każdej nowej broni strzelającej (w `Weapons` to samo robią `underground` i `clearShot`). Drzewa, skały i ruiny pocisków nie zatrzymują.
 
 ### Weapons
@@ -116,11 +116,32 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `WeaponsView` | Rysuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. |
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki i ich łączenie (`CrystalMerge`). Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
+| `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop na wyczucie, lot, dodatkowe skoki, własna grawitacja gracza. Opis niżej. |
+| `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`), podczas pisania na czacie oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Ustawia też widok z Megabonka: pole widzenia 85°, 21 studsów odległości na start, punkt patrzenia 7,5 studsa nad stopami i krótkie ugięcie przy lądowaniu. Obrót jest bardzo lekko wygładzony: widok jest za myszą o `CAMERA_DELAY` (0,03 s), tak samo przy każdej liczbie klatek. Wymaga ustawień miejsca, których skrypt nie może zmienić: w `StarterPlayer` wyłączone `EnableMouseLockOption`, a `DevTouchCameraMovementMode` i `DevComputerCameraMovementMode` na `Classic` (tryb Follow sam obraca kamerę, a to dawałoby prędkość za darmo; wygładzanie też jest zrobione pod Classic). |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
 | `AdminPanel` | Panel admina, część bety. |
+
+### Movement (prototyp)
+
+Zasady są w `ReplicatedStorage.MovementModel` (same liczby, bez obiektów), a wszystkie wartości w `ReplicatedStorage.MovementConfig`. `Movement` co klatkę wpisuje postaci własną prędkość (`AssemblyLinearVelocity`) i podaje Humanoidowi tę samą, żeby niczego nie poprawiał. Dlatego **`WalkSpeed` ustawiony przez serwer nie zmienia prędkości gracza**. Humanoid pilnuje już tylko wysokości nad ziemią, stanów, animacji i dźwięków. Serwer steruje ruchem przez atrybuty `MoveSpeed`, `ExtraJumps` i `Choosing`.
+
+Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej „bieg” znaczy tę prędkość. `SPEED` na górze `MovementConfig` (teraz 0,87; 1 to prędkości z filmu) zmienia naraz bieg, lot i ślizg po płaskim. Wysokość i czas skoku oraz rozpędzanie na rampach w ślizgu (`SLIDE_PULL`, `SLIDE_LANDING`) zostają jak na filmie.
+
+- Klawisze działają osobno na dwóch osiach kamery: przód-tył i bok. Klawisz pcha tylko wtedy, gdy prędkość wzdłuż jego osi jest mniejsza od biegu. Dwa klawisze naraz dają 1,09 biegu. Siła pchania jest stała, więc z butami i innymi bonusami gracz biega szybciej, ale trochę dłużej się rozpędza.
+- Bunnyhop: każdy skok to osobne naciśnięcie, przytrzymana spacja daje tylko jeden. Naciśnięcie od 0,1 s przed lądowaniem do 0,07 s po nim (na dotyku po 0,05 s więcej) zachowuje całą prędkość. Później ziemia w ułamku sekundy hamuje do biegu. Za wczesne naciśnięcie przepada. Kolejne do 0,3 s po nietrafionym to klepanie na oślep: skok jest, ale zabiera połowę prędkości ponad bieg.
+- Lot: tu rośnie prędkość. Trzeba trzymać klawisz w bok (na przykład W+D) i obracać kamerę w tę samą stronę. Oś klawisza odwraca się wtedy od kierunku lotu i klawisz znów może pchać. Najmocniej pcha przez pierwsze 0,09 s po odbiciu, ale nie po skoku ze ślizgu. Na osi, na której nic nie pcha, prędkość spada o 13% na sekundę. Ile z tego zysku zostaje, mówi `AIR_GAIN` (teraz 0,88; 1 to tempo z filmu): po jednym skoku około 35 studsów/s, po dziesięciu około 62. Skręcanie działa w pełni. Im szybciej gracz leci, tym wolniej trzeba obracać kamerę: od około 80° na sekundę przy prędkości biegu do około 50° przy najwyższej. Za szybki obrót zabiera prędkość. Z wciśniętym Ctrl klawisze pchają w locie tylko do połowy prędkości biegu.
+- Ślizg: nie da się nim skręcać. W dół zbocza przyspiesza bez końca, pod górę zwalnia, na płaskim powoli hamuje. Lądowanie z wciśniętym Ctrl na opadającym zboczu zamienia spadanie na prędkość w przód, prawie dwa razy mocniej niż lądowanie bez Ctrl.
+- Skok: 11 studsów i 1,26 s w powietrzu. Pod górę dodaje 73% prędkości wznoszenia, w dół zabiera całą prędkość opadania. Skrypt ustawia u siebie `workspace.Gravity` 55,7 zamiast 196,2. To dotyczy tylko klienta: jego postaci i luźnych obiektów, które sam symuluje. Serwer i moby mają zwykłą grawitację.
+- Szczyt rampy: powyżej 1,5 biegu gracz z niego wylatuje, wolniejszy trzyma się ziemi. Zbocza ponad 50° są ścianą.
+- Granica prędkości: 7 prędkości biegu i 122 studsy/s.
+- Stan `Landed`: Humanoid ląduje za wcześnie, jeszcze nad ziemią, i zmienia wtedy prędkość. Dlatego `Movement` wyłącza ten stan tuż nad ziemią i sam go ustawia w chwili lądowania.
+- `JumpHeight` to 0,01. Prędkość w górę wpisuje skrypt, a przy zerze Roblox chowa przycisk skoku na telefonie.
+- Dodatkowe skoki: karta Air Jump (najwyżej 2 poziomy) i przedmiot Spring Socks (bez limitu). Tuż przed lądowaniem spacja jest bunnyhopem i nie zużywa dodatkowego skoku.
+- Ślizg ma własną animację (`SLIDE_ANIMATION`, robi ją `budowanie/SlideAnimation.build.luau`), tylko dla postaci R15. Widzą ją wszyscy. Nie ma przejścia: postać od razu leży i od razu stoi. Pochylenie ciała razem ze zboczem dokłada skrypt i widzi je tylko sam gracz.
+- Prędkość liczy klient, jak przy zwykłym chodzeniu. Serwer jej nie sprawdza.
 
 ## Wspólne (`ReplicatedStorage`)
 
@@ -144,7 +165,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
 | `WeaponEvents` | serwer do klienta | co rysuje `WeaponsView`, tworzone przy starcie gry |
 
-Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina.
+Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina.
 
 ## Czego nie ma w repozytorium
 
