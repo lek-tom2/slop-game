@@ -212,6 +212,9 @@ RunService.PreRender:Connect(function(dt)
 		local position = body.Position
 		golem.root.CFrame = body.CFrame * golem.offset + Vector3.new(0, arcHeight(golem), 0)
 		local way = ((position - golem.last) * Vector3.new(1, 0, 1)).Magnitude
+		if body:GetAttribute("Wychodzi") then
+			way = 0 -- still coming out of the ground (MobyWidok): the shake to the sides is not walking
+		end
 		golem.last = position
 
 		local attack, waiting = golem.attack, golem.waiting

@@ -4,7 +4,7 @@
 -- i po wolniejszych mobach wspinają się powoli, rampą wchodzą i schodzą normalnie.
 -- Pojawiają się i chodzą tylko na mapie. Moby dalej niż ZASIEG_BLISKO od
 -- najbliższego gracza sprawdzają kierunek co ok. sekundę i nie zderzają się ze sobą (oszczędza serwer).
--- Dalej niż ZASIEG_SZYBKO idą szybciej; gdy prawie wszystkie są daleko, najstarszy daleki przenosi się bliżej gracza.
+-- Dalej niż ZASIEG_SZYBKO idą szybciej; gdy co najmniej PROG_ZGUBIONYCH mobów jest daleko, najstarszy daleki przenosi się bliżej gracza.
 -- Każdy nowy i przeniesiony mob najpierw wychodzi z ziemi (ReplicatedStorage.MobyWychodzenie): stoi, nie rani i nie rzuca,
 -- ale można go trafić. Wysuwanie, trzęsienie i pył rysuje gracz (StarterPlayerScripts.MobyWidok).
 -- Zasada Tomka: wrogowie walczący z bliska nie mają animacji ataku, ranią od razu po dotknięciu gracza i nie stają.
@@ -77,7 +77,7 @@ M.ZASIEG_BLISKO = 180 -- dalej od najbliższego gracza: kierunek rzadziej i bez 
 M.CO_ILE_DALEKO = 1 -- sekund między sprawdzeniami kierunku dalekiego moba
 M.ZASIEG_SZYBKO = 256 -- dalej niż 4 kafelki od najbliższego gracza mob idzie szybciej
 M.MNOZNIK_DALEKO = 1.5
-M.PROG_ZGUBIONYCH = 0.6 -- gdy tyle mobów jest dalej niż ZASIEG_BLISKO, najstarszy z nich przenosi się bliżej gracza (po jednym na klatkę)
+M.PROG_ZGUBIONYCH = 0.4 -- gdy tyle mobów jest dalej niż ZASIEG_BLISKO, najstarszy z nich przenosi się bliżej gracza (po jednym na klatkę)
 M.POJAWIANIE_OD = 70 -- najbliżej gracza, jak mob może się pojawić (zwykle i tak 100-120)
 M.DALEJ_PRZED_GRACZEM = 0.4 -- biegnący gracz: przed nim moby pojawiają się do 40% dalej (najwyżej 168, poniżej ZASIEG_BLISKO)
 M.MAX_STOS = math.huge -- bez limitu pięter (piramida zostaje: wejść można tylko na moba na ziemi albo na dwóch innych)

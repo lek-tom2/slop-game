@@ -200,6 +200,9 @@ RunService.PreRender:Connect(function(dt)
 		local d = s.zalegly
 		s.zalegly = 0
 		local droga = ((poz - s.poz) * Vector3.new(1, 0, 1)).Magnitude
+		if mob:GetAttribute("Wychodzi") then
+			droga = 0 -- wychodzi z ziemi (MobyWidok): przesuw w bok to nie chód
+		end
 		s.poz = poz
 		s.v += (droga / d - s.v) * math.min(1, d * 6)
 		s.waga = math.clamp(s.waga + (if s.v > 1.5 then d else -d) * 6, 0, 1)
