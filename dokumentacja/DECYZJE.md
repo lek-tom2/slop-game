@@ -48,6 +48,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wzorem ma być ruch z Megabonka: ślizg pod Ctrl, bunnyhop, dodatkowy skok z karty i ze skrzynki (właściciel, 23.12.2026). Na razie prototyp do oceny. Nazwy Air Jump i Spring Socks oraz rzadkość Rare dobrało AI, można je zmieniać.
 - Ruch ma być bardzo podobny do Megabonka, „w 100%” (właściciel, 23.12.2026). Odtwarzamy zasady i tempo własnym kodem, bez plików z tamtej gry.
 - Trzymanie spacji nie daje bunnyhopu, każdy skok trzeba dobrze wyczuć (właściciel, 23.12.2026). W Megabonku każdy skok to też osobne naciśnięcie, ale klepanie na oślep, na przykład kółkiem myszy, tam działa. U nas kosztuje prędkość.
+- Mysz obraca kamerę cały czas, bez prawego przycisku, a kamera nie ma wpływu na poruszanie się (właściciel, 24.12.2026). AI rozumie to tak: sam obrót kamery nie rozpędza, nie hamuje i nie skręca lotu ani ślizgu, ale W dalej znaczy „tam, gdzie patrzę”. W Megabonku rozpędza właśnie obrót kamery, u nas zmiana klawiszy. Klawisz M do kursora i skręt do 45° przy lądowaniu dobrało AI.
 - Zasady Megabonka znamy tylko od graczy, opisu od twórcy nie znaleźliśmy:
   - [How To Go Fast](https://steamcommunity.com/sharedfiles/filedetails/?id=3580446535), pomiary na liczniku prędkości z gry: kąty w locie, bieg na skos, tarcie, lądowanie bez ślizgu i ze ślizgiem;
   - [Bunny Hopping](https://steamcommunity.com/sharedfiles/filedetails/?id=3575226808): W+A albo W+D z obrotem kamery, skręcanie w ślizgu, odpychanie od zbocza;

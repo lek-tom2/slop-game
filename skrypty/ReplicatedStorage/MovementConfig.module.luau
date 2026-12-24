@@ -29,7 +29,11 @@ return {
 	MASH_LOSS = 0.5, -- ...and that hop loses this part of the speed above run speed
 	MASH_LOSS_SLIDE = 0.3, -- the same with the slide held
 
-	-- flight: speed comes from steering at an angle to the flight (hold W+D and turn the camera right, or W+A and left)
+	-- camera: it does not change a flight or a slide, only what the keys mean the next time
+	NEW_DIRECTION = 20, -- degrees the stick has to move to count as a new direction; keys always do
+	LANDING_TURN = 45, -- degrees: at every landing the flight can turn this far to where you look, without losing speed
+
+	-- flight: speed comes from steering at an angle to the flight (change between W+D and W+A with every hop)
 	AIR_ACCEL = 60, -- up to the speed you would run at
 	CROUCH_ACCEL = 0.3, -- x AIR_ACCEL with the slide held [M]
 	GAIN_FROM = 30, -- degrees between the flight and the steering: below this nothing changes [M]...

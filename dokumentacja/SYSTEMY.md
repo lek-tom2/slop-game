@@ -114,6 +114,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki. Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop na wyczucie, lot, dodatkowe skoki, własna grawitacja gracza. Opis niżej. |
+| `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`) oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Wymaga wyłączonego `StarterPlayer.EnableMouseLockOption` (ustawienie miejsca, skrypt nie może go zmienić). |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
@@ -125,7 +126,8 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 Zasady są w `ReplicatedStorage.MovementModel` (same liczby, bez obiektów), a wszystkie wartości w `ReplicatedStorage.MovementConfig`. `Movement` co klatkę podaje Humanoidowi kierunek i prędkość, więc **`WalkSpeed` ustawiony przez serwer nie zmienia już prędkości gracza**. Serwer steruje ruchem przez atrybuty `MoveSpeed`, `ExtraJumps` i `Choosing`.
 
 - Bunnyhop: każdy skok to osobne naciśnięcie, przytrzymana spacja daje tylko jeden. Naciśnięcie od 0,1 s przed lądowaniem do 0,1 s po nim (na dotyku 0,15 s) zachowuje całą prędkość, ale nic nie dodaje. Spóźnione kosztuje prędkość, za wczesne przepada. Kolejne naciśnięcie do 0,3 s po nietrafionym to klepanie na oślep: skok jest, ale zabiera połowę prędkości ponad bieg, a z wciśniętym ślizgiem 30%.
-- Lot: tu rośnie prędkość. Gracz musi sterować pod kątem 30-60° do kierunku lotu, najlepiej 45°, a powyżej 60° hamuje. W praktyce W+D i płynny obrót kamery w prawo albo W+A i w lewo. Im szybciej leci, tym mniejsze są te kąty i tym wolniej skręca. Bez klawiszy prędkość się nie zmienia.
+- Lot: tu rośnie prędkość. Gracz musi sterować pod kątem 30-60° do kierunku lotu, najlepiej 45°, a powyżej 60° hamuje. W praktyce trzeba zmieniać W+D i W+A przy kolejnych skokach. Im szybciej leci, tym mniejsze są te kąty i tym wolniej skręca. Bez klawiszy prędkość się nie zmienia.
+- Kamera: sam jej obrót nie zmienia prędkości ani toru lotu i ślizgu. Klawisze znaczą „tam, gdzie patrzę” podczas biegu i w chwili, gdy je zmieniasz. Przy każdym lądowaniu cały lot skręca bez utraty prędkości w stronę, w którą patrzy gracz, najwyżej o 45°.
 - Ślizg: bez pchnięcia na starcie. Na płaskim zawsze hamuje tak samo, skręcanie zabiera prędkość, w dół rampy przyspiesza, pod górę zwalnia. Zjazd z całej rampy zaczęty biegiem kończy się przy około 60 studsach/s.
 - Skok: 8 studsów i 1 s w powietrzu. Na rampie odpycha od zbocza, więc w dół przyspiesza, a pod górę zwalnia. Skrypt ustawia u siebie `workspace.Gravity` 64 zamiast 196,2. To dotyczy tylko klienta: jego postaci i luźnych obiektów, które sam symuluje. Serwer i moby mają zwykłą grawitację.
 - Bieg na skos (dwa klawisze) jest 1,41 raza szybszy, tylko na klawiaturze.

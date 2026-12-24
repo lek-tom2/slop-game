@@ -81,10 +81,18 @@ touchBinding.Parent = slideAction
 slideAction.Parent = context
 context.Parent = RS
 
-local function steering(action: InputAction): Vector3
-	local move = action:GetState() :: Vector2 -- Y is forward
+local function cameraYaw(): number
 	local camera = workspace.CurrentCamera
-	if not camera or move.Magnitude < 0.05 then
+	if not camera then
+		return 0
+	end
+	local _, yaw = camera.CFrame:ToOrientation()
+	return yaw
+end
+
+-- move: Y is forward; yaw: which way forward is
+local function steering(move: Vector2, yaw: number): Vector3
+	if move.Magnitude < 0.05 then
 		return Vector3.zero
 	end
 	if move.Magnitude > 1 then
@@ -94,7 +102,6 @@ local function steering(action: InputAction): Vector3
 		-- two keys at once are faster than one
 		move *= math.min(move.Magnitude / math.max(math.abs(move.X), math.abs(move.Y)), C.DIAGONAL)
 	end
-	local _, yaw = camera.CFrame:ToOrientation()
 	return CFrame.Angles(0, yaw, 0):VectorToWorldSpace(Vector3.new(move.X, 0, -move.Y))
 end
 
@@ -169,6 +176,8 @@ local function start(character: Model)
 	local pressedAt = -1 -- a jump press still waiting for the ground, -1 = none
 	local missedAt = -math.huge -- the last press that came to nothing
 	local mashed = false -- the waiting press came right after a missed one
+	local forward = cameraYaw() -- what the keys mean now; in a flight and in a slide it stays, whatever the camera does
+	local lastMove = Vector2.zero
 	local extraUsed = 0
 	local blockedFor = 0
 	local fallSpeed = 0 -- just before landing; the Humanoid stops the fall on its own
@@ -344,14 +353,36 @@ local function start(character: Model)
 			blockedFor = 0
 		end
 
+		-- Turning the camera alone never bends a flight or a slide. The keys mean "where I look" while running,
+		-- when they change, and again at every landing, where the whole speed turns with them.
+		local grace = C.HOP_AFTER + slack
+		local look = cameraYaw()
+		local move = action:GetState() :: Vector2
+		local still = move.Magnitude < 0.05
+		local changed = still ~= (lastMove.Magnitude < 0.05)
+			or (not still and move.Unit:Dot(lastMove.Unit) < math.cos(math.rad(C.NEW_DIRECTION)))
+		speed = model.velocity.Magnitude
+		if changed then
+			forward, lastMove = look, move
+		elseif grounded and not model.grounded then
+			local most = math.rad(C.LANDING_TURN)
+			local turn = math.clamp((look - forward + math.pi) % (2 * math.pi) - math.pi, -most, most)
+			forward += turn
+			if not still then
+				model.velocity = CFrame.Angles(0, turn, 0):VectorToWorldSpace(model.velocity)
+			end
+		elseif grounded and not model.sliding and (model.groundTime > grace or speed <= runSpeed * C.DIAGONAL + 0.1) then
+			forward = look
+		end
+
 		Model.step(model, {
-			wish = steering(action),
+			wish = steering(move, forward),
 			slide = slideAction:GetState() == true,
 			grounded = grounded,
 			normal = if grounded then groundNormal else Vector3.yAxis,
 			fallSpeed = fallSpeed,
 			runSpeed = runSpeed,
-			grace = C.HOP_AFTER + slack,
+			grace = grace,
 		}, dt)
 		if hop then
 			jumpNow(false)
