@@ -1,6 +1,6 @@
 --!strict
 -- ReplicatedStorage.MovementConfig: every number of the player movement and of the camera.
--- [F] = measured frame by frame on Tomek's recording of Megabonk (24.12.2026, first character); the height of that
+-- [F] = measured frame by frame on a recording of Megabonk (24.12.2026, first character); the height of that
 -- character counts as 7 studs. The other numbers are ours. "x run speed" grows with Boots and other bonuses.
 return {
 	RUN_SPEED = 1.2, -- run speed = this x MoveSpeed from the server (16) [F]
