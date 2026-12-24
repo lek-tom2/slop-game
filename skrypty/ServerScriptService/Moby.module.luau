@@ -4,7 +4,9 @@
 -- i po wolniejszych mobach wspinają się powoli, rampą wchodzą i schodzą normalnie.
 -- Pojawiają się i chodzą tylko na mapie. Moby dalej niż ZASIEG_BLISKO od
 -- najbliższego gracza sprawdzają kierunek co ok. sekundę i nie zderzają się ze sobą (oszczędza serwer).
--- Dalej niż ZASIEG_SZYBKO idą szybciej; gdy prawie wszystkie są daleko, najstarszy daleki znika.
+-- Dalej niż ZASIEG_SZYBKO idą szybciej; gdy prawie wszystkie są daleko, najstarszy daleki przenosi się bliżej gracza.
+-- Każdy nowy i przeniesiony mob najpierw wychodzi z ziemi (ReplicatedStorage.MobyWychodzenie): stoi, nie rani i nie rzuca,
+-- ale można go trafić. Wysuwanie, trzęsienie i pył rysuje gracz (StarterPlayerScripts.MobyWidok).
 -- Zasada Tomka: wrogowie walczący z bliska nie mają animacji ataku, ranią od razu po dotknięciu gracza i nie stają.
 -- Animację ma tylko atak z dystansu: klasyczny szkielet rzuca połówką żebra. Ruch kończyn robi klient: StarterPlayerScripts.MobyAnimacje.
 --
@@ -18,6 +20,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Mapa = require(script.Parent:WaitForChild("Mapa")) -- wysokość podłogi (losowe kwadraty)
+local WYCHODZENIE = require(game:GetService("ReplicatedStorage"):WaitForChild("MobyWychodzenie")) -- czas wychodzenia z ziemi
 local M = {}
 
 -- granice mapy: moby pojawiają się i chodzą tylko na niej (poza nią nie ma podłogi)
@@ -69,7 +72,7 @@ M.ZASIEG_BLISKO = 180 -- dalej od najbliższego gracza: kierunek rzadziej i bez 
 M.CO_ILE_DALEKO = 1 -- sekund między sprawdzeniami kierunku dalekiego moba
 M.ZASIEG_SZYBKO = 256 -- dalej niż 4 kafelki od najbliższego gracza mob idzie szybciej
 M.MNOZNIK_DALEKO = 1.5
-M.PROG_ZGUBIONYCH = 0.6 -- gdy tyle mobów jest dalej niż ZASIEG_BLISKO, najstarszy z nich znika (po jednym na klatkę)
+M.PROG_ZGUBIONYCH = 0.6 -- gdy tyle mobów jest dalej niż ZASIEG_BLISKO, najstarszy z nich przenosi się bliżej gracza (po jednym na klatkę)
 M.POJAWIANIE_OD = 70 -- najbliżej gracza, jak mob może się pojawić (zwykle i tak 100-120)
 M.DALEJ_PRZED_GRACZEM = 0.4 -- biegnący gracz: przed nim moby pojawiają się do 40% dalej (najwyżej 168, poniżej ZASIEG_BLISKO)
 M.MAX_STOS = math.huge -- bez limitu pięter (piramida zostaje: wejść można tylko na moba na ziemi albo na dwóch innych)
@@ -107,6 +110,7 @@ do
 		table.insert(nazwy, nazwa)
 	end
 	table.sort(nazwy)
+	assert(#nazwy < 64, "numer rodzaju musi się zmieścić w 6 bitach bajtu rodzaju (MobyRuch)")
 	local wzory = RepS:FindFirstChild("MobyWzory") or Instance.new("Folder")
 	wzory.Name = "MobyWzory"
 	wzory:ClearAllChildren()
@@ -132,7 +136,10 @@ local function idMoba(d)
 	return d.nr % 65536
 end
 
--- moby, które się ruszyły (albo nie były wysłane od sekundy); dalekie co 4. raz
+-- moby, które się ruszyły (albo nie były wysłane od sekundy); dalekie co 4. raz.
+-- Bajt rodzaju: numer rodzaju (1-63) + 64, gdy mob wychodzi z ziemi, + 128, gdy jest daleko od graczy.
+-- Wychodzący mob idzie w każdym pakiecie przez pierwsze 0,2 s (pakiet może zginąć), a jego wychodzenie liczy się
+-- od czasu pierwszego pakietu, w którym był: ten sam czas ma gracz, więc obaj kończą wychodzenie razem.
 local function wyslijRuch(dt, lista)
 	doWysylki -= dt
 	if doWysylki > 0 then
@@ -141,6 +148,7 @@ local function wyslijRuch(dt, lista)
 	doWysylki = math.max(doWysylki + SIEC_CO, 0)
 	nrWysylki += 1
 	local zegar = os.clock()
+	local teraz = workspace:GetServerTimeNow()
 	local wybrane, n = {}, 0
 	for _, e in lista do
 		local d = e.d
@@ -151,13 +159,17 @@ local function wyslijRuch(dt, lista)
 		local qy = math.clamp(math.round(d.dol * SIEC_SKALA), -32768, 32767)
 		local qz = math.clamp(math.round(d.z * SIEC_SKALA), -32768, 32767)
 		local qo = math.round((e.kat or 0) / (2 * math.pi) * 256) % 256
-		if qx ~= d.qx or qy ~= d.qy or qz ~= d.qz or qo ~= d.qo or zegar - (d.wyslano or 0) >= 1 then
-			d.qx, d.qy, d.qz, d.qo, d.wyslano = qx, qy, qz, qo, zegar
+		local qf = if d.wychodzi then 64 else 0
+		local swiezy = d.wychodzi and (d.wychodziStart == nil or teraz - d.wychodziStart < 0.2)
+		if qx ~= d.qx or qy ~= d.qy or qz ~= d.qz or qo ~= d.qo or qf ~= d.qf or swiezy or zegar - (d.wyslano or 0) >= 1 then
+			d.qx, d.qy, d.qz, d.qo, d.qf, d.wyslano = qx, qy, qz, qo, qf, zegar
+			if d.wychodzi and not d.wychodziStart then
+				d.wychodziStart = teraz
+			end
 			n += 1
 			wybrane[n] = d
 		end
 	end
-	local teraz = workspace:GetServerTimeNow()
 	local i = 1
 	while i <= n do
 		local ile = math.min(NA_PAKIET, n - i + 1)
@@ -167,7 +179,7 @@ local function wyslijRuch(dt, lista)
 			local d = wybrane[i + j]
 			local o = 8 + j * 10
 			buffer.writeu16(b, o, idMoba(d))
-			buffer.writeu8(b, o + 2, NUMER[d.rodzaj] + (if d.daleko then 128 else 0))
+			buffer.writeu8(b, o + 2, NUMER[d.rodzaj] + d.qf + (if d.daleko then 128 else 0))
 			buffer.writei16(b, o + 3, d.qx)
 			buffer.writei16(b, o + 5, d.qy)
 			buffer.writei16(b, o + 7, d.qz)
@@ -223,6 +235,12 @@ function M.liczba()
 	return n
 end
 
+-- czy mob jeszcze wychodzi z ziemi (wtedy stoi, nie rani i nie atakuje; trafić go można)
+function M.wychodzi(mob)
+	local d = moby[mob]
+	return d ~= nil and d.wychodzi == true
+end
+
 local licznikMobow = 0 -- kolejność pojawiania się (najstarszy = najmniejszy nr)
 local function stworz(nazwa, pozycja)
 	local r = M.RODZAJE[nazwa]
@@ -240,9 +258,10 @@ local function stworz(nazwa, pozycja)
 	p:SetAttribute("Mob", true)
 	p.Parent = folder
 	-- dol = wysokość spodu moba (podłoga albo grzbiet innego moba, na który się wspiął);
-	-- vy = prędkość spadania (0, gdy stoi albo się wspina)
+	-- vy = prędkość spadania (0, gdy stoi albo się wspina); wychodzi = jeszcze wychodzi z ziemi
+	-- (wychodziStart = czas serwera pierwszego pakietu z tym mobem, ustawia go wyslijRuch)
 	licznikMobow += 1
-	moby[p] = { rodzaj = nazwa, hp = r.hp * mnoznikHp, nastepnyAtak = 0, dol = grunt, vy = 0, nr = licznikMobow, x = pozycja.X, z = pozycja.Z }
+	moby[p] = { rodzaj = nazwa, hp = r.hp * mnoznikHp, nastepnyAtak = 0, dol = grunt, vy = 0, nr = licznikMobow, x = pozycja.X, z = pozycja.Z, wychodzi = true }
 	return p
 end
 
@@ -668,6 +687,18 @@ local function wolneOdPrzeszkod(x, z, promien)
 	return wolne == nil or wolne >= promien
 end
 
+-- czy obok punktu ziemia nie opada urwiskiem: mob wychodzi z ziemi, więc przy krawędzi wyższego kafelka
+-- wystawałby ze ściany (rampa opada najwyżej ok. 1 stud na stud, więc przechodzi)
+local function bezUrwiska(x, z, margines)
+	local h = Mapa.wysokosc(x, z)
+	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		if h - Mapa.wysokosc(x + c[1] * margines, z + c[2] * margines) > 1.5 * margines then
+			return false
+		end
+	end
+	return true
+end
+
 -- losowy punkt na okręgu wokół gracza, ale tylko na mapie (z odstępem od krawędzi na promień moba).
 -- Gracz w rogu mapy ma na niej co najmniej ćwierć okręgu, więc kilkanaście prób wystarcza;
 -- nil = nic się nie znalazło (np. gracz spadł poza mapę) i tym razem mob się nie pojawia.
@@ -687,7 +718,7 @@ local function punktNaOkregu(srodek, margines, ruch)
 			end
 		end
 		local p = srodek + Vector3.new(math.cos(kat) * r, 0, math.sin(kat) * r)
-		if naMapie(p.X, p.Z, margines) and wolneOdPrzeszkod(p.X, p.Z, margines) then
+		if naMapie(p.X, p.Z, margines) and wolneOdPrzeszkod(p.X, p.Z, margines) and bezUrwiska(p.X, p.Z, margines) then
 			return p
 		end
 	end
@@ -699,6 +730,23 @@ local function pojaw(nazwa, srodek, ruch)
 	if p then
 		stworz(nazwa, p)
 	end
+end
+
+-- daleki mob przenosi się w pobliże gracza (tak jak przy pojawianiu się) i znów wychodzi z ziemi;
+-- zostaje tym samym mobem (zdrowie, rodzaj, exp, numer u graczy). false = tym razem nie było miejsca
+local function przenies(mob, d, cel)
+	local r = M.RODZAJE[d.rodzaj]
+	local p = punktNaOkregu(cel.hrp.Position, r.rozmiar / 2 + 1, cel.hrp.AssemblyLinearVelocity)
+	if not p then
+		return false
+	end
+	local grunt = Mapa.wysokosc(p.X, p.Z)
+	d.x, d.z, d.dol, d.vy = p.X, p.Z, grunt, 0
+	d.daleko, d.szybko, d.akcja, d.wspinaSie, d.dotykOd, d.lagodnieDo = false, false, nil, false, nil, nil
+	d.pietro, d.podpory, d.wspinaDo, d.bokDo, d.postepCzas, d.zawrocil = 1, 0, nil, nil, nil, 0
+	d.wychodzi, d.wychodziStart = true, nil
+	mob.CFrame = CFrame.new(p.X, grunt, p.Z) * r.srodek
+	return true
 end
 
 -- BETA (panel admina): count mobów obok gracza, najpierw przed nim i na jego poziomie; zwraca, ile się zmieściło
@@ -768,6 +816,11 @@ local function krok(dt)
 	end
 	if M.pauza then
 		czasStartu += dt -- czas gry nie leci w pauzie
+		for _, d in moby do
+			if d.wychodziStart then
+				d.wychodziStart += dt -- wychodzenie z ziemi też czeka (u gracza tak samo)
+			end
+		end
 		return
 	end
 	local gracze = zywiGracze()
@@ -800,6 +853,7 @@ local function krok(dt)
 	-- 2) ruch w stronę najbliższego gracza + obrażenia przy dotyku
 	local lista = {} -- { mob, r, x, z, promien, kierunek, daleko }
 	local teraz = os.clock()
+	local czasSerwera = workspace:GetServerTimeNow()
 	for mob, d in moby do
 		local r = M.RODZAJE[d.rodzaj]
 		local poz = Vector3.new(d.x, 0, d.z)
@@ -809,6 +863,25 @@ local function krok(dt)
 			px = math.clamp(poz.X, MAPA_OD + promien, MAPA_DO - promien),
 			pz = math.clamp(poz.Z, MAPA_OD + promien, MAPA_DO - promien),
 		}
+		if d.wychodzi and d.wychodziStart and czasSerwera >= d.wychodziStart + WYCHODZENIE.CZAS then
+			d.wychodzi, d.wychodziStart = false, nil
+			d.lagodnieDo = teraz + 2 -- mógł wyjść tuż obok innych mobów: rozsuwa się łagodnie
+		end
+		if d.wychodzi then
+			-- wychodzi z ziemi: stoi i patrzy na najbliższego gracza, nie rani i nie rzuca (trafić go można)
+			local najblizszy, odl = nil, math.huge
+			for _, g in gracze do
+				local m = ((g.hrp.Position - poz) * Vector3.new(1, 0, 1)).Magnitude
+				if m < odl then
+					najblizszy, odl = g, m
+				end
+			end
+			e.wychodzi = true
+			e.x, e.z = d.x, d.z
+			e.patrz = if odl > 0.01 then ((najblizszy.hrp.Position - poz) * Vector3.new(1, 0, 1)).Unit else Vector3.zero
+			table.insert(lista, e)
+			continue
+		end
 		if d.daleko and teraz < d.nastepnyKierunek then
 			-- daleki mob: idzie w zapamiętanym kierunku, gracza szuka dopiero przy następnym sprawdzeniu
 			e.daleko = true
@@ -883,7 +956,7 @@ local function krok(dt)
 	local bliskie = {}
 	local nb = 0
 	for _, e in lista do
-		if not e.daleko then
+		if not e.daleko and not e.wychodzi then
 			local d = e.d
 			e.lagodnie = (d.lagodnieDo or 0) > teraz
 			e.dol = d.dol
@@ -1042,6 +1115,15 @@ local function krok(dt)
 	local czesci, ramki = {}, {}
 	for _, e in lista do
 		local d = e.d
+		if e.wychodzi then
+			-- wychodzi z ziemi: stoi tam, gdzie się pojawił (bez przeszkód, ścian i spadania)
+			local pozycja = Vector3.new(d.x, d.dol, d.z)
+			local patrz = e.patrz
+			e.kat = if patrz.Magnitude > 0 then math.atan2(patrz.X, patrz.Z) else 0
+			table.insert(czesci, e.mob)
+			table.insert(ramki, if patrz.Magnitude > 0 then CFrame.lookAt(pozycja, pozycja - patrz) * e.r.srodek else CFrame.new(pozycja) * e.r.srodek)
+			continue
+		end
 		local h = d.dol
 		-- nigdy poza mapą (rozpychanie mogło wypchnąć moba za krawędź)
 		e.x = math.clamp(e.x, MAPA_OD + e.promien, MAPA_DO - e.promien)
@@ -1223,8 +1305,8 @@ local function krok(dt)
 	wyslijRuch(dt, lista)
 	zbudujSiatke(lista)
 
-	-- za dużo zgubionych: gdy co najmniej PROG_ZGUBIONYCH mobów jest daleko od graczy, znika najstarszy daleki
-	-- (bez nagrody, po jednym na klatkę; spawner dokłada wtedy nowe przy graczu)
+	-- za dużo zgubionych: gdy co najmniej PROG_ZGUBIONYCH mobów jest daleko od graczy, najstarszy daleki
+	-- przenosi się w pobliże gracza i znów wychodzi z ziemi (po jednym na klatkę; nic nie znika, ważny mob też nie)
 	local dalekich, najstarszy = 0, nil
 	for _, e in lista do
 		if e.daleko then
@@ -1235,9 +1317,7 @@ local function krok(dt)
 		end
 	end
 	if najstarszy and dalekich >= M.PROG_ZGUBIONYCH * #lista then
-		moby[najstarszy.mob] = nil
-		table.insert(zdarzenia.usun, idMoba(najstarszy.d))
-		najstarszy.mob:Destroy()
+		przenies(najstarszy.mob, najstarszy.d, gracze[math.random(1, #gracze)])
 	end
 
 	workspace:SetAttribute("SurvCzas", math.floor(t))

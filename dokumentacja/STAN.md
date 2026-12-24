@@ -23,6 +23,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
 - [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
 - [ ] wyciszony dźwięk chodzenia (`QuietFootsteps`): sprawdzony w edytorze na sztucznej postaci
+- [ ] wychodzenie mobów z ziemi (wysuwanie, trzęsienie, pył) i przenoszenie dalekich mobów bliżej gracza zamiast znikania: sprawdzone w edytorze na symulacji serwera i gracza (czas, brak ciosów w trakcie, pakiety, pauza, 250 mobów) i na nieruchomym podglądzie wyglądu. Niesprawdzone: Play, wygląd w ruchu z kamery gracza, telefon i kilku graczy
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.

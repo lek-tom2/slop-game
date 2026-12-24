@@ -19,7 +19,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Obrażenia wręcz tylko przy prawdziwym dotknięciu, nie z odległości.
 - Szkielet rzuca połówką żebra, potem idzie dalej, a żebro odrasta w marszu. Następny rzut dopiero, gdy odrośnie.
 - Moby jednego rodzaju idą równym krokiem. Powód: wygląd.
-- Moby nie znikają tylko dlatego, że są daleko. Wyjątek to sytuacja, gdy większość jest daleko.
+- Moby nie znikają, gdy są daleko. Kiedy większość jest daleko, najstarsze z dalekich przenoszą się w pobliże gracza i znów wychodzą z ziemi. Powód: ważny mob nie może po prostu zniknąć.
+- Każdy pojawiający się mob wychodzi z ziemi: wysuwa się, lekko się trzęsie i kurzy pikselowym pyłem. Powód: wygląd. To, że w tym czasie stoi i nie rani, ale można go trafić, jest założeniem, nie decyzją właściciela.
 - Moby mają obchodzić drzewa, skały i ruiny albo na nie wchodzić, zależnie od tego, co szybsze.
 - Niskie piramidy zamiast wież z mobów.
 - Statystyki czterech wrogów to wartości na próbę, nie decyzja właściciela.
