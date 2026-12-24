@@ -151,7 +151,7 @@ Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 - `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem` z 21 częściami w środku (robi go `budowanie/MobGolem.build.luau` z golema na wystawie).
 - `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w wersji 192 z historii miejsca, w `ServerStorage.KopiaBudowle` (później usuniętym).
 - `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25`.
-- `ReplicatedStorage.MobyWychodzenie.Pyl`: ParticleEmitter z pikselowym pyłem (obrazek 136726216905675, ten sam co przy golemach z animacjami, tylko mniejszy). Bez niego moby wychodzą z ziemi bez pyłu.
+- `ReplicatedStorage.MobyWychodzenie.Pyl`: ParticleEmitter z pikselowym pyłem (obrazek 136726216905675, ten sam co przy golemach z animacjami, tylko mniejszy, Lifetime 0,3-0,55 s). Bez niego moby wychodzą z ziemi bez pyłu.
 - `MaterialService`: warianty materiałów poniżej.
 
 | Wariant | Materiał bazowy | Obrazek | Studsów na kafelek |
