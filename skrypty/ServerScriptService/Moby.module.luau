@@ -70,7 +70,7 @@ M.MAX_MOBOW = 250
 M.PROMIEN_POJAWIANIA = 110
 M.ZASIEG_BLISKO = 180 -- dalej od najbliższego gracza: kierunek rzadziej i bez zderzeń z innymi mobami (moby nie znikają)
 M.CO_ILE_DALEKO = 1 -- sekund między sprawdzeniami kierunku dalekiego moba
-M.ZASIEG_SZYBKO = 256 -- dalej niż 4 kafelki od najbliższego gracza mob idzie szybciej
+M.ZASIEG_SZYBKO = 4 * Mapa.ROZMIAR -- dalej niż 4 kafelki od najbliższego gracza mob idzie szybciej
 M.MNOZNIK_DALEKO = 1.5
 M.PROG_ZGUBIONYCH = 0.4 -- gdy tyle mobów jest dalej niż ZASIEG_BLISKO, najstarszy z nich przenosi się bliżej gracza (po jednym na klatkę)
 M.POJAWIANIE_OD = 70 -- najbliżej gracza, jak mob może się pojawić (zwykle i tak 100-120)
@@ -128,7 +128,7 @@ do
 	wzory.Parent = RepS
 end
 local SIEC_CO = 0.05 -- 20 razy na sekundę
-local SIEC_SKALA = 32 -- pozycja w 1/32 studsa (mapa ma ±512)
+local SIEC_SKALA = 32 -- pozycja w 1/32 studsa (mapa ma ±768, mieści się do ±1023)
 local NA_PAKIET = 64 -- 10 bajtów na moba; pakiet bez gwarancji może mieć najwyżej 900 bajtów
 local doWysylki, nrWysylki = 0, 0
 local zdarzenia = { usun = {}, blysk = {}, rzut = {}, wszystko = false }
@@ -1221,7 +1221,7 @@ local function krok(dt)
 			end
 		end
 		-- ściana = skok podłoża w górę względem miejsca, gdzie mob stał. Rampa wznosi się najwyżej
-		-- o 60 studsów na 64, więc na tej samej odległości zawsze mniej i nie jest ścianą.
+		-- o 40 studsów na kafelek (96), więc na tej samej odległości zawsze mniej i nie jest ścianą.
 		local tu = Mapa.wysokosc(e.px, e.pz)
 		local function sciana(x, z)
 			-- x = MAPA_DO to już "poza mapą" (wysokosc = 0), a punkt z przodu moba przy krawędzi tam sięga

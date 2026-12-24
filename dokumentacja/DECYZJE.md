@@ -21,7 +21,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Moby jednego rodzaju idą równym krokiem. Powód: wygląd.
 - Moby nie znikają, gdy są daleko. Kiedy co najmniej 40% mobów jest dalej niż 180 studsów, najstarsze z dalekich przenoszą się w pobliże gracza i znów wychodzą z ziemi. Powód: ważny mob nie może po prostu zniknąć. 40% ustalił właściciel.
 - Każdy pojawiający się mob wychodzi z ziemi: wysuwa się, lekko się trzęsie i kurzy pikselowym pyłem. Powód: wygląd. Trzęsienie to delikatny przesuw całego modelu w lewo i w prawo, nie kołysanie (przechył). To, że w tym czasie stoi i nie rani, ale można go trafić, jest założeniem, nie decyzją właściciela.
-- U gracza moby dalej niż 5 kafelków (320 studsów) są schowane, choć mgła jest pełna już od 4 kafelków. Powód: zapas, gdy ktoś szybko biegnie. W mgle moby nie mają animacji. Oba ustalił właściciel.
+- U gracza moby dalej niż 5 kafelków (480 studsów) są schowane, choć mgła jest pełna już od 4 kafelków. Powód: zapas, gdy ktoś szybko biegnie. W mgle moby nie mają animacji. Oba ustalił właściciel.
 - Moby mają obchodzić drzewa, skały i ruiny albo na nie wchodzić, zależnie od tego, co szybsze.
 - Niskie piramidy zamiast wież z mobów.
 - Statystyki czterech wrogów to wartości na próbę, nie decyzja właściciela.
@@ -65,6 +65,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 ## Mapa
 
+- Kafelek ma 96 studsów, 1,5 raza więcej niż na początku, a wysokość poziomu została (40 studsów), choć może się jeszcze zmienić. Razem z kafelkiem rośnie wszystko, co jest liczone w kafelkach, także mgła i kryształki.
+- AI dobrało: liczba drzew, ruin, skał i trawy została przy tym taka sama, więc stoją 1,5 raza dalej od siebie. Można to zmieniać.
 - Drzewa rozłożone równo po całej mapie, bez skupisk, około 160.
 - Liście drzew i krzaki nie mają kolizji, można przez nie przechodzić. Pnie drzew są twarde. (Wcześniej było odwrotnie, właściciel zmienił zdanie 23.12.2026.)
 - Krzak z czerwonymi owocami usunięty. Bez owoców na krzakach.

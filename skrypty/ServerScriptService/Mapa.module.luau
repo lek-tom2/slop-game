@@ -1,5 +1,5 @@
 -- ServerScriptService.Mapa: losowy teren z kafelków: płaskowyże, wzgórza tarasowe, doliny i rampy.
--- Mapa 1024x1024 (16x16 kafelków po 64 studsy), poziomy od -2 do +2 (po 40 studsów).
+-- Mapa 1536x1536 (16x16 kafelków po 96 studsów), poziomy od -2 do +2 (po 40 studsów).
 -- Generator składa się z modułów-dzieci tego skryptu:
 --   UkladBloby / UkladSzum -> poziom każdego kafelka (dwa różne kształty terenu)
 --   Rampy  -> rampy tak, żeby na każdy kawałek mapy dało się wejść
@@ -15,7 +15,7 @@ local RunService = game:GetService("RunService")
 
 local M = {}
 M.N = 16 -- 16x16 kafelków
-M.ROZMIAR = 64 -- bok kafelka
+M.ROZMIAR = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig")).TILE -- bok kafelka
 M.KROK = 40 -- wysokość jednego poziomu (ściana, na którą się nie wskoczy, są rampy)
 M.MIN_POZIOM = -2
 M.MAX_POZIOM = 2
@@ -25,7 +25,7 @@ local U = {
 	KROK = M.KROK,
 	MIN_POZIOM = M.MIN_POZIOM,
 	MAX_POZIOM = M.MAX_POZIOM,
-	POCZATEK = -M.N * M.ROZMIAR / 2, -- lewy/górny brzeg mapy (-512)
+	POCZATEK = -M.N * M.ROZMIAR / 2, -- lewy/górny brzeg mapy (-768)
 	DNO = M.MIN_POZIOM * M.KROK - 20, -- spód wszystkich kafelków (-100)
 	GRUBOSC_TRAWY = 2, -- zielona warstwa na wierzchu
 	GORY = 9, -- o tyle studsów skały gór najwyżej wchodzą na skrajne kafelki

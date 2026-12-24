@@ -6,16 +6,16 @@
 local ON = true
 local TILES = 4 -- map tiles from the player where everything has disappeared
 
-local TILE = 64 -- studs, as in SSS.Mapa
+local TILE = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig")).TILE -- studs
 -- studs from the player, a tile behind the fog: in a fast run things have to be drawn again before they can be seen
 local HIDE_FROM = (TILES + 1) * TILE
 local LOOK = { -- offset 0 and the haze: things disappear in the colour of the sky behind them
-	Density = 0.9,
+	Density = 0.82,
 	Haze = 2.4,
 	Offset = 0,
 	Color = Color3.new(1, 1, 1),
 }
-local FADE = 56 -- studs from the first haze to nothing at this density
+local FADE = 90 -- studs from the first haze to nothing at this density, so a little less than a tile
 local CELL = 32 -- studs, things are hidden and shown in squares of this side
 local CHECK_EVERY = 0.2 -- seconds
 local PARTS_PER_FRAME = 400 -- no more at once, otherwise the switch would stop the game for a moment

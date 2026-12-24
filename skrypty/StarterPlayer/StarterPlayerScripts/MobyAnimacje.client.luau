@@ -14,7 +14,7 @@ local TEMPO = { Szkielet = 8 / 5.5, Mumia = 6.5 / 3.2, Wojownik = 10 / 6 }
 local FAZA = { Szkielet = 0, Mumia = 0, Wojownik = 0 } -- wspólna chwila kroku (0-1)
 local CO_KLATKE = 45 -- do tylu studsów od kamery kończyny ruszają się co klatkę, dalej co 2., a za RZADKO co 4.
 local RZADKO = 100
-local FOG_DEPTH = 64 -- studsów przed FogHideFrom mgła jest już pełna (tak samo w MobyWidok)
+local FOG_DEPTH = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig")).TILE -- studsów przed FogHideFrom mgła jest już pełna (tak samo w MobyWidok)
 local PRZEJSCIE = 0.12 -- sekund z chodu do ataku
 local RZUT_STOI = 1.1 -- po tylu sekundach rzutu szkielet rusza (tyle samo co stoi w SSS.Moby), kość odrasta w marszu
 local RZUT_ZEJSCIE = 0.25 -- sekund z rzutu do chodu

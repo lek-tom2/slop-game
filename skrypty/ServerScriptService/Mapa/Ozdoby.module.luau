@@ -32,7 +32,8 @@ local BRAK = {}
 local WZORY = script.Parent:WaitForChild("Wzory")
 local DRZEWA_RODZAJE, DRZEWA_NISKIE = 6, 4 -- Drzewo1..6 w folderze Wzory; 5 i 6 są wyraźnie wyższe, więc mniej się różnią skalą
 local DRZEWA_GESTOSC = 0.71 -- na jakiej części płaskich kafelków rośnie drzewo (najwyżej jedno na kafelku)
-local TRAWA_POLE = 32 -- jedno pole trawy (1-3 kępki) na kwadrat o tym boku
+local TRAWA_POLA = 2 -- pola trawy (po 1-3 kępki) wzdłuż boku kafelka, więc na kafelku są 4
+local TRAWA_WZOR = 32 -- bok pola, na które zrobione są wzory trawy; na większym polu wzór leży w losowym miejscu
 local TRAWA_RODZAJE = 10 -- Trawa1..10 w folderze Wzory, każde pole to inna mieszanka kępek (kolory są w bryłach)
 -- odcienie mnożą kolor pikselowej tekstury
 local LISCIE = { Color3.new(0.9, 1, 0.88), Color3.new(1, 1, 0.9), Color3.new(0.82, 0.95, 0.92), Color3.new(1, 0.96, 0.8) }
@@ -522,16 +523,18 @@ function O.rozmiesc(folder, uklad, los)
 	local function trawa()
 		local pola = Instance.new("Folder")
 		pola.Name = "Trawa"
-		local n = math.floor(S / TRAWA_POLE)
+		local bokPola = S / TRAWA_POLA
+		local luz = math.max(bokPola - TRAWA_WZOR, 0) / 2
 		for i = 1, N do
 			for j = 1, N do
 				local r = rampy[i * 100 + j]
 				local spad = if r then (r[2] - r[1]) / S else 0
 				local gora = if r then Vector3.new(-spad * r[3], 1, -spad * r[4]).Unit else Vector3.yAxis
 				local bok = Vector3.zAxis:Cross(gora).Unit * -1
-				for a = 1, n do
-					for b = 1, n do
-						local x, z = P + (i - 1) * S + (a - 0.5) * TRAWA_POLE, P + (j - 1) * S + (b - 0.5) * TRAWA_POLE
+				for a = 1, TRAWA_POLA do
+					for b = 1, TRAWA_POLA do
+						local x = P + (i - 1) * S + (a - 0.5) * bokPola + los:NextNumber(-luz, luz)
+						local z = P + (j - 1) * S + (b - 0.5) * bokPola + los:NextNumber(-luz, luz)
 						local wzor = WZORY["Trawa" .. los:NextInteger(1, TRAWA_RODZAJE)]
 						local p = wzor:Clone()
 						p.CFrame = CFrame.fromMatrix(Vector3.new(x, wysokosc(x, z), z), bok, gora)

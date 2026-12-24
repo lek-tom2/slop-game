@@ -15,12 +15,12 @@ Opis powstał z kodu w `skrypty/` w wersji v0.1. Gdy opis i kod się różnią, 
 
 ### Mapa i moduły w środku
 
-`Mapa` buduje teren przy pierwszym `require`. 16x16 kafelków po 64 studsy (1024x1024, od -512 do 512), poziomy od -2 do +2 co 40 studsów.
+`Mapa` buduje teren przy pierwszym `require`. 16x16 kafelków po 96 studsów (1536x1536, od -768 do 768), poziomy od -2 do +2 co 40 studsów. Bok kafelka jest tylko w `ReplicatedStorage.MapConfig` (`TILE`), wysokość poziomu w `Mapa` (`KROK`). Wszystko, co jest liczone w kafelkach, rośnie razem z bokiem: rampy, góry, kryształki, szybsze dalekie moby, mgła i moby w niej. Drzew, ruin, skał, trawy i skrzyń jest na mapie zawsze tyle samo.
 
 | Moduł | Rola |
 | --- | --- |
 | `UkladBloby`, `UkladSzum` | Dwa generatory terenu, losowany jeden. Atrybut `Uklad` na `Mapa` (`Bloby` albo `Szum`) wymusza konkretny. |
-| `Rampy` | Rampy tak, by na każdy kafelek dało się dojść. `Rampy.sprawdz` zwraca listę błędów. |
+| `Rampy` | Rampy tak, by na każdy kafelek dało się dojść. Poziom w górę na jednym kafelku (22,6 stopnia) albo na dwóch (11,8). `Rampy.sprawdz` zwraca listę błędów. |
 | `Budowa` | Składa teren z dużych połączonych części. |
 | `Ozdoby` | Drzewa, krzaki, kłody, skały, trawa i 8 grup ruin. Klonuje bryły z folderu `Mapa.Wzory`. |
 | `Struktury` | 11 rodzajów ruin: House, Colonnade, Round Tower, Gate Wall, Stone Circle, Aqueduct, Castle, Sanctuary, Obelisk Court, Mossy Gate, Pillar Hall. Wszystkie z gotowych brył z `Mapa.Wzory`. |
@@ -50,7 +50,7 @@ Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`.
 - **Limit:** 250 mobów (`MAX_MOBOW`), w panelu admina 1-500.
 - **Pojawianie:** zwykle 100-120 studsów od gracza, nigdy bliżej niż 70, przed biegnącym do 40% dalej. Nie przy krawędzi wyższego kafelka, bo wychodzący z ziemi mob wystawałby ze ściany.
 - **Wychodzenie z ziemi:** każdy nowy i przeniesiony mob przez 1,2 s wysuwa się z ziemi, lekko drgając w lewo i w prawo (cały model, bez przechyłu), w pikselowym pyle. W tym czasie stoi i patrzy na gracza, nie rani i nie rzuca, ale można go trafić. Czas, głębokość, siła drgania i ilość pyłu są w `ReplicatedStorage.MobyWychodzenie`.
-- **Daleko od graczy:** powyżej 180 studsów mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 256 idzie 1,5 raza szybciej. Gdy co najmniej 40% mobów jest dalej niż 180 (`PROG_ZGUBIONYCH`), najstarszy z nich (po jednym na klatkę) przenosi się w pobliże gracza, w zwykłą odległość pojawiania się, i znów wychodzi z ziemi. Nic nie znika: zdrowie, rodzaj i exp zostają.
+- **Daleko od graczy:** powyżej 180 studsów mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 4 kafelków (384) idzie 1,5 raza szybciej. Gdy co najmniej 40% mobów jest dalej niż 180 (`PROG_ZGUBIONYCH`), najstarszy z nich (po jednym na klatkę) przenosi się w pobliże gracza, w zwykłą odległość pojawiania się, i znów wychodzi z ziemi. Nic nie znika: zdrowie, rodzaj i exp zostają.
 - **Ruch w pionie:** spadają z normalną grawitacją, wspinają się 12 studsów na sekundę.
 - **Stosy:** szybszy mob wchodzi na wolniejszego tylko wtedy, gdy ten stoi na ziemi albo na co najmniej dwóch innych. Z tego wychodzą niskie piramidy, nie wieże.
 - **Przeszkody:** ozdoby mapy są po starcie zamieniane na siatkę co 1 stud. Mob wybiera, co szybsze: obejść czy wejść. Na przeszkody wyższe niż 8 studsów się nie wspina. Drzewo liczy się na wysokość całego pnia, więc moby je obchodzą, a przez liście i krzaki przechodzą.
@@ -106,7 +106,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 - Łączenie: kryształek, który poleży 3 minuty gry (w pauzie czas stoi), wlatuje w najbliższy i oddaje mu swój exp, wszędzie, także tuż przy graczu. Ten drugi zostaje na swoim miejscu i liczy 3 minuty od nowa. Kryształek lecący do gracza już się nie łączy. Łączy się najwyżej jeden co 0,1 s, więc nie ma skoków czasu klatki. Exp się sumuje i nie przepada.
 - Animacja łączenia: za każdym razem losowo HOP (skok z saltem) albo MAGNET (cofa się i wpada prosto w drugi), ale nigdy trzy razy z rzędu ta sama. To sam wygląd, exp jest połączony od razu. Każdy gracz losuje i rysuje ją u siebie, tylko wtedy, gdy widzi któryś z tych dwóch kryształków, najwyżej 16 naraz. W pauzie stoi. Gdy gracz zbierze cel w trakcie, lecą do niego oba.
 - Limit: powyżej 1000 kryształków na mapie najstarszy łączy się od razu, bez czekania 3 minut. Dzieje się to dopiero, gdy na sekundę zostaje więcej niż około 4 niezebranych.
-- Wczytywanie: od 6 kafli (384 studsy w poziomie) od gracza kryształek nie ma u niego modelu. Klient pamięta tylko miejsce i kolor, a model tworzy, gdy gracz podejdzie. Każdy gracz ma to osobno.
+- Wczytywanie: od 6 kafli (576 studsów w poziomie) od gracza kryształek nie ma u niego modelu. Klient pamięta tylko miejsce i kolor, a model tworzy, gdy gracz podejdzie. Każdy gracz ma to osobno.
 - Exp dostaje ten, kto zebrał, a nie ten, kto zabił.
 
 ## Klient (`StarterPlayerScripts`)
@@ -115,17 +115,18 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | --- | --- |
 | `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem, i ich wychodzenie z ziemi. Przesunięcie w dół i w bok dostaje główna część moba, więc wszystko, co jedzie za nią, wychodzi razem z nią. Trzęsienie to przesuw całego moba w lewo i w prawo, bez przechyłu. Póki mob wychodzi, kopia ma atrybut `Wychodzi`, a `MobyAnimacje` i `GolemView` nie biorą wtedy przesuwu za chód. Pył: jedna niewidoczna część `workspace.PylWychodzenia`, najwyżej `PYL_NA_SEKUNDE` cząstek na sekundę. Za mgłą (dalej niż atrybut `FogHideFrom` od gracza, czyli od `camera.Focus`, jak w `Fog`) kopia jest schowana (`LocalTransparencyModifier = 1`) i stoi, ale zostaje w `workspace.Moby`. W pełnej mgle, kafelek bliżej, przesuwa się co 8. klatkę. Golema to nie dotyczy, a bez mgły nic się nie chowa. |
 | `WeaponsView` | Rysuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. |
-| `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. Kopia z atrybutem `Wychodzi` (wychodzi z ziemi) nie chodzi. W pełnej mgle i za nią (od `FogHideFrom` minus 64 studsy od gracza) kończyny stoją. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
+| `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. Kopia z atrybutem `Wychodzi` (wychodzi z ziemi) nie chodzi. W pełnej mgle i za nią (od `FogHideFrom` minus kafelek od gracza) kończyny stoją. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki i ich łączenie (`CrystalMerge`). Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
-| `Fog` | Mgła wokół gracza, na testach. Do 3 kafelków jest czysto, od 4 (`TILES`) nic nie widać. Kafelek dalej ozdoby i skrzynki nie są rysowane i nie rzucają cienia, a kolizje zostają. Włącza ją i wyłącza atrybut `Fog` na `workspace` (przycisk FOG w panelu admina), a stan na start ustawia `ON` w skrypcie. Inne skrypty czytają z `FogHideFrom`, ile studsów od gracza nic już nie widać (brak atrybutu: mgły nie ma). Oba atrybuty są tylko u klienta. |
+| `Fog` | Mgła wokół gracza, na testach. Do 3 kafelków jest czysto, od 4 (`TILES`) nic nie widać. Kafelek dalej ozdoby i skrzynki nie są rysowane i nie rzucają cienia, a kolizje zostają. Włącza ją i wyłącza atrybut `Fog` na `workspace` (przycisk FOG w panelu admina), a stan na start ustawia `ON` w skrypcie. Inne skrypty czytają z `FogHideFrom`, ile studsów od gracza nic już nie widać (brak atrybutu: mgły nie ma). Oba atrybuty są tylko u klienta. Gęstość (`LOOK.Density`) i `FADE` są dobrane do kafelka 96 studsów: po zmianie `MapConfig.TILE` dobierz je od nowa. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
 | `AdminPanel` | Panel admina, część bety. |
 
 ## Wspólne (`ReplicatedStorage`)
 
+- `MapConfig`: bok kafelka mapy w studsach (`TILE`), jedyne miejsce, w którym się go zmienia. Czytają go `Mapa` na serwerze oraz `Fog`, `MobyWidok` i `MobyAnimacje` u gracza. Najwyżej 127, bo w pakietach pozycje mobów i kryształków mieszczą się do 1023 studsów od środka mapy.
 - `Piksele`: klocki pikselowego UI i czcionka Arcade (najostrzejsza w rozmiarach 8, 16, 24, 32).
 - `PasekHUD`: wygląd górnego paska.
 - `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
