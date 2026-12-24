@@ -723,7 +723,8 @@ end
 rozstawSkrzynki()
 
 ---------------------------------------------------------------- BETA: panel admina (tylko właściciel gry albo Studio)
--- Część bety: przy usuwaniu bety skasuj ten blok do końca pliku, RS.Admin i StarterPlayerScripts.AdminPanel.
+-- Część bety: przy usuwaniu bety skasuj ten blok do końca pliku, RS.Admin i StarterPlayerScripts.AdminPanel, a do tego
+-- StarterPlayerScripts.AdminHitboxes (w jego nagłówku jest, co usunąć razem z nim).
 local admin = RS:WaitForChild("Admin")
 workspace:SetAttribute("Admin_MaxMobow", Moby.MAX_MOBOW) -- panel pokazuje aktualny limit mobów
 local function jestAdminem(g)
@@ -736,7 +737,25 @@ local function jestAdminem(g)
 	local ok, ranga = pcall(g.GetRankInGroup, g, game.CreatorId)
 	return ok and ranga == 255
 end
-local PRZELACZNIKI = { Niesmiertelny = "gracz", JedenHit = "gracz", Zloto = "gracz", BezSpawnu = "swiat" }
+local PRZELACZNIKI = { Niesmiertelny = "gracz", JedenHit = "gracz", Zloto = "gracz", Hitboxes = "gracz", BezSpawnu = "swiat" }
+
+-- HITBOXES, drawn by StarterPlayerScripts.AdminHitboxes: the numbers that Moby counts hits and touches with
+local function hitboxShapes()
+	local enemies = {}
+	for name, r in Moby.RODZAJE do
+		-- ground = the point under the enemy that touches are counted from, seen from the middle of its body
+		enemies[name] = { radius = r.rozmiar / 2, height = r.wysokosc, ground = -r.srodek.Position }
+	end
+	return { enemies = enemies, player = Moby.HITBOX.player, rib = Moby.HITBOX.rib }
+end
+-- and the circle of a golem's slam at the moment GolemBrain checks who is inside
+require(script.Parent:WaitForChild("GolemBrain")).onStrike = function(middle, reach, height)
+	for _, g in Players:GetPlayers() do
+		if g:GetAttribute("Admin_Hitboxes") then
+			admin:FireClient(g, "slam", middle, reach, height)
+		end
+	end
+end
 
 -- skrzynka z panelu: tuż przy graczu, najlepiej przed nim i na tej samej wysokości, zamkiem do niego
 local function skrzynkaObok(g)
@@ -773,6 +792,8 @@ admin.OnServerEvent:Connect(function(g, co, arg, count)
 			if hum then
 				hum.Health = hum.MaxHealth
 			end
+		elseif arg == "Hitboxes" then
+			admin:FireClient(g, "hitboxes", if g:GetAttribute("Admin_Hitboxes") then hitboxShapes() else nil)
 		end
 	elseif co == "level" and (arg == 1 or arg == 5) then
 		local level = (g:GetAttribute("Level") or 1) + arg

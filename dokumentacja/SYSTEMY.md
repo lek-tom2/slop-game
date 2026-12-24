@@ -57,7 +57,7 @@ Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`,
 - **Dotyk:** bryła moba musi stykać się z postacią w poziomie i w pionie przez 0,1 s. Potem mob bije co 0,8 s (slime) albo 1,2-1,25 s (reszta), golem co 1,5 s. Po ciosie gracz jest nietykalny przez 0,3 s, ale uderzenie golema w ziemię rani mimo to. Stanie na głowie moba to też dotyk.
 - **Zderzenia z graczem:** moby nie mają fizyki, więc gracza zatrzymuje na nich jego własny skrypt (`Movement` z `MobCollision`, opis przy ruchu). Serwer na końcu kroku odsuwa lekkie moby poza koło gracza (pół szerokości moba + `MOB_GAP`), a gdy gracz idzie, mob ucieka też na bok. Golema (`ciezki`) gracz nie ruszy.
 
-Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycja, promien)`, `Moby.Zabity.Event` (mob, rodzaj, pozycja, zabojca), `Moby.pauza`, `Moby.czas()`, `Moby.liczba()`, `Moby.wyczysc()`, `Moby.wychodzi(mob)` (czy mob jeszcze wychodzi z ziemi).
+Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycja, promien)`, `Moby.Zabity.Event` (mob, rodzaj, pozycja, zabojca), `Moby.pauza`, `Moby.czas()`, `Moby.liczba()`, `Moby.wyczysc()`, `Moby.wychodzi(mob)` (czy mob jeszcze wychodzi z ziemi), `Moby.HITBOX` (wymiary gracza przy dotyku i zderzeniu oraz zasięg żebra, dla przycisku HITBOXES).
 
 Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
 
@@ -128,9 +128,11 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`), podczas pisania na czacie oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Ustawia też widok z Megabonka: pole widzenia 85°, 21 studsów odległości na start, punkt patrzenia 7,5 studsa nad stopami i krótkie ugięcie przy lądowaniu. Obrót jest bardzo lekko wygładzony: widok jest za myszą o `CAMERA_DELAY` (0,03 s), tak samo przy każdej liczbie klatek. Wymaga ustawień miejsca, których skrypt nie może zmienić: w `StarterPlayer` wyłączone `EnableMouseLockOption`, a `DevTouchCameraMovementMode` i `DevComputerCameraMovementMode` na `Classic` (tryb Follow sam obraca kamerę, a to dawałoby prędkość za darmo; wygładzanie też jest zrobione pod Classic). |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
+| `Fog` | Mgła wokół gracza, na testach. Do 3 kafelków jest czysto, od 4 (`TILES`) nic nie widać. Kafelek dalej ozdoby i skrzynki nie są rysowane i nie rzucają cienia, a kolizje zostają. Włącza ją i wyłącza atrybut `Fog` na `workspace` (przycisk FOG w panelu admina), a stan na start ustawia `ON` w skrypcie. Inne skrypty czytają z `FogHideFrom`, ile studsów od gracza nic już nie widać (brak atrybutu: mgły nie ma). Oba atrybuty są tylko u klienta. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
 | `AdminPanel` | Panel admina, część bety. |
+| `AdminHitboxes` | Przycisk HITBOXES w panelu admina, część bety. Pokazuje liczby, którymi liczy serwer, a nie wygląd modeli. Zielona kula: tu trafiają bronie. Żółty walec: ciało moba, którego dotyk rani. Czerwone: ataki, czyli koło uderzenia golema w chwili, gdy serwer sprawdza, kto w nim stoi, i lecące żebro. Biały walec: gracz. Rani to, co żółte albo czerwone styka się z białym. Mob wychodzący z ziemi ma tylko zieloną kulę, tam, gdzie stanie. Niebieskie obręcze: tu gracz nie przejdzie, zatrzymuje się tam, gdzie jego obręcze stykają się z obręczami moba (`MobCollision`). Kształty stoją na kopiach mobów, czyli 0,1 s za serwerem. Rysowanych jest najwyżej 80 najbliższych mobów, do 60 studsów od gracza. Wyłączony przycisk niczego nie rysuje i nie liczy. |
 
 ### Movement (prototyp)
 
@@ -171,7 +173,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | --- | --- | --- |
 | `LevelUp` | w obie strony | karty do wyboru i numer wybranej |
 | `Lup` | w obie strony | łup ze skrzyni i `zabierz` albo `wyrzuc` |
-| `Admin` | klient do serwera | panel admina (beta) |
+| `Admin` | w obie strony | panel admina (beta): przyciski do serwera, a do gracza wymiary hitboxów i koła uderzeń golema |
 | `MobyRuch` (Unreliable), `MobyZdarzenia` | serwer do klienta | moby, tworzone przy starcie gry |
 | `GolemAttacks` | serwer do klienta | który golem zaczął który atak, tworzone przy starcie gry |
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |

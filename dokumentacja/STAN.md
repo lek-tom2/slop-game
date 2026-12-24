@@ -17,9 +17,11 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] poprawka kryształków, które czasem się nie pokazywały
 - [ ] nowe wartości karty Boots i czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
+- [ ] mgła 4 kafelki od gracza (`Fog`) i przycisk FOG w panelu admina: wygląd, logika i koszt sprawdzone w edytorze, telefon nie. Przy 400 mobach zysk jest mały (w edytorze około 40 FPS przed i 42 po), bo prawie cały czas zajmują moby
 - [ ] liście drzew i krzaki bez kolizji: przechodzenie gracza i mobów, omijanie samych pni
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina
+- [ ] przycisk HITBOXES w panelu admina: w edytorze, na symulacji serwera i gracza, kształty zgadzają się z tym, co liczy serwer (trafienie bronią, dotyk, uderzenia golema, lecące żebro, mob wychodzący z ziemi), a przy 400 mobach liczba FPS się nie zmienia. Niesprawdzone: Play, telefon i kilku graczy
 - [ ] golem jako wróg: chód, uderzenie w ziemię, skok z uderzeniem, pył, iskry i losowanie modelu. Sprawdzony w edytorze na symulacji serwera i gracza (uniki, tłum 120 mobów, ściana, urwisko, rampa, drzewo, pauza, śmierć i przeniesienie w trakcie ataku, 200 mobów naraz) i na nieruchomych zdjęciach. Niesprawdzone: Play, opóźnienia prawdziwej sieci, wczytywanie animacji, pył w wielkości z gry, telefon, kilku graczy i balans
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
 - [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
@@ -44,7 +46,7 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 
 ## Beta: do usunięcia, gdy właściciel powie
 
-- **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
+- **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. Do przycisku HITBOXES należą jeszcze `StarterPlayerScripts.AdminHitboxes`, `Moby.HITBOX` i `onStrike` w `GolemBrain`. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
 - **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Dźwięk przed OPEN i cztery dźwięki otwierania są już od właściciela. Tymczasowy jest jeszcze `itemLoop` (przy pokazanym przedmiocie).
 - **Wystawa modeli:** folder `workspace.WystawaBETA`, daleko za górami. Mapa go nie potrzebuje.
