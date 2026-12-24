@@ -29,8 +29,8 @@ return {
 	AIR_LIMIT = 0.97, -- x run speed: a key pushes in the air up to this speed along its axis [F]...
 	AIR_LIMIT_LOW = 0.5, -- ...and with Ctrl held only up to this part of it [F]
 	-- How fast hopping builds up speed: this part of the speed that a flight gives above run speed. 1 is like the film (up to
-	-- about 4 x run speed), 0.4 gives about half of it after one hop and at most 2.7 x run speed. Turning stays the same.
-	AIR_GAIN = 0.4,
+	-- about 4 x run speed), 0.88 gives 62 studs per second after ten good hops. Turning stays the same.
+	AIR_GAIN = 0.88,
 	AIR_LOSS = 0.138, -- part of the speed lost per second along an axis on which no key pushes [F]
 	-- seconds after a take-off with GROUND_PUSH instead of AIR_PUSH, not out of a slide: most of the speed of a hop chain.
 	-- On the film it is 0.14 from the touch, and our hop stands about 0.05 of that. [F]

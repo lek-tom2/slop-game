@@ -56,12 +56,14 @@ end)
 local ROBLOX_HEIGHT = 1.5 -- Roblox's camera looks at a point this much above the root part of a 2 studs high one
 local humanoid: Humanoid? = nil
 local lift = 0 -- studs, how much higher than Roblox's camera we look
+local lastHip = 0
 local fall = 0 -- studs per second, just before a landing
 local landedAt = -1000
 
 local function onCharacter(character: Model)
 	local found = character:WaitForChild("Humanoid", 10) :: Humanoid?
 	if found and character:WaitForChild("HumanoidRootPart", 10) and player.Character == character then
+		lastHip = found.HipHeight
 		humanoid = found
 		found.StateChanged:Connect(function(_, new)
 			-- not on every small step, and never in the middle of the last one
@@ -84,10 +86,16 @@ RunService:BindToRenderStep("CameraView", Enum.RenderPriority.Camera.Value - 1, 
 	local root = humanoid and humanoid.RootPart
 	if camera and humanoid and root then
 		fall = math.max(-root.AssemblyLinearVelocity.Y, fall - 300 * dt) -- just above the ground it is slower already
-		-- a slide lowers the body, not the view: both follow at the same pace
+		-- a slide lowers the body, not the view
 		local wanted = C.CAMERA_HEIGHT - (root.Size.Y / 2 + humanoid.HipHeight) - (ROBLOX_HEIGHT + (root.Size.Y - 2) / 2)
 		local zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude
-		wanted *= if humanoid.Health > 0 then math.min(zoom / 10, 1) else 0 -- less close up, none on a dead body
+		local part = if humanoid.Health > 0 then math.min(zoom / 10, 1) else 0 -- less close up, none on a dead body
+		wanted *= part
+		local state = humanoid:GetState()
+		if state == Enum.HumanoidStateType.Running or state == Enum.HumanoidStateType.Landed then
+			lift += (lastHip - humanoid.HipHeight) * part -- on the ground Movement has moved the body at once
+		end
+		lastHip = humanoid.HipHeight
 		lift += (wanted - lift) * (1 - math.exp(-10 * dt))
 		local t = (os.clock() - landedAt) / C.LANDING_KICK_TIME
 		humanoid.CameraOffset = Vector3.new(0, lift - C.LANDING_KICK * t * math.exp(1 - t), 0)

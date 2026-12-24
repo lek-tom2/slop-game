@@ -225,9 +225,9 @@ local function start(character: Model)
 	local function setPose(on: boolean)
 		if pose and on ~= pose.IsPlaying then
 			if on then
-				pose:Play(0.08)
+				pose:Play(0) -- at once, no blending
 			else
-				pose:Stop(0.12)
+				pose:Stop(0)
 			end
 		end
 	end
@@ -235,11 +235,14 @@ local function start(character: Model)
 	local lowerTorso = character:FindFirstChild("LowerTorso")
 	local hips = lowerTorso and lowerTorso:FindFirstChild("Root") :: any -- AnimationConstraint, or Motor6D on older rigs
 	local lean = Vector3.yAxis -- the way up of the body
+	local lying = false
 	local leaning: RBXScriptConnection? = nil
 	if hips and (hips:IsA("AnimationConstraint") or hips:IsA("Motor6D")) then
 		leaning = RunService.PreSimulation:Connect(function(dt)
-			local up = if pose and pose.IsPlaying and model.grounded then lastNormal else Vector3.yAxis
-			lean = lean:Lerp(up, 1 - math.exp(-LEAN * dt)).Unit
+			local low = pose ~= nil and pose.IsPlaying
+			local up = if low and model.grounded then lastNormal else Vector3.yAxis
+			lean = if low ~= lying then up else lean:Lerp(up, 1 - math.exp(-LEAN * dt)).Unit -- lies down and stands up at once
+			lying = low
 			if lean.Y < 0.9999 then
 				local turn = root.CFrame.Rotation
 				local tilt = turn:Inverse() * CFrame.fromRotationBetweenVectors(Vector3.yAxis, lean) * turn
@@ -249,6 +252,7 @@ local function start(character: Model)
 		end)
 	end
 	local function setLow(on: boolean)
+		local before = humanoid.HipHeight
 		if on and not fullHip and not isR6 then
 			local height = humanoid.HipHeight
 			fullHip = height
@@ -256,6 +260,9 @@ local function start(character: Model)
 		elseif fullHip and not on then
 			humanoid.HipHeight = fullHip
 			fullHip = nil
+		end
+		if model.grounded and humanoid.HipHeight ~= before then -- the body goes down or up at once; in the air it stays
+			root.CFrame += Vector3.yAxis * (humanoid.HipHeight - before)
 		end
 	end
 

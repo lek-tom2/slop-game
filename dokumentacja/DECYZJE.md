@@ -59,7 +59,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
   - [Movement Guide](https://gamer-guides.com/megabonk/movement-guide/): prędkości i czas lotu.
 - Z filmu nie dało się odczytać i dobrało to AI, można zmieniać w `MovementConfig`: długość okna na skok przed lądowaniem, karę za klepanie, hamowanie ślizgu na płaskim, granice prędkości, prędkość, od której gracz wylatuje ze szczytu rampy, i najbardziej strome zbocze, po którym się chodzi.
 - Postać ma być trochę wolniejsza ogółem (właściciel po teście, 24.12.2026). `SPEED` = 0,87 zmniejsza bieg, lot i ślizg po płaskim o 13%, wartość dobrało AI. Ślizg z rampy rozpędzał za wolno (właściciel po następnym teście, 24.12.2026), więc rampy znów rozpędzają tak jak na filmie, bez `SPEED`.
-- W locie prędkość ma rosnąć wolniej niż na filmie (właściciel po teście, 24.12.2026: za szybko i za dużo). Wartość `AIR_GAIN` = 0,4 dobrało AI. Ślizg ma mieć własną animację (właściciel, 24.12.2026).
+- W locie prędkość ma rosnąć wolniej niż na filmie (właściciel po teście, 24.12.2026: za szybko i za dużo). Po następnych testach właściciel chciał 62 studsów/s zamiast 52, więc `AIR_GAIN` to teraz 0,88 (było 0,4). AI przyjęło, że chodzi o serię 10 dobrych skoków. Ślizg ma mieć własną animację, bez płynnego przejścia: postać od razu leży i od razu stoi (właściciel, 24.12.2026).
 - Skok ma 11 studsów i trwa 1,26 s, bo tyle wychodzi z filmu (1,57 wzrostu postaci). Moby wspinają się najwyżej na 8 studsów, więc gracz wskoczy na rzeczy, na które mob nie wejdzie. Co z tym zrobić, właściciel jeszcze nie zdecydował.
 
 ## Skrzynie
