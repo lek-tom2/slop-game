@@ -9,6 +9,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] start gry od razu na mapie po usunięciu lobby
 - [ ] mapa, przyciski i okno skrzyni po usunięciu nieużywanego kodu (skrypty się wczytują, nic nie używa usuniętych nazw)
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
+- [ ] liczby obrażeń nad mobami i nad graczem (`DamageNumbers`, `DamageNumbersView`): sprawdzone w edytorze na symulacji serwera i gracza (właściwa liczba nad właściwym mobem, zabijający cios, pancerz, pauza, limit na ekranie, koszt) i na nieruchomych zdjęciach. Niesprawdzone: Play, wygląd w ruchu, prawdziwa sieć, telefon i kilku graczy
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
 - [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: w Play działają u jednego gracza na komputerze, także na rampach. Niesprawdzone: balans, FPS u gracza przy wielu mobach, telefon i kilku graczy
 - [ ] trzy kolory kryształków i ich łączenie

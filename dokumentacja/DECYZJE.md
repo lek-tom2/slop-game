@@ -54,6 +54,11 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Dźwięki wybiera właściciel. Nie dobieraj własnych.
 - Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i DROP nie mają dźwięku i od razu ucinają muzykę. Dźwięki skrzyni grają na 70% pierwszej głośności (0,245, a `itemLoop` 0,084).
 
+## Liczby obrażeń
+
+- Gdy mob dostaje obrażenia, nad nim wyskakuje liczba, ile ich dostał. Tak samo wyskakuje liczba nad graczem, gdy coś go zrani.
+- AI dobrało: białe liczby nad mobami i czerwone nad graczem, ich wielkość, czas i limit na ekranie oraz to, że liczbę nad mobem widzi tylko gracz, który go trafił. Można to zmieniać.
+
 ## Górny pasek
 
 - Cienki pasek expa, pod nim z lewej czas, złoto i zabici, z prawej cena skrzyni i level. Środek ma zostać pusty.
