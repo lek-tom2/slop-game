@@ -9,7 +9,7 @@
 -- póki mob wychodzi, kopia ma atrybut Wychodzi (MobyAnimacje i GolemView nie biorą wtedy przesuwu w bok za chód).
 -- Mgła (StarterPlayerScripts.Fog): dalej niż FogHideFrom od gracza (atrybut Workspace) kopia jest schowana
 -- (LocalTransparencyModifier) i stoi, ale zostaje w workspace.Moby; kafelek bliżej, w pełnej mgle, przesuwa się
--- co CO_W_MGLE klatek. Golem jest poza tym (jego model rysuje GolemView).
+-- co FOG_STEP klatek. Golem jest poza tym (jego model rysuje GolemView).
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local RUCH = RS:WaitForChild("MobyRuch")
@@ -31,12 +31,12 @@ local ZNIKA_PO = 5 -- mob bez wiadomości tak długo (poza pauzą) znika; serwer
 local BLYSK = 0.08
 local CO_KLATKE = 60 -- do tylu studsów od kamery mob przesuwa się co klatkę, dalej co 2., za RZADKO co 4.,
 local RZADKO = 120 -- a poza ekranem co 8. (MobyAnimacje robi tak samo z kończynami)
-local MGLA = 64 -- studsów przed FogHideFrom mgła jest już pełna (jeden kafelek, jak w StarterPlayerScripts.Fog)
-local CO_W_MGLE = 8 -- w pełnej mgle mob przesuwa się co tyle klatek (i tak go nie widać)
+local FOG_DEPTH = 64 -- studsów przed FogHideFrom mgła jest już pełna (jeden kafelek, jak w StarterPlayerScripts.Fog)
+local FOG_STEP = 8 -- w pełnej mgle mob przesuwa się co tyle klatek (i tak go nie widać)
 local BIALY = Color3.new(1, 1, 1)
 local SKOK = 50 -- dalszy przeskok między pakietami to przeniesienie: nowa kopia zamiast przesuwania przez pół mapy
 
-local wzory = {} -- [numer rodzaju] = { bryla, nazwa, kolor, srodek, wysokosc, promien, bezMgly }
+local wzory = {} -- [numer rodzaju] = { bryla, nazwa, kolor, srodek, wysokosc, promien, ignoresFog }
 local function dodajWzor(w)
 	local nr = w:GetAttribute("Numer")
 	if not nr or not w:IsA("BasePart") then
@@ -51,7 +51,7 @@ local function dodajWzor(w)
 		srodek = if biodra then CFrame.new(-biodra.Position) else CFrame.new(0, w.Size.Y / 2, 0),
 		wysokosc = w:GetAttribute("WysokoscWidoku") or w.Size.Y, -- jak głęboko schować przy wychodzeniu z ziemi
 		promien = math.max(w.Size.X, w.Size.Z) / 2, -- gdzie kurzy się wokół wychodzącego moba
-		bezMgly = w.Name == "Golem", -- golema rysuje GolemView: tutaj ani się nie chowa, ani nie zwalnia
+		ignoresFog = w.Name == "Golem", -- golema rysuje GolemView: tutaj ani się nie chowa, ani nie zwalnia
 	}
 end
 for _, w in wzoryFolder:GetChildren() do
@@ -247,9 +247,9 @@ RunService.PreRender:Connect(function(dt)
 	klatka += 1
 	local kamera = workspace.CurrentCamera.CFrame
 	local kam, przod = kamera.Position, kamera.LookVector
-	local gracz = workspace.CurrentCamera.Focus.Position -- jak w StarterPlayerScripts.Fog: mgłę liczy się od gracza
-	local schowajOd = workspace:GetAttribute("FogHideFrom") or math.huge -- bez mgły nic się nie chowa
-	local mglaOd = schowajOd - MGLA
+	local focus = workspace.CurrentCamera.Focus.Position -- jak w StarterPlayerScripts.Fog: mgłę liczy się od gracza
+	local hideFrom = workspace:GetAttribute("FogHideFrom") or math.huge -- bez mgły nic się nie chowa
+	local fogFrom = hideFrom - FOG_DEPTH
 	local pauza = workspace:GetAttribute("MobyPauza") == true
 	local rt = workspace:GetServerTimeNow() - OPOZNIENIE
 	budzetPylu = math.min(budzetPylu + dt * W.PYL_NA_SEKUNDE, W.PYL_NA_SEKUNDE * 0.25)
@@ -264,15 +264,15 @@ RunService.PreRender:Connect(function(dt)
 			usun(id)
 			continue
 		end
-		local wMgle, wraca = false, false
-		if not m.wzor.bezMgly then
-			if m.schowany then
+		local inFog, returning = false, false
+		if not m.wzor.ignoresFog then
+			if m.hidden then
 				m.p = m.ps[#m.ps] -- schowanego się nie rysuje, wystarczy ostatnie znane miejsce
 			end
-			local dg = (m.p - gracz).Magnitude
-			if dg >= schowajOd then
-				if not m.schowany then
-					m.schowany = true
+			local focusDist = (m.p - focus).Magnitude
+			if focusDist >= hideFrom then
+				if not m.hidden then
+					m.hidden = true
 					m.czesc.LocalTransparencyModifier = 1 -- za mgłą: niewidoczny, ale zostaje w workspace.Moby
 				end
 				if m.wychodziOd and rt - m.wychodziOd >= W.CZAS then
@@ -281,12 +281,12 @@ RunService.PreRender:Connect(function(dt)
 				end
 				continue
 			end
-			if m.schowany then
-				m.schowany = false
+			if m.hidden then
+				m.hidden = false
 				m.czesc.LocalTransparencyModifier = 0
-				m.stoi, wraca = false, true -- wraca zza mgły: w tej klatce staje tam, gdzie jest
+				m.stoi, returning = false, true -- wraca zza mgły: w tej klatce staje tam, gdzie jest
 			end
-			wMgle = dg >= mglaOd
+			inFog = focusDist >= fogFrom
 		end
 		if m.blyskDo and zegar >= m.blyskDo then
 			m.blyskDo = nil
@@ -300,8 +300,8 @@ RunService.PreRender:Connect(function(dt)
 		end
 		local v = m.p - kam
 		local odl = v.Magnitude
-		if not wraca then -- wracający zza mgły staje na miejscu od razu
-			local co = if wMgle then CO_W_MGLE elseif odl <= CO_KLATKE then 1 elseif v:Dot(przod) < odl * 0.3 then 8 elseif odl > RZADKO then 4 else 2
+		if not returning then -- wracający zza mgły staje na miejscu od razu
+			local co = if inFog then FOG_STEP elseif odl <= CO_KLATKE then 1 elseif v:Dot(przod) < odl * 0.3 then 8 elseif odl > RZADKO then 4 else 2
 			if co > 1 and (klatka + m.los) % co ~= 0 then
 				continue
 			end
