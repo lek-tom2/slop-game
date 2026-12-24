@@ -11,7 +11,8 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
 - [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: w Play działają u jednego gracza na komputerze, także na rampach. Niesprawdzone: balans, FPS u gracza przy wielu mobach, telefon i kilku graczy
-- [ ] trzy kolory kryształków i ich łączenie
+- [ ] trzy kolory kryształków, łączenie po 3 minutach i znikanie od 6. kafelka
+- [ ] animacja łączenia kryształków: losowo skok albo magnes
 - [ ] zasięg zbierania 15 studsów
 - [ ] dźwięk zbierania kryształków: głośność, rosnący ton i to, jak brzmi zebranie wielu naraz
 - [ ] poprawka kryształków, które czasem się nie pokazywały
