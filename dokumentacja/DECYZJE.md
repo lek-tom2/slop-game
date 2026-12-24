@@ -47,7 +47,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 - Wzorem ma być ruch z Megabonka: ślizg pod Ctrl, bunnyhop, dodatkowy skok z karty i ze skrzynki (właściciel, 23.12.2026). Na razie prototyp do oceny. Nazwy Air Jump i Spring Socks oraz rzadkość Rare dobrało AI, można je zmieniać.
 - Ruch ma być „jeden do 1” jak na nagraniu z Megabonka, które przysłał właściciel (24.12.2026). Film jest ważniejszy od poradników i od wyczucia AI. Odtwarzamy zasady i tempo własnym kodem, bez plików z tamtej gry.
-- Liczby z oznaczeniem [F] w `MovementConfig` AI zmierzyło na tym nagraniu klatka po klatce. Pierwsza postać z filmu liczy się za 7 studsów wzrostu, a jej zwykły bieg to wtedy 19,2 studsa/s. Dlatego gracz biega teraz 1,2 raza szybciej, niż mówi `MoveSpeed`.
+- Liczby z oznaczeniem [F] w `MovementConfig` AI zmierzyło na tym nagraniu klatka po klatce. Pierwsza postać z filmu liczy się za 7 studsów wzrostu, a jej zwykły bieg to wtedy 19,2 studsa/s, czyli 1,2 × `MoveSpeed`.
 - Trzymanie spacji nie daje bunnyhopu, każdy skok trzeba dobrze wyczuć (właściciel, 23.12.2026). W Megabonku każdy skok to też osobne naciśnięcie, ale klepanie na oślep, na przykład kółkiem myszy, tam działa. U nas kosztuje prędkość.
 - Mysz obraca kamerę cały czas, bez prawego przycisku (właściciel, 24.12.2026). Klawisz M do kursora dobrało AI.
 - Kamera wpływa na lot: gdy obraca się w stronę wciśniętego klawisza, lot skręca i przyspiesza, i stąd bierze się prędkość bunnyhopu. Właściciel chciał najpierw, żeby kamera nie miała wpływu na ruch, ale po porównaniu z filmem zdecydował: „Niech kamera skręca, tak jak na filmie” (24.12.2026).
@@ -58,6 +58,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
   - [Use of Bunnyhop](https://steamcommunity.com/app/3405340/discussions/0/685242695859467969/): osobne naciśnięcie na każdy skok;
   - [Movement Guide](https://gamer-guides.com/megabonk/movement-guide/): prędkości i czas lotu.
 - Z filmu nie dało się odczytać i dobrało to AI, można zmieniać w `MovementConfig`: długość okna na skok przed lądowaniem, karę za klepanie, hamowanie ślizgu na płaskim, granice prędkości, prędkość, od której gracz wylatuje ze szczytu rampy, i najbardziej strome zbocze, po którym się chodzi.
+- Postać ma być trochę wolniejsza ogółem (właściciel po teście, 24.12.2026). `SPEED` = 0,87 zmniejsza bieg, lot i ślizg o 13%, wartość dobrało AI.
 - W locie prędkość ma rosnąć wolniej niż na filmie (właściciel po teście, 24.12.2026: za szybko i za dużo). Wartość `AIR_GAIN` = 0,4 dobrało AI. Ślizg ma mieć własną animację (właściciel, 24.12.2026).
 - Skok ma 11 studsów i trwa 1,26 s, bo tyle wychodzi z filmu (1,57 wzrostu postaci). Moby wspinają się najwyżej na 8 studsów, więc gracz wskoczy na rzeczy, na które mob nie wejdzie. Co z tym zrobić, właściciel jeszcze nie zdecydował.
 

@@ -2,10 +2,15 @@
 -- ReplicatedStorage.MovementConfig: every number of the player movement and of the camera.
 -- [F] = measured frame by frame on a recording of Megabonk (24.12.2026, first character); the height of that
 -- character counts as 7 studs. The other numbers are ours. "x run speed" grows with Boots and other bonuses.
+
+-- How fast the player is altogether: 1 is like the film, 0.87 makes running, flying and sliding 13% slower. The height and
+-- the time of a jump stay.
+local SPEED = 0.87
+
 return {
-	RUN_SPEED = 1.2, -- run speed = this x MoveSpeed from the server (16) [F]
+	RUN_SPEED = 1.2 * SPEED, -- run speed = this x MoveSpeed from the server (16) [F]
 	MAX_SPEED = 7, -- x run speed: nothing goes faster than this [F: up to 5.8 out of a slide]...
-	MAX_STUDS = 140, -- ...nor than this, however many speed bonuses the player has
+	MAX_STUDS = 140 * SPEED, -- ...nor than this, however many speed bonuses the player has
 	MAX_SLOPE = 50, -- degrees: anything steeper is a wall, not ground
 	FLY_OFF = 1.5, -- x run speed: slower, the feet follow the ground over the top of a ramp; faster, he flies on
 
@@ -14,17 +19,17 @@ return {
 	-- speed: the axis turns away from the flight and the key can push again. [F]
 
 	-- running
-	GROUND_PUSH = 92, -- studs per second, every second; the same at any run speed [F]
+	GROUND_PUSH = 92 * SPEED, -- studs per second, every second; the same at any run speed [F]
 	GROUND_BRAKE = 15.3, -- per second: how fast the speed above running and the one along an axis without a key fade [F]
 	DIAGONAL = 1.09, -- x run speed with two keys, like W+D [F]
 	FREE_TIME = 0.07, -- seconds after a landing, or after standing up from a slide, in which the ground takes nothing [F]
 
 	-- flight
-	AIR_PUSH = 42.6, -- like GROUND_PUSH [F]
+	AIR_PUSH = 42.6 * SPEED, -- like GROUND_PUSH [F]
 	AIR_LIMIT = 0.97, -- x run speed: a key pushes in the air up to this speed along its axis [F]...
 	AIR_LIMIT_LOW = 0.5, -- ...and with Ctrl held only up to this part of it [F]
 	-- How fast hopping builds up speed: this part of the speed that a flight gives above run speed. 1 is like the film (up to
-	-- about 76 studs per second), 0.4 gives about half of it after one hop and at most about 52. Turning stays the same.
+	-- about 4 x run speed), 0.4 gives about half of it after one hop and at most 2.7 x run speed. Turning stays the same.
 	AIR_GAIN = 0.4,
 	AIR_LOSS = 0.138, -- part of the speed lost per second along an axis on which no key pushes [F]
 	-- seconds after a take-off with GROUND_PUSH instead of AIR_PUSH, not out of a slide: most of the speed of a hop chain.
@@ -32,13 +37,14 @@ return {
 	HOP_PUSH_TIME = 0.09,
 
 	-- slide (hold Ctrl): no steering, no limit of speed [F]
-	SLIDE_PULL = 101, -- on a slope: speed gained per second = this x sin x cos of its angle; uphill it is lost [F]
+	-- SPEED ^ 2: so much slower at the end of the same slope
+	SLIDE_PULL = 101 * SPEED ^ 2, -- on a slope: speed gained per second = this x sin x cos of its angle; uphill it is lost [F]
 	SLIDE_BRAKE = 0.4, -- x run speed lost per second on flat ground [F: 0.05 to 0.65]
 	SLIDE_MIN = 0.5, -- x run speed: slower than this the slide ends on flat ground
 	SLOPE_MIN = 0.12, -- slopes flatter than this (sin x cos) count as flat ground
 	-- landing with Ctrl held
-	SLIDE_LANDING = 0.93, -- downhill: this much more of the speed that a fall gives on a slope [F]
-	SLIDE_PUSH = 6.7, -- studs per second: one push to the held keys, twice as much downhill [F]
+	SLIDE_LANDING = 1.93 * SPEED - 1, -- downhill: this much more of the speed that a fall gives on a slope [F: 0.93]
+	SLIDE_PUSH = 6.7 * SPEED, -- studs per second: one push to the held keys, twice as much downhill [F]
 
 	-- bunny hop: every hop is a separate press, holding the key does nothing
 	HOP_CONTACT = 0.033, -- seconds on the ground before a hop [F: two frames]
