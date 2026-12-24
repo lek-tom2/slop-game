@@ -274,11 +274,10 @@ end
 ---------------------------------------------------------------- HP and shield
 local left = group("Left", Vector2.zero, UDim2.fromOffset(WIDTH, 172))
 
-local BAR_X = 56
 local function bar(y, width, height, colors)
 	local size = UDim2.fromOffset(width, height)
-	crystal(left, UDim2.fromOffset(BAR_X - 2, y - 2), UDim2.fromOffset(width + 4, height + 4), 6, DARK)
-	local back = crystal(left, UDim2.fromOffset(BAR_X, y), size, 5, BAR_BACK)
+	crystal(left, UDim2.fromOffset(-2, y - 2), UDim2.fromOffset(width + 4, height + 4), 6, DARK)
+	local back = crystal(left, UDim2.fromOffset(0, y), size, 5, BAR_BACK)
 	-- the fill keeps its full shape and is cut off at the current value
 	local fill = box(back, UDim2.new(), UDim2.fromScale(0, 1))
 	fill.BackgroundTransparency = 1
@@ -286,27 +285,18 @@ local function bar(y, width, height, colors)
 	local full = crystal(fill, UDim2.new(), size, 5, colors, true)
 	local shine = box(full, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 0, 4), Color3.new(1, 1, 1))
 	shine.BackgroundTransparency = 0.65
-	local text = label(left, UDim2.fromOffset(BAR_X, y), size, TEXT_SIZE)
-	text.ZIndex = 3
-	return fill, text
+	return fill
 end
 
-local hpFill, hpText = bar(128, WIDTH - BAR_X, 22, { { 0, rgb(163, 18, 58) }, { 1, rgb(255, 79, 109) } })
-local shieldFill, shieldText = bar(156, WIDTH - BAR_X - 40, 14, { { 0, rgb(29, 95, 208) }, { 1, rgb(111, 227, 255) } })
-
--- the big heart in front of the bars
-local heart = box(left, UDim2.fromOffset(0, 122), UDim2.fromOffset(48, 48))
-heart.BackgroundTransparency = 1
-heart.ZIndex = 4
-crystal(heart, UDim2.fromOffset(-2, -2), UDim2.fromOffset(52, 52), 8, DARK)
-crystal(heart, UDim2.new(), UDim2.fromOffset(48, 48), 8, WEAPON_EDGE)
-crystal(heart, UDim2.fromOffset(3, 3), UDim2.fromOffset(42, 42), 6, PLATE_BACK)
-pixelArt(heart, UPGRADE_ICONS.Serce, UDim2.fromOffset(6, 7), 3)
+local HP_WIDTH, HP_HEIGHT = 206, 22
+local hpFill = bar(128, HP_WIDTH, HP_HEIGHT, { { 0, rgb(163, 18, 58) }, { 1, rgb(255, 79, 109) } })
+local hpText = label(left, UDim2.fromOffset(0, 128), UDim2.fromOffset(HP_WIDTH, HP_HEIGHT), TEXT_SIZE)
+hpText.ZIndex = 3
+local shieldFill = bar(156, HP_WIDTH - 40, 14, { { 0, rgb(29, 95, 208) }, { 1, rgb(111, 227, 255) } })
 
 local function updateShield()
 	local armor = player:GetAttribute("Pancerz") or 0
 	shieldFill.Size = UDim2.fromScale(math.clamp(armor / MAX_ARMOR, 0, 1), 1)
-	shieldText.Text = string.format("%d%%", math.round(math.min(armor, MAX_ARMOR) * 100))
 end
 
 ---------------------------------------------------------------- weapon and upgrade slots
