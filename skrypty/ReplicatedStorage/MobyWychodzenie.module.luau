@@ -9,10 +9,11 @@ W.GLEBOKOSC = 1.05 -- na początku spód moba jest tyle jego wysokości pod ziem
 W.TRZESIENIE = 7 -- stopni przechyłu w każdą stronę (0 = bez trzęsienia)
 W.TRZESIENIE_HZ = 9 -- drgnięć na sekundę
 
-W.PYL_CO = 0.1 -- sekund między porcjami pyłu przy jednym mobie
-W.PYL_ILE = 2 -- cząstek w porcji (więcej przy szerokich mobach), na początku trzy razy tyle
+W.PYL_CO = 0.15 -- sekund między porcjami pyłu przy jednym mobie
+W.PYL_ILE = 1 -- cząstek w porcji (więcej przy szerokich mobach), na początku trzy razy tyle
 W.PYL_ZASIEG = 150 -- dalej od kamery pyłu nie ma (i tak go nie widać)
-W.PYL_NA_SEKUNDE = 300 -- najwięcej cząstek na sekundę u gracza naraz ze wszystkich mobów (słabsze telefony)
+W.PYL_NA_SEKUNDE = 100 -- najwięcej cząstek na sekundę u gracza ze wszystkich mobów; razy najdłuższe życie cząstki
+-- (Lifetime w Pyl, 0,55 s) daje najwięcej cząstek naraz: ok. 55 (słabsze telefony)
 
 W.pyl = script:FindFirstChild("Pyl")
 
