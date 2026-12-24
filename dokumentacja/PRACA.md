@@ -63,7 +63,7 @@ Cofnięcie w Git nie zmienia gry w Studio. Przywrócone skrypty trzeba tam wklei
 Robi ją jedna osoba, z `main`, po zgodzie właściciela:
 
 1. Zapisz główne miejsce na Robloksie i zanotuj numer wersji.
-2. Dopisz wiersz w WERSJE.md i zrób commit.
+2. Dopisz wiersz w WERSJE.md na osobnym branchu i połącz go przez PR.
 3. `git tag -a v0.2 -m "krótki opis"`, potem `git push origin v0.2`.
 
 Istniejących tagów nie przesuwaj ani nie kasuj.
