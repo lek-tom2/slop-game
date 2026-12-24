@@ -1,6 +1,7 @@
 --!strict
 -- StarterPlayerScripts.MouseCamera: the mouse turns the camera all the time, without holding the right button, and the view
 -- is the one of Megabonk: wide, from a fixed distance, with a short drop at every landing (numbers: RS.MovementConfig).
+-- The turning is smoothed very lightly.
 -- The cursor comes back for the cards and the chest window, and with M (the ADMIN button, the player list).
 -- Roblox's own camera does the turning: it reacts to the mouse whenever the cursor is locked.
 -- Shift lock is off in the place (StarterPlayer.EnableMouseLockOption), it would turn the character with the camera.
@@ -91,6 +92,39 @@ RunService:BindToRenderStep("CameraView", Enum.RenderPriority.Camera.Value - 1, 
 		local t = (os.clock() - landedAt) / C.LANDING_KICK_TIME
 		humanoid.CameraOffset = Vector3.new(0, lift - C.LANDING_KICK * t * math.exp(1 - t), 0)
 	end
+end)
+
+---------------------------------------------------------------- smooth turning
+-- Roblox's camera turns with the mouse at once, the view comes a moment later. Roblox adds the next turn to the view it finds,
+-- so the part that is still missing is kept here.
+local MAX_PITCH = math.rad(80) -- the limit of Roblox's camera
+local shown: Vector2? = nil -- pitch and yaw of the view in the last frame, radians
+local missing = Vector2.zero
+
+RunService:BindToRenderStep("CameraSmoothing", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local pitch, yaw = camera.CFrame:ToOrientation()
+	local view = Vector2.new(pitch, yaw)
+	if not shown or camera.CameraType ~= Enum.CameraType.Custom then
+		shown, missing = view, Vector2.zero
+		return
+	end
+	local turned = Vector2.new(pitch - shown.X, (yaw - shown.Y + math.pi) % (2 * math.pi) - math.pi)
+	local goal = Vector2.new(math.clamp(pitch + missing.X, -MAX_PITCH, MAX_PITCH), yaw + missing.Y)
+	-- as if the mouse moved evenly during the frame: the delay is then the same at every frame rate
+	local kept = math.exp(-dt / C.CAMERA_DELAY)
+	missing = missing * kept + turned * (C.CAMERA_DELAY / dt * (1 - kept))
+	if (goal - missing - view).Magnitude > 1e-6 then
+		view = goal - missing
+		-- around the point it looks at, from as far as Roblox's camera has just chosen (walls)
+		local turn = CFrame.fromOrientation(view.X, view.Y, 0)
+		local focus = camera.Focus.Position
+		camera.CFrame = turn + (focus - turn * camera.CFrame:PointToObjectSpace(focus))
+	end
+	shown = view
 end)
 
 -- the starting distance; the player can still zoom

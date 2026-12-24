@@ -65,6 +65,7 @@ return {
 	FOV = 85, -- degrees, the same at every speed [F]
 	CAMERA_DISTANCE = 21, -- studs [F]; the player can still zoom
 	CAMERA_HEIGHT = 7.5, -- studs above the feet: the point the camera looks at [F]
+	CAMERA_DELAY = 0.03, -- seconds the view is behind the mouse while it turns, a very light smoothing; 0 = none
 	LANDING_KICK = 1.4, -- studs the camera drops at a landing [F]...
 	LANDING_KICK_TIME = 0.1, -- ...seconds to its lowest point; after about 0.6 it is back [F]
 	LANDING_KICK_FALL = 10, -- studs per second: nothing when he falls slower than this [F]
