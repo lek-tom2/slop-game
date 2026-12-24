@@ -66,6 +66,10 @@ return {
 	-- studs: an enemy whose head is at most this much above his feet is not in the way. On the ground the ones lower on a ramp
 	-- are, from one head he steps on to the next, and in the air hops end on the heads and not against them.
 	MOB_STEP = { ground = -1, head = 1, air = 2.5 },
+	-- a hit of an enemy pushes him away from it; his own speed stays, so a chain of hops goes on
+	KNOCK_SPEED = 25, -- studs per second at first...
+	KNOCK_TIME = 0.2, -- ...and after this many seconds nothing: together about 2.5 studs
+	KNOCK_PAUSE = 0.7, -- seconds from one push to the next: in a horde there are three hits a second
 
 	-- look
 	SLIDE_LOWER = 0.4, -- part of the standing height the body goes down in a slide

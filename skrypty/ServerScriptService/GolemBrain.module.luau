@@ -74,13 +74,14 @@ local function strike(d, a, forward, players, world)
 		local dx, dz = p.X - x, p.Z - z
 		local ground = world.ground(p.X, p.Z)
 		if dx * dx + dz * dz <= a.radius * a.radius and math.abs(ground - level) <= C.LEVEL and p.Y - FEET - ground <= C.JUMP_OVER then
-			world.hurt(target, a.damage, true)
+			world.hurt(target, a.damage, Vector3.new(d.x, d.dol, d.z), true)
 		end
 	end
 end
 
 -- d = the enemy in SSS.Moby (its own state is kept in d.golem), toPlayer = flat direction to the nearest player.
--- world = { ground(x, z), onMap(x, z, margin), gap(x, z) to the nearest obstacle or nil, hurt(target, damage, always) }
+-- world = { ground(x, z), onMap(x, z, margin), gap(x, z) to the nearest obstacle or nil,
+-- hurt(target, damage, from, always) }
 -- Returns the direction and speed of the step and where the golem faces.
 function Brain.step(d, id, target, distance, toPlayer, dt, players, world)
 	local g = d.golem
