@@ -33,7 +33,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Zasięg zbierania 15 studsów.
 - Exp dolicza się dopiero, gdy kryształek doleci.
 - Dźwięk zbierania („Sopel”) i jego głośność (`M.VOLUME` 0,025) wybrał właściciel.
-- Kryształki łączą się po czasie i z dala od gracza. Dokładne liczby (2 sztuki, 10 s, 40 studsów, kwadrat 14) dobrało AI, można je zmieniać.
+- Kryształki łączą się dopiero, gdy gracz odejdzie na około 3 kafle, i po dłuższym czasie. Dokładny czas (30 s), 2 sztuki i kwadrat 14 dobrało AI, można je zmieniać.
 
 ## Bronie i karty
 

@@ -102,7 +102,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 
 - Kolor zależy od ilości expa w środku: 1-4 niebieski, 5-24 fioletowy, od 25 czerwony. Losowane moby dają 1-4, więc u nich fioletowe i czerwone powstają tylko z łączenia. Golem daje 25, czyli od razu czerwony.
 - Zbieranie: 15 studsów w poziomie, 21 w pionie. Kryształek leci 0,3 s i dopiero wtedy exp się dolicza. Śmierć w trakcie lotu oznacza utratę tego expa.
-- Łączenie: co najmniej 2 kryształki, blisko siebie (kwadrat 14 studsów), leżące 10 s i dalej niż 40 studsów od każdego gracza. Exp się sumuje i nie przepada.
+- Łączenie: co najmniej 2 kryształki, blisko siebie (kwadrat 14 studsów), leżące co najmniej 30 s i oddalone o co najmniej 3 kafle (192 studsy) od najbliższego gracza. Wyjątek: powyżej 500 kryształków najstarszy oddaje exp najbliższemu, niezależnie od odległości. Exp się sumuje i nie przepada.
 - Exp dostaje ten, kto zebrał, a nie ten, kto zabił.
 
 ## Klient (`StarterPlayerScripts`)

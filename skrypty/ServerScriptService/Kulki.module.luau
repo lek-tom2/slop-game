@@ -21,8 +21,8 @@ M.FIOLETOWY = 5 -- od tylu expa kryształek jest fioletowy, poniżej niebieski
 M.CZERWONY = 25 -- a od tylu czerwony
 -- łączenie: kryształki leżące blisko siebie sumują exp w jeden
 M.LACZ_ILE = 2 -- tyle sztuk wystarczy
-M.LACZ_PO = 10 -- tyle sekund gry każdy musi już leżeć
-M.LACZ_DALEKO = 40 -- i tyle studsów co najmniej mieć do każdego gracza
+M.LACZ_PO = 30 -- tyle sekund gry każdy musi już leżeć
+M.LACZ_DALEKO = 3 * Mapa.ROZMIAR -- i tyle co najmniej mieć do najbliższego gracza: 3 kafle (192 studsy)
 M.LACZ_KOMORKA = 14 -- łączą się leżące w jednym kwadracie o tym boku (siatka co sekundę przesuwa się losowo)
 
 local NAD_ZIEMIA = 1.1 -- środek kryształka nad podłożem
