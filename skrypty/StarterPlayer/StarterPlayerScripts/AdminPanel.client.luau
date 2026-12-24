@@ -67,7 +67,7 @@ otworz.Parent = gui
 Piksele.wypuklosc(otworz, PX)
 Piksele.obrys(otworz, Piksele.CIEMNY, PX)
 
-local WIERSZE = 12
+local WIERSZE = 13
 local panel = Instance.new("Frame")
 panel.AnchorPoint = Vector2.new(0, 1)
 panel.Size = UDim2.fromOffset(300, 8 + WIERSZE * 40)
@@ -163,6 +163,21 @@ RunService.Stepped:Connect(function()
 	end
 	hrp.AssemblyLinearVelocity = ruch.Magnitude > 0 and ruch.Unit * PREDKOSC_NOCLIP or Vector3.zero
 	hrp.AssemblyAngularVelocity = Vector3.zero
+end)
+y += 40
+
+-- mgła (tylko u tego gracza, skrypt Fog); przycisk zajmuje lewą połowę wiersza
+local fog = przycisk(panel, "", y)
+fog.Size = UDim2.new(0.5, -12, 0, 32)
+local function showFog()
+	local on = workspace:GetAttribute("Fog") == true
+	fog.Text = "FOG: " .. (on and "ON" or "OFF")
+	fog.BackgroundColor3 = on and WL or WYL
+end
+workspace:GetAttributeChangedSignal("Fog"):Connect(showFog)
+showFog()
+fog.MouseButton1Click:Connect(function()
+	workspace:SetAttribute("Fog", workspace:GetAttribute("Fog") ~= true)
 end)
 y += 40
 

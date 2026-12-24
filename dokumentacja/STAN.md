@@ -17,6 +17,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] poprawka kryształków, które czasem się nie pokazywały
 - [ ] nowe wartości karty Boots i czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
+- [ ] mgła 4 kafelki od gracza (`Fog`) i przycisk FOG w panelu admina: wygląd, logika i koszt sprawdzone w edytorze, telefon nie. Przy 400 mobach zysk jest mały (w edytorze około 40 FPS przed i 42 po), bo prawie cały czas zajmują moby
 - [ ] liście drzew i krzaki bez kolizji: przechodzenie gracza i mobów, omijanie samych pni
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
