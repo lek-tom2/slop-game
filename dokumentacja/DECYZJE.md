@@ -62,6 +62,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 - Drzewa rozłożone równo po całej mapie, bez skupisk, około 160.
 - Liście drzew i krzaki nie mają kolizji, można przez nie przechodzić. Pnie drzew są twarde. (Wcześniej było odwrotnie, właściciel zmienił zdanie 23.12.2026.)
+- Drzewo, obok którego stoi gracz, robi się półprzezroczyste (pień i liście), a po odejściu wraca do normy. Widzi to tylko ten gracz.
 - Krzak z czerwonymi owocami usunięty. Bez owoców na krzakach.
 - Trawa pikselowa, zróżnicowana i rzadka. Ilość zmniejszano dwa razy na prośbę.
 - Skały dwa razy większe niż na początku.
