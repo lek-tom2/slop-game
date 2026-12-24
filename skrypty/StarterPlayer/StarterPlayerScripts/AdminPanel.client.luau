@@ -179,6 +179,18 @@ showFog()
 fog.MouseButton1Click:Connect(function()
 	workspace:SetAttribute("Fog", workspace:GetAttribute("Fog") ~= true)
 end)
+-- prawa połowa wiersza (lewa jest dla FOG): hitboxy mobów i ich ataków, rysuje je AdminHitboxes
+local hitboxes = przycisk(panel, "HITBOXES", y)
+hitboxes.Size = UDim2.new(0.5, -12, 0, 32)
+hitboxes.Position = UDim2.new(0.5, 4, 0, y)
+local function showHitboxes()
+	hitboxes.BackgroundColor3 = gracz:GetAttribute("Admin_Hitboxes") and WL or WYL
+end
+gracz:GetAttributeChangedSignal("Admin_Hitboxes"):Connect(showHitboxes)
+showHitboxes()
+hitboxes.MouseButton1Click:Connect(function()
+	admin:FireServer("przelacz", "Hitboxes")
+end)
 y += 40
 
 -- limit mobów: wpisz liczbę 1-500 i Enter

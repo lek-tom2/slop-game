@@ -364,6 +364,13 @@ local DOTYK_CZAS = 0.1
 local PLAYER_TALL = 5 -- studsy od stóp gracza do głowy
 local SLIP_FROM = 3 -- gdy gracz idzie choć tak szybko, odpychany mob ucieka też na bok
 
+local ZASIEG_ZEBRA = 1.7 -- lecące żebro trafia, gdy jest w poziomie tak blisko środka postaci
+-- BETA: te same liczby rysuje HITBOXES w panelu admina (StarterPlayerScripts.AdminHitboxes)
+M.HITBOX = {
+	player = { radius = DOTYK_GRACZ, underFeet = DOTYK_DOL, above = DOTYK_GORA, solid = MovementConfig.MOB_GAP, tall = PLAYER_TALL },
+	rib = ZASIEG_ZEBRA,
+}
+
 -- zawsze = także w chwili nietykalności po innym ciosie (uderzenie golema w ziemię)
 local function zran(cel, ile, zawsze)
 	local g = cel.gracz
@@ -458,7 +465,7 @@ local function ruszZebra(dt, gracze)
 			end
 			for _, g in gracze do
 				local v = g.hrp.Position - z.poz
-				if v.X * v.X + v.Z * v.Z <= 1.7 * 1.7 and math.abs(v.Y) <= 3.3 then
+				if v.X * v.X + v.Z * v.Z <= ZASIEG_ZEBRA * ZASIEG_ZEBRA and math.abs(v.Y) <= 3.3 then
 					zran(g, z.r.obrazenia)
 					koniec = true
 					break
