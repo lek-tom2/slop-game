@@ -37,13 +37,15 @@ Ważne: środek każdego kafelka (10 studsów) i wejścia na rampy muszą zosta�
 
 Moby to zakotwiczone części bez Humanoida, przesuwane przez serwer. Dzięki temu może ich być kilkaset. Uruchamia je `MobyStart`.
 
+Wszystkie moby są 2 razy większe od swoich brył i chodzą 2 razy szybciej (`MOB_SCALE`, `MOB_SPEED` w `Moby`; golem: `SCALE`, `BODY`, `SPEED` w `GolemConfig`). Prędkości w tabeli są już razy 2. Serwer powiększa kopie brył razem z kośćmi (`Model:ScaleTo`), a wzór dostaje atrybut `Scale`, z którego `MobyAnimacje` wydłuża krok. Zasięgi przeszkód i siatek (`POLE_ZASIEG`, `SIATKA_ZAPAS`) liczą się z największego moba.
+
 | Rodzaj w kodzie | Kto to | HP | Prędkość | Obrażenia | Waga losowania | Exp | Złoto |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Kulak` | zielony slime | 10 | 9 | 5 | 50 | 1 | 1 |
-| `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 8 | 6 | 20 | 2 | 2 |
-| `Mumia` | mumia | 30 | 6.5 | 10 | 15 | 3 | 3 |
-| `Wojownik` | szkielet wojownik | 45 | 10 | 12 | 15 | 4 | 4 |
-| `Golem` | golem, jeden z trzech modeli | 200 | 3 | 10 za dotyk, 35 i 40 za uderzenia | 2 | 25 | 25 |
+| `Kulak` | zielony slime | 10 | 18 | 5 | 50 | 1 | 1 |
+| `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 16 | 6 | 20 | 2 | 2 |
+| `Mumia` | mumia | 30 | 13 | 10 | 15 | 3 | 3 |
+| `Wojownik` | szkielet wojownik | 45 | 20 | 12 | 15 | 4 | 4 |
+| `Golem` | golem, jeden z trzech modeli | 200 | 6 | 10 za dotyk, 35 i 40 za uderzenia | 2 | 25 | 25 |
 
 Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Golem pojawia się od 60 sekundy, pozostałe rodzaje od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`.
 
@@ -123,7 +125,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem, i ich wychodzenie z ziemi. Przesunięcie w dół i w bok dostaje główna część moba, więc wszystko, co jedzie za nią, wychodzi razem z nią. Trzęsienie to przesuw całego moba w lewo i w prawo, bez przechyłu. Póki mob wychodzi, kopia ma atrybut `Wychodzi`, a `MobyAnimacje` i `GolemView` nie biorą wtedy przesuwu za chód. Pył: jedna niewidoczna część `workspace.PylWychodzenia`, najwyżej `PYL_NA_SEKUNDE` cząstek na sekundę. Moba, na którego napiera gracz, rysuje odsuniętego o `pushed` z `MobCollision`. Kopia moba ma w atrybucie `Id` jego numer. |
 | `GolemView` | Dokłada golemom model, animacje, pył, iskry i biały błysk po trafieniu. Tempo chodu wynika z prawdziwej prędkości golema, a atak rusza 0,1 s po serwerze, tak jak cały widok mobów. Pył i iskry wychodzą przy znaczniku `Uderzenie` w animacji. |
 | `WeaponsView` | Rysuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. |
-| `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. Kopia z atrybutem `Wychodzi` (wychodzi z ziemi) nie chodzi. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
+| `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. Kopia z atrybutem `Wychodzi` (wychodzi z ziemi) nie chodzi. **Po zmianie prędkości moba popraw tu `TEMPO`** (`MOB_SCALE` i `MOB_SPEED` razem go nie zmieniają: krok rośnie tyle samo co prędkość). |
 | `KulkiWidok` | Rysuje kryształki. Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop na wyczucie, lot, dodatkowe skoki, własna grawitacja gracza. Opis niżej. |
 | `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`), podczas pisania na czacie oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Ustawia też widok z Megabonka: pole widzenia 85°, 21 studsów odległości na start, punkt patrzenia 7,5 studsa nad stopami i krótkie ugięcie przy lądowaniu. Obrót jest bardzo lekko wygładzony: widok jest za myszą o `CAMERA_DELAY` (0,03 s), tak samo przy każdej liczbie klatek. Wymaga ustawień miejsca, których skrypt nie może zmienić: w `StarterPlayer` wyłączone `EnableMouseLockOption`, a `DevTouchCameraMovementMode` i `DevComputerCameraMovementMode` na `Classic` (tryb Follow sam obraca kamerę, a to dawałoby prędkość za darmo; wygładzanie też jest zrobione pod Classic). |

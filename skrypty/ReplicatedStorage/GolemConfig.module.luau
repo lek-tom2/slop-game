@@ -5,7 +5,7 @@ local C = {}
 
 ---------------------------------------------------------------- strength
 C.HEALTH = 200 -- at the start of a run; grows with time like for every other enemy
-C.SPEED = 3 -- walking; the slowest of the others (mummy) has 6.5
+C.SPEED = 6 -- walking (was 3: every enemy walks twice as fast); the slowest of the others (mummy) has 13
 C.TOUCH_DAMAGE = 10 -- for touching its body
 C.TOUCH_PAUSE = 1.5 -- between two such hits
 C.EXP = 25
@@ -25,9 +25,9 @@ C.ATTACKS = {
 		animation = "GROUND SLAM",
 		damage = 35,
 		from = 0,
-		to = 13,
-		forward = 7,
-		radius = 10,
+		to = 26,
+		forward = 14,
+		radius = 20,
 		rest = { 2, 3 }, -- walks this long before the next attack (random between the two)
 		-- moments in the animation: change them only together with it
 		lock = 2.4, -- until then it turns after the player
@@ -37,13 +37,13 @@ C.ATTACKS = {
 	{
 		animation = "LEAP SLAM",
 		damage = 40,
-		from = 13,
-		to = 32,
-		forward = 5,
-		radius = 11,
+		from = 26,
+		to = 64,
+		forward = 10,
+		radius = 22,
 		rest = { 4, 6 },
-		jump = 18, -- the longest leap; it lands where the player was at takeoff
-		arc = 3, -- how much higher it flies on the screen than in the animation itself (feet about 2.7 up)
+		jump = 36, -- the longest leap; it lands where the player was at takeoff
+		arc = 6, -- how much higher it flies on the screen than in the animation itself (feet about 2.7 up)
 		lock = 1.95,
 		takeoff = 2.03,
 		landing = 2.63,
@@ -55,12 +55,12 @@ C.ATTACK_SPEED = 1 -- 1 = the animations as they are, 1.2 = both attacks 20% fas
 C.FIRST_REST = 2 -- no attack this long after it appears
 C.AIM = 25 -- starts an attack only when it faces the player this closely (degrees)
 C.FLAT = 2.5 -- attacks only from flat ground: on a ramp the fists would sink into the slope
-C.LEVEL = 6 -- the wave reaches players standing at most this much higher or lower
+C.LEVEL = 12 -- the wave reaches players standing at most this much higher or lower
 C.JUMP_OVER = 4 -- feet this high above the ground: the wave passes under the player
 
 ---------------------------------------------------------------- size and movement
-C.SCALE = 0.6 -- 1 = the models on the showcase; after a change check BODY and the distances above
-C.BODY = 8.8 -- width for collisions; at most 9, because SSS.Moby sees obstacles only 6 studs ahead (POLE_ZASIEG)
+C.SCALE = 1.2 -- 1 = the models on the showcase (was 0.6: every enemy is twice as big); after a change check BODY and the distances above
+C.BODY = 17.6 -- width for collisions; SSS.Moby looks for obstacles that far ahead (POLE_ZASIEG grows with it)
 C.TURN = 90 -- degrees per second while walking
 C.TURN_ATTACK = 60 -- and while raising the fists
 C.STRIDE = 1.25 -- how much farther it goes than its feet do; more = slower steps, but the feet slide
