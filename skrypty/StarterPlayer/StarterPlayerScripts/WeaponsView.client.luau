@@ -30,13 +30,13 @@ end
 ---------------------------------------------------------------- trails and sparks
 local pixels = WeaponPixels.new(folder)
 local rgb = Color3.fromRGB
--- glow = Neon, which shows colors much brighter: these are darker than they look in the game
-local AIR = { shades = { rgb(170, 186, 200), rgb(138, 156, 174), rgb(108, 126, 146) }, sizes = { 3, 2, 1 }, life = 0.26 }
+-- All of them are darker than they look in the game: the sun there makes them lighter, and glow (= Neon) much brighter
+local AIR = { shades = { rgb(142, 158, 174), rgb(116, 132, 150), rgb(92, 108, 126) }, sizes = { 3, 2, 1 }, life = 0.26 }
 local GOLD = { shades = { rgb(216, 150, 52), rgb(178, 118, 36), rgb(128, 82, 24) }, sizes = { 3, 2, 1 }, life = 0.24 }
 local SPARK = { shades = { rgb(220, 214, 180), rgb(200, 160, 90), rgb(140, 90, 40) }, sizes = { 2, 2, 1 }, life = 0.28, gravity = 30, glow = true }
 local WOOD = { shades = { rgb(120, 80, 46), rgb(96, 62, 36), rgb(70, 44, 25) }, sizes = { 3, 2, 1 }, life = 0.45, gravity = 60 }
 local DUST = { shades = { rgb(126, 110, 74), rgb(100, 86, 55), rgb(76, 64, 41) }, sizes = { 3, 2, 1 }, life = 0.4, gravity = 22 }
-local GLASS = { shades = { rgb(166, 200, 190), rgb(132, 168, 160), rgb(100, 134, 128) }, sizes = { 3, 2, 1 }, life = 0.45, gravity = 60 }
+local GLASS = { shades = { rgb(130, 164, 155), rgb(104, 138, 130), rgb(80, 110, 104) }, sizes = { 3, 2, 1 }, life = 0.45, gravity = 60 }
 local ACID = { shades = { rgb(96, 142, 60), rgb(76, 116, 52), rgb(60, 88, 46) }, sizes = { 3, 2, 1 }, life = 0.45, gravity = 55, glow = true }
 local FUMES = { shades = { rgb(76, 116, 52), rgb(88, 130, 56), rgb(60, 88, 46) }, sizes = { 1, 2, 1 }, life = 0.6, gravity = -6, glow = true }
 
