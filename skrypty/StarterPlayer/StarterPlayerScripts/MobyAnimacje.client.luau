@@ -7,8 +7,10 @@ local RunService = game:GetService("RunService")
 local RUCH = require(game:GetService("ReplicatedStorage"):WaitForChild("RuchMobow"))
 local folder = workspace:WaitForChild("Moby")
 
-local SKALA = 0.17 -- studsów na piksel modelu
--- cykli chodu na sekundę = predkosc z SSS.Moby / studsy na pełny cykl (po zmianie prędkości popraw też tutaj)
+local SKALA = 0.17 -- studsów na piksel modelu (razy atrybut "Scale" wzoru z SSS.Moby, czyli MOB_SCALE)
+local MOB_TEMPLATES = game:GetService("ReplicatedStorage"):WaitForChild("MobyWzory")
+-- cykli chodu na sekundę = predkosc z SSS.Moby / studsy na pełny cykl (po zmianie prędkości popraw też tutaj).
+-- Liczby są sprzed powiększenia: MOB_SCALE i MOB_SPEED wydłużają krok i przyspieszają moba tyle samo razy, więc tempo się nie zmienia.
 local TEMPO = { Szkielet = 8 / 5.5, Mumia = 6.5 / 3.2, Wojownik = 10 / 6 }
 local FAZA = { Szkielet = 0, Mumia = 0, Wojownik = 0 } -- wspólna chwila kroku (0-1)
 local CO_KLATKE = 45 -- do tylu studsów od kamery kończyny ruszają się co klatkę, dalej co 2., a za RZADKO co 4.
@@ -117,15 +119,16 @@ end
 local KLATKI = {}
 for nazwa, d in RUCH do
 	local w = {}
+	local scale = SKALA * (MOB_TEMPLATES:WaitForChild(nazwa):GetAttribute("Scale") or 1)
 	for ruch, r in d.ruchy do
 		local ile = if r.petla then 32 else math.ceil(r.czas * 40)
 		local k = table.create(ile)
 		for i = 1, ile do
 			local t = if r.petla then (i - 1) / ile else (i - 1) / (ile - 1)
-			k[i] = poza(d, SKALA, ruch, t)
+			k[i] = poza(d, scale, ruch, t)
 			if r.puszcza and t >= r.puszcza and t < 0.64 then
 				-- żebro leci już jako osobny pocisk: w szkielecie chowa się, aż zacznie odrastać
-				local schowane = poza(d, SKALA, ruch, 0.64)
+				local schowane = poza(d, scale, ruch, 0.64)
 				for nr, c in d.czlony do
 					if string.sub(c[1], 1, 5) == "zebro" then
 						k[i][nr] = schowane[nr]

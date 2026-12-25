@@ -62,15 +62,41 @@ M.RODZAJE = {
 		wzor = "Wojownik", hp = 45, predkosc = 10, obrazenia = 12, rozmiar = 3.2, kolor = Color3.fromRGB(156, 141, 108), od = 0, waga = 15, przerwa = 1.25,
 	},
 }
+-- Wszystkie moby są MOB_SCALE razy większe od swoich brył i chodzą MOB_SPEED razy szybciej (życzenie Tomka: 2 i 2).
+-- Golem ma swoje liczby w GolemConfig (SCALE, BODY, SPEED). Chód u gracza pasuje sam: krok rośnie razem z mobem (MobyAnimacje).
+M.MOB_SCALE = 2
+M.MOB_SPEED = 2
+local function scaled(w, s) -- kopia bryły s razy większa, razem z kośćmi
+	local c = w:Clone()
+	local model = Instance.new("Model")
+	c.Parent = model
+	model.PrimaryPart = c
+	model:ScaleTo(s)
+	c.Parent = nil
+	model:Destroy()
+	return c
+end
 for _, r in M.RODZAJE do
 	local w = script:WaitForChild(r.wzor)
+	if not r.golem then
+		w = scaled(w, M.MOB_SCALE)
+		w:SetAttribute("Scale", M.MOB_SCALE) -- MobyAnimacje: o tyle dłuższy krok i przesunięcia kości
+		r.rozmiar *= M.MOB_SCALE
+		r.predkosc *= M.MOB_SPEED
+	end
 	r.bryla = w
 	local biodra = w:FindFirstChild("biodra") -- kość w punkcie między stopami
 	r.wielkosc = if biodra then w.Size else w.Size / w.Size.X * r.rozmiar -- Size moba
 	r.wysokosc = r.wielkosc.Y -- stosy i ustawianie na ziemi
 	r.srodek = if biodra then CFrame.new(-biodra.Position) else CFrame.new(0, r.wysokosc / 2, 0) -- środek bryły względem punktu na ziemi
+	local tall = w:GetAttribute("WysokoscWidoku") -- wysokość rysowanego modelu (golem), rośnie razem z bryłą
+	if tall then
+		w = w:Clone()
+		w:SetAttribute("WysokoscWidoku", tall * r.wielkosc.X / w.Size.X)
+		r.bryla = w
+	end
 end
-local WZOR_ZEBRA = script:WaitForChild("Zebro")
+local WZOR_ZEBRA = scaled(script:WaitForChild("Zebro"), M.MOB_SCALE) -- żebro rośnie razem ze szkieletem
 
 M.MAX_MOBOW = 250
 M.PROMIEN_POJAWIANIA = 110
@@ -296,7 +322,10 @@ end
 
 -- siatka mobów do szukania w promieniu (bronie pytają wiele razy na klatkę); budowana raz na klatkę w krok
 local SIATKA_KOM = 8
-local SIATKA_ZAPAS = 5 -- największy promień moba + przesunięcie środka bryły od punktu na ziemi
+local SIATKA_ZAPAS = 1 -- + największy promień moba: przesunięcie środka bryły od punktu na ziemi
+for _, r in M.RODZAJE do
+	SIATKA_ZAPAS = math.max(SIATKA_ZAPAS, r.rozmiar / 2 + 1)
+end
 local siatkaMobow = nil -- [klucz] = { mob, ... }; nil = jeszcze nie zbudowana
 local function kluczSiatki(ix, iz)
 	return (ix + 2048) * 4096 + (iz + 2048)
@@ -395,7 +424,7 @@ end
 
 -- skąd wylatuje żebro: dłoń z przodu, na wysokości barku
 local function dlon(d, kierunek)
-	return Vector3.new(d.x, d.dol + 4, d.z) + kierunek * 1.6
+	return Vector3.new(d.x, d.dol + 4 * M.MOB_SCALE, d.z) + kierunek * 1.6 * M.MOB_SCALE
 end
 
 -- atak z dystansu; zwraca true, gdy mob właśnie rzuca (wtedy stoi w miejscu)
@@ -526,8 +555,11 @@ end
 -- (wspinanie WSPINANIE studsów/s, obejście liczone z wielkości przeszkody). Po wierzchu chodzi jak po ziemi.
 local PRZ_STOPIEN = 1.2 -- niższe rzeczy (drobny gruz) mob po prostu przechodzi
 local PRZ_PRZEJSCIE = 3 -- gdy pod czymś jest tyle wolnego miejsca nad ziemią, mob przechodzi pod spodem
-local POLE_ZASIEG = 6 -- >= promień największego moba (golem 4) + OBJAZD
 local OBJAZD = 1.5 -- z takim zapasem mob zaczyna skręcać wzdłuż przeszkody
+local POLE_ZASIEG = 6 -- >= promień największego moba + OBJAZD (liczone niżej z RODZAJE)
+for _, r in M.RODZAJE do
+	POLE_ZASIEG = math.max(POLE_ZASIEG, math.ceil(r.rozmiar / 2 + OBJAZD))
+end
 local PRZ_MAX_WSPIN = 8 -- na wyższe przeszkody (np. pnie drzew) mob się nie wspina, tylko je obchodzi
 local KL = 8192
 local function klucz(ix, iz)
@@ -1089,8 +1121,8 @@ local function krok(dt)
 		o.z -= nz * zachodzi * wo
 	end
 	-- 1. przejście po siatce; pary, które są blisko (z zapasem), zapamiętujemy na 2. i 3. przejście.
-	-- Siatka o komórce 4 (>= średnica zwykłych mobów); duże moby (boss) sprawdzamy z każdym osobno.
-	local KOM = 4
+	-- Siatka o komórce KOM (>= średnica zwykłych mobów); duże moby (golem) sprawdzamy z każdym osobno.
+	local KOM = 4 * M.MOB_SCALE
 	local ZAPAS = 1.5
 	local siatka, duze = {}, {}
 	for i = 1, nb do

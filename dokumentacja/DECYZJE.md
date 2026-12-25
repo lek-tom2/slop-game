@@ -25,6 +25,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Cios moba lekko odpycha gracza (właściciel, 24.12.2026). Resztę dobrało AI, można to zmieniać: około 2,5 studsa od moba, tak samo po dotyku, żebrze szkieleta i uderzeniu golema, najwyżej raz na 0,7 s, bez zabierania rozpędu z hopów. Powód przerwy: w hordzie ciosy spadają trzy razy na sekundę.
 - Moby mają obchodzić drzewa, skały i ruiny albo na nie wchodzić, zależnie od tego, co szybsze.
 - Niskie piramidy zamiast wież z mobów.
+- Wszyscy wrogowie, także golem, są 2 razy więksi i chodzą 2 razy szybciej niż wcześniej (właściciel, 25.12.2026). Powód: chce większych mobów, a chód ma pasować do animacji. Zasięgi ciosów golema urosły razem z nim. HP i obrażenia zostały.
 - Statystyki wrogów to wartości na próbę, nie decyzja właściciela. Dotyczy to też wszystkich liczb w `GolemConfig`: siły, częstości, zasięgu ciosów, wielkości i prędkości golema.
 
 ## Exp i kryształki
