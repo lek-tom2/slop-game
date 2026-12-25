@@ -8,7 +8,7 @@
 -- liczby są w ReplicatedStorage.MobyWychodzenie. Przesunięcie dostaje główna część, więc to, co za nią jedzie, też;
 -- póki mob wychodzi, kopia ma atrybut Wychodzi (MobyAnimacje i GolemView nie biorą wtedy przesuwu w bok za chód).
 -- Mgła (StarterPlayerScripts.Fog): dalej niż FogHideFrom od gracza (atrybut Workspace) kopia jest schowana
--- (LocalTransparencyModifier) i stoi, ale zostaje w workspace.Moby; kafelek bliżej, w pełnej mgle, przesuwa się
+-- (LocalTransparencyModifier) i stoi, ale zostaje w workspace.Moby; bliżej, ale już w pełnej mgle, przesuwa się
 -- co FOG_STEP klatek. Golem jest poza tym (jego model rysuje GolemView).
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
@@ -31,7 +31,8 @@ local ZNIKA_PO = 5 -- mob bez wiadomości tak długo (poza pauzą) znika; serwer
 local BLYSK = 0.08
 local CO_KLATKE = 60 -- do tylu studsów od kamery mob przesuwa się co klatkę, dalej co 2., za RZADKO co 4.,
 local RZADKO = 120 -- a poza ekranem co 8. (MobyAnimacje robi tak samo z kończynami)
-local FOG_DEPTH = require(RS:WaitForChild("MapConfig")).TILE -- studsów przed FogHideFrom mgła jest już pełna (jeden kafelek, jak w StarterPlayerScripts.Fog)
+local MapConfig = require(RS:WaitForChild("MapConfig"))
+local FOG_DEPTH = MapConfig.HIDE_FROM - MapConfig.FOG_FULL -- studsów przed FogHideFrom mgła jest już pełna (jak w StarterPlayerScripts.Fog)
 local FOG_STEP = 8 -- w pełnej mgle mob przesuwa się co tyle klatek (i tak go nie widać)
 local BIALY = Color3.new(1, 1, 1)
 local SKOK = 50 -- dalszy przeskok między pakietami to przeniesienie: nowa kopia zamiast przesuwania przez pół mapy

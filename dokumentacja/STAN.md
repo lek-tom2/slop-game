@@ -11,15 +11,15 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
 - [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: w Play działają u jednego gracza na komputerze, także na rampach. Niesprawdzone: balans, FPS u gracza przy wielu mobach, telefon i kilku graczy
-- [ ] trzy kolory kryształków, łączenie po 3 minutach i znikanie od 6. kafelka
+- [ ] trzy kolory kryształków, łączenie po 3 minutach i znikanie od 576 studsów
 - [ ] animacja łączenia kryształków: losowo skok albo magnes
 - [ ] zasięg zbierania 15 studsów
 - [ ] dźwięk zbierania kryształków: głośność, rosnący ton i to, jak brzmi zebranie wielu naraz
 - [ ] poprawka kryształków, które czasem się nie pokazywały
 - [ ] nowe wartości karty Boots i czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
-- [ ] kafelki 96 studsów zamiast 64 (`MapConfig`): podłoga, rampy, góry, ozdoby, 50 skrzyń i mgła sprawdzone w edytorze na prawdziwym kodzie, a wchodzenie mobów na łagodniejsze rampy policzone na wzorach z `Moby`. Czas klatki w edytorze przy 400 mobach taki sam przed i po (około 53 FPS). Niesprawdzone: Play, telefon i kilku graczy. Przy wyłączonej mgle kafelki dalej niż 1024 studsy od gracza mogą się nie wczytać, góry są wczytane zawsze
-- [ ] mgła 4 kafelki od gracza (`Fog`) i przycisk FOG w panelu admina: wygląd, logika i koszt sprawdzone w edytorze, telefon nie. Przy 400 mobach zysk jest mały (w edytorze około 40 FPS przed i 42 po), bo prawie cały czas zajmują moby
+- [ ] mapa 20 na 20 kafelków po 64 studsy (`MapConfig`): 400 układów terenu z rampami bez błędów, a na 8 całych mapach podłoga, góry, ozdoby i 50 skrzyń sprawdzone w edytorze na prawdziwym kodzie. Czas klatki w edytorze przy 400 mobach taki sam jak na mapie 16 na 16 po 96 (około 17 ms). Niesprawdzone: Play, telefon i kilku graczy. Przy wyłączonej mgle kafelki dalej niż 1024 studsy od gracza mogą się nie wczytać, góry są wczytane zawsze
+- [ ] mgła 384 studsy od gracza (`Fog`) i przycisk FOG w panelu admina: wygląd, logika i koszt sprawdzone w edytorze, telefon nie. Przy 400 mobach zysk jest mały (w edytorze około 40 FPS przed i 42 po), bo prawie cały czas zajmują moby
 - [ ] liście drzew i krzaki bez kolizji: przechodzenie gracza i mobów, omijanie samych pni
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
@@ -49,7 +49,7 @@ Zmierzone w edytorze 24.12.2026 na kodzie gracza (400 mobów, bez serwera): stoj
 - **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. Golem jest tylko w panelu: bez panelu usuń też rodzaj `Golem` albo daj mu wagę. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
 - **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Dźwięk przed OPEN i cztery dźwięki otwierania są już od właściciela. Tymczasowy jest jeszcze `itemLoop` (przy pokazanym przedmiocie).
-- **Wystawa modeli:** folder `workspace.WystawaBETA`, za górami, a po powiększeniu kafelków częściowo pod ich tylnym pasmem (z gry go nie widać). Mapa go nie potrzebuje.
+- **Wystawa modeli:** folder `workspace.WystawaBETA`, za górami, których najdalsze skały mogą zachodzić na jej początek (z gry go nie widać). Mapa go nie potrzebuje.
 
 ## Cudza lub niedokończona praca w Studio
 

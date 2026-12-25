@@ -3,7 +3,7 @@
 -- powoli obracając się w lewo i w prawo wokół pionowej osi (nigdy bokiem, bo płaski by zniknął).
 -- Zebrana leci do gracza i znika; w tej samej chwili serwer dolicza exp. Kolor mówi, ile expa jest w środku; wzory są
 -- w ReplicatedStorage: KrysztalExp (niebieski, 1-4), KrysztalExp5 (fioletowy, 5-24), KrysztalExp25 (czerwony, od 25).
--- Od 6 kafli od gracza (WIDAC) kryształek nie jest wczytany: zostaje tylko jego miejsce i kolor, a model powstaje, gdy gracz podejdzie.
+-- Od WIDAC studsów od gracza kryształek nie jest wczytany: zostaje tylko jego miejsce i kolor, a model powstaje, gdy gracz podejdzie.
 -- Gdy dwa się łączą, jeden wlatuje w drugi, za każdym razem losowo jedną z dwóch animacji (ReplicatedStorage.CrystalMerge).
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
