@@ -37,7 +37,10 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Zasięg zbierania 15 studsów.
 - Exp dolicza się dopiero, gdy kryształek doleci.
 - Dźwięk zbierania („Sopel”) i jego głośność (`M.VOLUME` 0,025) wybrał właściciel.
-- Kryształki łączą się po czasie i z dala od gracza. Dokładne liczby (2 sztuki, 10 s, 40 studsów, kwadrat 14) dobrało AI, można je zmieniać.
+- Kryształek łączy się z najbliższym, gdy poleży 3 minuty. Może to być wszędzie, także tuż przy graczu.
+- Od 6. kafelka od gracza kryształki nie wczytują się i nie wyświetlają.
+- Przy łączeniu jeden kryształek wlatuje w drugi, za każdym razem losowo jedną z dwóch animacji: HOP albo MAGNET. ORBIT, PIXELS i CLASH zostały odrzucone.
+- AI dobrało: połączony liczy 3 minuty od nowa, na mapie może leżeć najwyżej 1000, a ta sama animacja trafia się najwyżej dwa razy z rzędu. Można to zmieniać.
 
 ## Bronie i karty
 
