@@ -1,5 +1,5 @@
 -- Run by hand in the editor: puts the models and the body of the golem enemy into the place. Safe to run again.
--- Source: ServerStorage.GolemyAnimowane, three animated models in full size ("Golem 1", "Golem 5", "Golem 5A").
+-- Source: ServerStorage.GolemyAnimowane, two animated models in full size ("Golem 1", "Golem 5").
 -- Makes ReplicatedStorage.GolemModels (drawn by StarterPlayerScripts.GolemView, which also scales them)
 -- and ServerScriptService.Moby.Golem (invisible box for collisions).
 local RS = game:GetService("ReplicatedStorage")

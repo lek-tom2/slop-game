@@ -53,7 +53,7 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 
 ## Cudza lub niedokończona praca w Studio
 
-Na wystawie stoi siedem golemów: 1, 1A, 1B, 1C, 1D, 5 i 5A. Do gry właściciel wybrał 1, 5 i 5A, a o pozostałych nie zdecydował, więc ich nie usuwaj. Skryptu, który je zrobił, nie ma w repozytorium.
+Na wystawie stoją dwa golemy, 1 i 5, te same co w grze. Modele 1A, 1B, 1C, 1D i 5A usunięto 25.12.2026 na prośbę właściciela z wystawy, z gry i z `ServerStorage.GolemyAnimowane`. Są w wersji 264 z historii miejsca na Robloksie. Skryptu, który je zrobił, nie ma w repozytorium.
 
 Mob `Golem` nie zależy od wystawy. Jego modele są w `ReplicatedStorage.GolemModels`, a robi je `budowanie/GolemEnemy.build.luau` z `ServerStorage.GolemyAnimowane`, więc tego folderu też nie usuwaj. Skrypty i wzór moba sprzed tej zmiany są w `ServerStorage.KopiaMobyPrzedGolemem`.
 
