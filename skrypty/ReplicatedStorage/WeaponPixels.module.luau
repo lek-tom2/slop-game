@@ -12,7 +12,7 @@ WeaponPixels.__index = WeaponPixels
 
 local PIXEL = 0.13 -- the same as in CrystalMerge
 local FAR = 120 -- farther from the camera there are no pixels
-local MAX = 240 -- above that new ones are skipped
+local MAX = 160 -- the closer to this number, the more new ones are skipped
 local AWAY = CFrame.new(0, 5000, 0)
 
 function WeaponPixels.new(folder)
@@ -33,7 +33,7 @@ function WeaponPixels:near(position)
 end
 
 function WeaponPixels:add(style, position, velocity, floor)
-	if #self.live >= MAX or not self:near(position) then
+	if math.random() < #self.live / MAX or not self:near(position) then
 		return
 	end
 	local p = table.remove(self.free) or newPixel(self.folder)

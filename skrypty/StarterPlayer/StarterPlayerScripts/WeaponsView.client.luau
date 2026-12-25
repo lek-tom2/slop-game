@@ -31,14 +31,14 @@ end
 local pixels = WeaponPixels.new(folder)
 local rgb = Color3.fromRGB
 -- glow = Neon, which shows colors much brighter: these are darker than they look in the game
-local AIR = { shades = { rgb(224, 232, 238), rgb(186, 200, 212), rgb(146, 162, 176) }, sizes = { 3, 2, 1 }, life = 0.26 }
-local GOLD = { shades = { rgb(236, 204, 122), rgb(201, 160, 74), rgb(142, 103, 39) }, sizes = { 3, 2, 1 }, life = 0.24 }
+local AIR = { shades = { rgb(170, 186, 200), rgb(138, 156, 174), rgb(108, 126, 146) }, sizes = { 3, 2, 1 }, life = 0.26 }
+local GOLD = { shades = { rgb(216, 150, 52), rgb(178, 118, 36), rgb(128, 82, 24) }, sizes = { 3, 2, 1 }, life = 0.24 }
 local SPARK = { shades = { rgb(220, 214, 180), rgb(200, 160, 90), rgb(140, 90, 40) }, sizes = { 2, 2, 1 }, life = 0.28, gravity = 30, glow = true }
-local WOOD = { shades = { rgb(140, 98, 61), rgb(117, 78, 46), rgb(84, 54, 31) }, sizes = { 3, 2, 1 }, life = 0.45, gravity = 60 }
-local DUST = { shades = { rgb(168, 154, 120), rgb(136, 121, 83), rgb(106, 93, 64) }, sizes = { 3, 2, 1 }, life = 0.4, gravity = 22 }
-local GLASS = { shades = { rgb(226, 244, 236), rgb(196, 226, 214), rgb(150, 190, 178) }, sizes = { 3, 2, 1 }, life = 0.45, gravity = 60 }
-local ACID = { shades = { rgb(140, 176, 50), rgb(104, 146, 34), rgb(66, 104, 22) }, sizes = { 3, 2, 1 }, life = 0.45, gravity = 55, glow = true }
-local FUMES = { shades = { rgb(104, 146, 34), rgb(120, 158, 44), rgb(66, 104, 22) }, sizes = { 1, 2, 1 }, life = 0.6, gravity = -6, glow = true }
+local WOOD = { shades = { rgb(120, 80, 46), rgb(96, 62, 36), rgb(70, 44, 25) }, sizes = { 3, 2, 1 }, life = 0.45, gravity = 60 }
+local DUST = { shades = { rgb(126, 110, 74), rgb(100, 86, 55), rgb(76, 64, 41) }, sizes = { 3, 2, 1 }, life = 0.4, gravity = 22 }
+local GLASS = { shades = { rgb(166, 200, 190), rgb(132, 168, 160), rgb(100, 134, 128) }, sizes = { 3, 2, 1 }, life = 0.45, gravity = 60 }
+local ACID = { shades = { rgb(96, 142, 60), rgb(76, 116, 52), rgb(60, 88, 46) }, sizes = { 3, 2, 1 }, life = 0.45, gravity = 55, glow = true }
+local FUMES = { shades = { rgb(76, 116, 52), rgb(88, 130, 56), rgb(60, 88, 46) }, sizes = { 1, 2, 1 }, life = 0.6, gravity = -6, glow = true }
 
 ---------------------------------------------------------------- the ground and the enemies
 -- Height of the ground at p, or nil when p is inside a cliff or high above the ground. The parts of the ground lie
@@ -190,6 +190,7 @@ local WEAPONS = { Spear = {}, Boomerang = {}, OrbitStones = {}, AcidFlask = {} }
 
 ---------------- Spear: spins around its shaft, its ribbons flutter; stays in the ground for a moment or breaks
 local SPEAR_SPIN = 9
+local STEEP = math.rad(35) -- it stays in the ground at least at this angle, so that it never seems to lie on a ramp
 
 function WEAPONS.Spear.start(view)
 	view.spear = take(view, "Spear")
@@ -230,6 +231,12 @@ function WEAPONS.Spear.finish(view, dt)
 		local hit = workspace:Raycast(view.position - direction * 5, direction * 9, groundParams)
 		view.stuck = hit ~= nil
 		if hit then
+			local into = -direction:Dot(hit.Normal) -- sine of the angle between the spear and the ground
+			if into < math.sin(STEEP) then
+				local along = (direction + hit.Normal * into).Unit
+				direction = along * math.cos(STEEP) - hit.Normal * math.sin(STEEP)
+				view.turn = CFrame.lookAlong(Vector3.zero, direction)
+			end
 			view.position = hit.Position - direction * 0.5
 			pixels:burst(DUST, hit.Position, 8, 6, hit.Normal * 8)
 		else
