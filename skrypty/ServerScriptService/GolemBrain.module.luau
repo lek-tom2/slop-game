@@ -13,6 +13,9 @@ attackStarted.Parent = RS
 local FEET = 3 -- HumanoidRootPart of a standing player above the ground
 
 local Brain = {}
+-- BETA, for HITBOXES in the admin panel (SSS.Ataki): called when a slam is checked, with the middle of its circle on the ground
+-- and how far from it and how high above it a HumanoidRootPart still gets hit
+Brain.onStrike = nil
 
 -- angle `from` turned towards `to` by at most `limit` radians; also how far apart they were
 local function turn(from, to, limit)
@@ -77,6 +80,9 @@ local function strike(d, a, forward, players, world)
 			world.hurt(target, a.damage, Vector3.new(d.x, d.dol, d.z), true)
 		end
 	end
+	if Brain.onStrike then
+		Brain.onStrike(Vector3.new(x, level, z), a.radius, FEET + C.JUMP_OVER)
+	end
 end
 
 -- d = the enemy in SSS.Moby (its own state is kept in d.golem), toPlayer = flat direction to the nearest player.
@@ -86,7 +92,7 @@ end
 function Brain.step(d, id, target, distance, toPlayer, dt, players, world)
 	local g = d.golem
 	if not g then
-		g = { yaw = math.atan2(toPlayer.X, toPlayer.Z), rest = C.FIRST_REST, stretch = C.look(id).slower / C.ATTACK_SPEED }
+		g = { yaw = math.atan2(toPlayer.X, toPlayer.Z), rest = C.FIRST_REST }
 		d.golem = g
 	end
 	local wanted = if distance > 0.1 then math.atan2(toPlayer.X, toPlayer.Z) else g.yaw
@@ -101,6 +107,7 @@ function Brain.step(d, id, target, distance, toPlayer, dt, players, world)
 			local number = chooseAttack(d, target, distance, forward, world)
 			if number then
 				g.attack, g.time, g.hit, g.left = C.ATTACKS[number], 0, false, nil
+				g.stretch = C.look(id).slower / C.ATTACK_SPEED -- until the end of this attack
 				attackStarted:FireAllClients(id, number, workspace:GetServerTimeNow())
 				return Vector3.zero, 0, forward
 			end

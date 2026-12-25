@@ -82,10 +82,14 @@ local function add(body)
 	end
 	local id = body:GetAttribute("Id") or 0
 	local look = C.look(id)
+	local scale = body:GetAttribute("Scale") or C.SCALE -- the BALANCE panel can change it during the game (resize in SSS.Moby)
+	if math.abs(templates[look.model]:GetScale() - scale) > 0.001 then
+		templates[look.model]:ScaleTo(scale)
+	end
 	local model = templates[look.model]:Clone()
 	local root = model.PrimaryPart
 	-- body = box standing on the ground, facing +Z like all enemies; the models face -Z
-	local offset = CFrame.new(0, C.ROOT_HEIGHT * C.SCALE - body.Size.Y / 2, 0) * CFrame.Angles(0, math.pi, 0)
+	local offset = CFrame.new(0, C.ROOT_HEIGHT * scale - body.Size.Y / 2, 0) * CFrame.Angles(0, math.pi, 0)
 	root.CFrame = body.CFrame * offset
 	model.Parent = body
 
@@ -121,9 +125,10 @@ local function add(body)
 		speed = 0, -- how fast it moves on the screen
 		walk = walk,
 		rate = 0, -- speed of the WALK animation, 0 = stands
-		stride = model:GetAttribute("PredkoscChodu") * C.SCALE * C.STRIDE, -- studs per second at rate 1
+		stride = model:GetAttribute("PredkoscChodu") * scale * C.STRIDE, -- studs per second at rate 1
 		attacks = {},
 		attack = nil, -- the attack animation that is playing
+		tempo = 1, -- and how fast
 		number = nil, -- and which one of C.ATTACKS it is
 		waiting = nil, -- { number, start }: an attack the server has already started, but this player sees enemies VIEW_DELAY later
 	}
@@ -201,7 +206,7 @@ local function startAttack(golem, number, late)
 	if late > 0.05 then
 		track.TimePosition = late
 	end
-	golem.attack, golem.number = track, number
+	golem.attack, golem.number, golem.tempo = track, number, C.ATTACK_SPEED
 end
 
 local wasPaused = false
@@ -221,7 +226,7 @@ RunService.PreRender:Connect(function(dt)
 		if paused ~= wasPaused then
 			golem.walk:AdjustSpeed(if paused then 0 else golem.rate)
 			if attack then
-				attack:AdjustSpeed(if paused then 0 else C.ATTACK_SPEED)
+				attack:AdjustSpeed(if paused then 0 else golem.tempo)
 			end
 		end
 		if paused then

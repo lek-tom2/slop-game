@@ -28,6 +28,11 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wszyscy wrogowie, także golem, są 2 razy więksi i chodzą 2 razy szybciej niż wcześniej (właściciel, 25.12.2026). Powód: chce większych mobów, a chód ma pasować do animacji. Zasięgi ciosów golema urosły razem z nim. HP i obrażenia zostały.
 - Statystyki wrogów to wartości na próbę, nie decyzja właściciela. Dotyczy to też wszystkich liczb w `GolemConfig`: siły, częstości, zasięgu ciosów, wielkości i prędkości golema.
 
+## Balans
+
+- Właściciel sam ustawia statystyki potworów i przedmiotów w trakcie gry (25.12.2026). Powód: chce balansować po swojemu, zamiast podawać komuś liczby na wyczucie. W panelu BALANCE mają być wszystkie statystyki, więc każda nowa też musi się w nim znaleźć.
+- Wygląd panelu, jego zakresy i to, że zmiany zapisują się same, ale tylko w Studio, dobrało AI. Można to zmieniać.
+
 ## Exp i kryształki
 
 - Exp zostaje w miejscu śmierci moba i trzeba go zebrać.
@@ -37,7 +42,10 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Zasięg zbierania 15 studsów.
 - Exp dolicza się dopiero, gdy kryształek doleci.
 - Dźwięk zbierania („Sopel”) i jego głośność (`M.VOLUME` 0,025) wybrał właściciel.
-- Kryształki łączą się po czasie i z dala od gracza. Dokładne liczby (2 sztuki, 10 s, 40 studsów, kwadrat 14) dobrało AI, można je zmieniać.
+- Kryształek łączy się z najbliższym, gdy poleży 3 minuty. Może to być wszędzie, także tuż przy graczu.
+- Od 6. kafelka od gracza kryształki nie wczytują się i nie wyświetlają.
+- Przy łączeniu jeden kryształek wlatuje w drugi, za każdym razem losowo jedną z dwóch animacji: HOP albo MAGNET. ORBIT, PIXELS i CLASH zostały odrzucone.
+- AI dobrało: połączony liczy 3 minuty od nowa, na mapie może leżeć najwyżej 1000, a ta sama animacja trafia się najwyżej dwa razy z rzędu. Można to zmieniać.
 
 ## Bronie i karty
 
@@ -45,7 +53,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Pociski celują także w górę i w dół.
 - Nic rzuconego ani wystrzelonego nie przechodzi przez ziemię.
 - Karty można wybierać klawiszami 1, 2, 3.
-- Te liczby ustalił właściciel (powodu nie podał): Boots +10% szybkości, Lucky Pebble +10% obrażeń, Light Sandals +10% szybkości, Bandage +20 max HP, Crown +60% obrażeń i +60% złota. Opis i działanie w `Ataki` mają się zgadzać, więc zmieniaj je razem.
+- Te liczby ustalił właściciel (powodu nie podał): Boots +10% szybkości, Lucky Pebble +10% obrażeń, Light Sandals +10% szybkości, Bandage +20 max HP, Crown +60% obrażeń i +60% złota. Opis i działanie mają się zgadzać: opis tworzy się z liczb w `BalanceConfig`.
 
 ## Ruch
 
@@ -94,6 +102,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Stone Gate i Stone Circle zostają w starej wersji, tylko bez pęknięć.
 - Wioska i cmentarz usunięte, bo nie pasują. Nie proponuj ich ponownie. Podobają się Stone Circle i konstrukcje z mchem.
 - Zamiast muru na brzegu są góry i niewidzialna ściana. Poprzednia mapa jest zachowana w `ServerStorage.MapaZMurem` i ma tam zostać.
+- Mgła wokół gracza, na testach od 24.12.2026: do 3 kafelków czysto, między 3 a 4 lekka, od 4 nic nie widać. Od 5 kafelków ozdoby i skrzynki nie są rysowane i nie rzucają cienia; ten jeden kafelek zapasu jest na szybki bieg. Mgłę da się wyłączyć w panelu admina.
 
 ## Odrzucone wcześniej
 

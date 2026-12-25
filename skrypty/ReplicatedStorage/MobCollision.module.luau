@@ -25,6 +25,12 @@ type Kind = { radius: number, height: number, heavy: boolean }
 local kinds: { [number]: Kind } = {}
 local widest = 5 -- studs, the biggest radius
 
+-- the server has changed the size of an enemy (MobyWidok calls it): read the shapes again
+function MobCollision.forget()
+	table.clear(kinds)
+	widest = 5
+end
+
 -- the shapes come from the server with the look of the enemies
 local function kindOf(number: number): Kind?
 	local folder = RS:FindFirstChild("MobyWzory")

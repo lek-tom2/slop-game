@@ -12,15 +12,18 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] moby 2 razy większe i szybsze: czy chód pasuje do animacji, czy duże moby mieszczą się między drzewami i ruinami, ucieczka przed slime i wojownikiem (szybsze od gracza), zasięgi golema, FPS serwera przy 400 mobach
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
 - [ ] nowe bronie Spear, Boomerang, Orbit Stones i Acid Flask: w Play działają u jednego gracza na komputerze, także na rampach. Niesprawdzone: balans, FPS u gracza przy wielu mobach, telefon i kilku graczy
-- [ ] trzy kolory kryształków i ich łączenie
+- [ ] trzy kolory kryształków, łączenie po 3 minutach i znikanie od 6. kafelka
+- [ ] animacja łączenia kryształków: losowo skok albo magnes
 - [ ] zasięg zbierania 15 studsów
 - [ ] dźwięk zbierania kryształków: głośność, rosnący ton i to, jak brzmi zebranie wielu naraz
 - [ ] poprawka kryształków, które czasem się nie pokazywały
 - [ ] nowe wartości karty Boots i czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
+- [ ] mgła 4 kafelki od gracza (`Fog`) i przycisk FOG w panelu admina: wygląd, logika i koszt sprawdzone w edytorze, telefon nie. Przy 400 mobach zysk jest mały (w edytorze około 40 FPS przed i 42 po), bo prawie cały czas zajmują moby
 - [ ] liście drzew i krzaki bez kolizji: przechodzenie gracza i mobów, omijanie samych pni
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina
+- [ ] przycisk HITBOXES w panelu admina: w edytorze, na symulacji serwera i gracza, kształty zgadzają się z tym, co liczy serwer (trafienie bronią, dotyk, uderzenia golema, lecące żebro, mob wychodzący z ziemi), a przy 400 mobach liczba FPS się nie zmienia. Niesprawdzone: Play, telefon i kilku graczy
 - [ ] golem jako wróg: chód, uderzenie w ziemię, skok z uderzeniem, pył, iskry i losowanie modelu. Sprawdzony w edytorze na symulacji serwera i gracza (uniki, tłum 120 mobów, ściana, urwisko, rampa, drzewo, pauza, śmierć i przeniesienie w trakcie ataku, 200 mobów naraz) i na nieruchomych zdjęciach. Niesprawdzone: Play, opóźnienia prawdziwej sieci, wczytywanie animacji, pył w wielkości z gry, telefon, kilku graczy i balans
 - [ ] nowa animacja otwierania skrzyni (issue 19) z nowymi dźwiękami: sprawdzona klatka po klatce w edytorze, bez słuchania i bez klikania przycisków. W Play sprawdź, czy każdy fragment pliku z dźwiękami gra od swojego początku do końca, czy dźwięk przed OPEN powtarza się od 1/3 i czy po DROP / TAKE jest cisza
 - [ ] nowe budowle z szarej cegły na mapie: przejścia sprawdzone tylko w edytorze, bez mobów i bez pomiaru wydajności
@@ -30,6 +33,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] kamera na samą mysz (`MouseCamera`): na miejscu testowym działają kursor przy oknie, na czacie i po M, śmierć i odrodzenie, widok z pierwszej osoby, ugięcie przy lądowaniu i lekkie wygładzenie obrotu, ale bez prawdziwej myszy. Sprawdź też menu Robloxa i okno skrzyni
 - [ ] wyciszony dźwięk chodzenia (`QuietFootsteps`): sprawdzony w edytorze na sztucznej postaci
 - [ ] wychodzenie mobów z ziemi (wysuwanie, trzęsienie, pył) i przenoszenie dalekich mobów bliżej gracza zamiast znikania: sprawdzone w edytorze na symulacji serwera i gracza (czas, brak ciosów w trakcie, pakiety, pauza, 250 mobów) i na nieruchomym podglądzie wyglądu. Przesuw w bok zamiast przechyłu: sprawdzony w edytorze na symulacji gracza (przesuw, brak przechyłu, szkielet, mumia, wojownik i golem wtedy nie chodzą). Niesprawdzone: Play, wygląd w ruchu z kamery gracza, telefon i kilku graczy
+- [ ] panel balansu (przycisk BALANCE): sprawdzony w Play, ale na osobnej lokalnej kopii miejsca (wersja ze Studio, z HUD-em ze slotami), z kliknięciami i klawiszami wysyłanymi przez narzędzie: wpisywanie, 2 razy większe żywe moby i golemy, pauza, karty nad panelem, wszystkie liczby razy 1,3, RESET ALL i UNDO, więcej i mniej skrzyń, nowe życie ze zmienionymi liczbami. W edytorze, na symulacji serwera i gracza: przy domyślnych liczbach gra liczy to samo co przed zmianą (także 120 mobów krok po kroku), każda liczba coś zmienia i da się ją przywrócić, zwykły gracz niczego nie zmieni. Niesprawdzone: zapis w prawdziwym DataStore (tylko w sztucznym), zwykły gracz na prawdziwym serwerze, telefon i kilku graczy
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.
@@ -40,13 +44,14 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 - **Modele nowych broni.** Spear, Boomerang, Orbit Stones i Acid Flask są na razie prostymi klockami z `WeaponsView`.
 - **Sześć kolejnych broni** (Scatter Shot, Seeker, Spark Chain, Spike Mine, Meteor, Turret) ma w `Weapons` samo działanie, bez wyglądu, i nie jest w grze.
 - **Pełny restart po śmierci** (nowa mapa i nowe skrzynie). Właściciel powiedział, żeby jeszcze tego nie robić. Będzie wymagać budowania mapy w trakcie gry, nowych skrzyń w `Ataki` i odradzania sterowanego przez serwer. Nie ustalono, co z grą wieloosobową.
-- Grafiki przedmiotów w oknie skrzyni (pole `ikona` w `PRZEDMIOTY`). Teraz są emotki z `ReplicatedStorage.ItemIcons`.
-- Balans statystyk wrogów, broni i przedmiotów.
-- Zapisu postępu nie ma. Nie było o niego prośby.
+- Grafiki przedmiotów w oknie skrzyni (pole `icon` w `BalanceConfig.ITEMS`). Teraz są emotki z `ReplicatedStorage.ItemIcons`.
+- Balans statystyk wrogów, broni i przedmiotów. Właściciel ustawia je w panelu BALANCE, a jego liczby trzeba potem wpisać do plików.
+- Zapisu postępu nie ma. Nie było o niego prośby. (DataStore `BalancePanel` trzyma tylko liczby z testów w Studio.)
 
 ## Beta: do usunięcia, gdy właściciel powie
 
-- **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
+- **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. Do przycisku HITBOXES należą jeszcze `StarterPlayerScripts.AdminHitboxes`, `Moby.HITBOX` i `onStrike` w `GolemBrain`. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
+- **Panel balansu:** `ServerScriptService.Balance`, `StarterPlayerScripts.BalancePanel` i `BalanceSync`, linie z `Balance` w `Ataki` oraz `Moby.resize` i `Moby.refresh`. `BalanceConfig` i `StarterCharacterScripts.Health` zostają, bo z nich działa gra. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
 - **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Dźwięk przed OPEN i cztery dźwięki otwierania są już od właściciela. Tymczasowy jest jeszcze `itemLoop` (przy pokazanym przedmiocie).
 - **Wystawa modeli:** folder `workspace.WystawaBETA`, daleko za górami. Mapa go nie potrzebuje.
