@@ -1,8 +1,13 @@
--- ReplicatedStorage.MapConfig: the size of a map tile, the only place to change it. The server and the players' scripts read
--- it, and everything counted in tiles follows: the map with its ramps and mountains (SSS.Mapa), the distance from which far
--- enemies hurry (SSS.Moby), the crystals (SSS.Kulki), the fog (StarterPlayerScripts.Fog) and the enemies in it (MobyWidok,
--- MobyAnimacje). Trees, ruins, rocks, grass and chests keep their number, so on bigger tiles they stand farther apart.
--- The height of a level is separate: KROK in SSS.Mapa.
+-- ReplicatedStorage.MapConfig: the size of the map and the distances of sight, the only place to change them. The server and
+-- the players' scripts read it. With TILE and TILES change the terrain, ramps and mountains, and there are as many trees,
+-- rocks and ruins per tile as before; the number of chests stays (SSS.Ataki). The height of a level is KROK in SSS.Mapa.
+-- The distances are in studs from the player, not in tiles, so they stay when the tiles change.
 return {
-	TILE = 96, -- studs, at most 127: positions of enemies and crystals are sent only up to 1023 studs from the middle
+	TILE = 64, -- studs, the side of a tile
+	TILES = 20, -- tiles along the map; TILE * TILES at most 2046: positions of enemies and crystals reach 1023 studs from the middle
+
+	FOG_FULL = 384, -- from here the fog hides everything (StarterPlayerScripts.Fog); it starts about 90 studs closer
+	HIDE_FROM = 480, -- from here things are not drawn: farther than FOG_FULL, so that in a fast run they are back in time
+	HURRY_FROM = 384, -- enemies farther than this walk faster (SSS.Moby)
+	CRYSTALS_FROM = 576, -- crystals farther than this are not loaded (SSS.Kulki)
 }

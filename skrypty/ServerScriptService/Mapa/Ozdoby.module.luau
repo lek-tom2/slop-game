@@ -465,8 +465,8 @@ function O.rozmiesc(folder, uklad, los)
 		return false
 	end
 
-	-- budowla: cała grupa elementów wokół środka kafelka. Rodzaje idą po kolei z potasowanej listy, więc na jednej
-	-- mapie żaden się nie powtarza. Najpierw liczymy, ile elementów się zmieści: gdy brakuje więcej niż co
+	-- budowla: cała grupa elementów wokół środka kafelka. Rodzaje idą po kolei z potasowanej listy, więc żaden
+	-- nie powtarza się, zanim nie staną wszystkie. Najpierw liczymy, ile elementów się zmieści: gdy brakuje więcej niż co
 	-- piątego albo brakuje pierwszego (najważniejszego), próbujemy na innym kafelku
 	local kolejka = {}
 	local function ruiny()
