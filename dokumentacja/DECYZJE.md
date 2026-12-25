@@ -66,7 +66,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 ## Mapa
 
 - Od 25.12.2026 mapa ma 20 na 20 kafelków po 64 studsy. Przez jeden dzień było 16 na 16 po 96. Mgła, chowanie i kryształki zostały w tych samych odległościach w studsach co przy kafelku 96. Poziom ma dalej 40 studsów, a skrzyń jest dalej 50.
-- AI dobrało: liczba drzew, ruin, skał i trawy została przy tym taka sama, więc stoją 1,5 raza dalej od siebie. Można to zmieniać.
+- AI dobrało: drzew, ruin, skał i trawy jest tyle, ile wychodzi na liczbę kafelków, więc stoją tak gęsto jak na mapie 16 na 16 po 64 studsy, a na 20 na 20 jest ich około 1,56 raza więcej (drzew około 250 zamiast 160). Grup ruin jest 13, a rodzajów 11, więc dwa rodzaje stoją na mapie dwa razy. Można to zmieniać.
 - Drzewa rozłożone równo po całej mapie, bez skupisk, około 160.
 - Liście drzew i krzaki nie mają kolizji, można przez nie przechodzić. Pnie drzew są twarde. (Wcześniej było odwrotnie, właściciel zmienił zdanie 23.12.2026.)
 - Krzak z czerwonymi owocami usunięty. Bez owoców na krzakach.
