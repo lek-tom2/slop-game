@@ -92,8 +92,8 @@ Działanie nowych broni. `Ataki` decyduje, kto ma którą broń i kiedy strzela,
 
 - `weapons:fire(id, gracz, hrp, obrażenia, poziom, dodatkowe)`: jeden atak. `false` oznacza brak celu, wtedy `Ataki` próbuje znowu po 0,2 s. `dodatkowe` to liczba przedmiotów Quiver: każdy dokłada włócznię, bumerang i butelkę kwasu.
 - `weapons:update(dt)` co klatkę, ale nie w pauzie. `weapons:clear(gracz)` na początku biegu i gdy gracz wychodzi z gry.
-- **Rysowanie:** serwer nie tworzy żadnych części. Mówi tylko, co się pojawiło, zmieniło albo zniknęło (`show` i `hide`, dalej przez `WeaponEvents`), a lot rysuje u siebie każdy gracz w `WeaponsView`. Na razie są to proste klocki.
-- **Kolejna broń z tabeli do gry:** dodaj jej kształt w `LOOKS` w `WeaponsView`, w `Weapons` wywołaj dla niej `show` (pociski `Shot` już to robią) i dopisz jej id do `WEAPONS_IN_GAME` w `Ataki`.
+- **Rysowanie:** serwer nie tworzy żadnych części. Mówi tylko, co się pojawiło, zmieniło albo zniknęło (`show` i `hide`, dalej przez `WeaponEvents`), a lot rysuje u siebie każdy gracz w `WeaponsView`. Modele są w `WeaponModels`, a iskry i smugi w `WeaponPixels`. Iskry przy trafieniu są tylko dla oka: klient pokazuje je, gdy broń dotyka moba na jego ekranie, a obrażenia liczy serwer.
+- **Kolejna broń z tabeli do gry:** dodaj jej model w `MODELS` w `WeaponModels` i animację (`start`, `draw`, `finish`) w `WEAPONS` w `WeaponsView`, w `Weapons` wywołaj dla niej `show` (pociski `Shot` już to robią) i dopisz jej id do `WEAPONS_IN_GAME` w `Ataki`.
 - **Testy bez Robloksa:** `testy/run.sh` (potrzebny program `luau`).
 
 ### Kulki (kryształki expa)
@@ -113,7 +113,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | Skrypt | Rola |
 | --- | --- |
 | `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem. |
-| `WeaponsView` | Rysuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. |
+| `WeaponsView` | Rysuje i animuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. Gdy serwer zabierze broń, tu kończy się jeszcze jej animacja: włócznia wbija się albo łamie, bumerang wraca do ręki, kamienie się kruszą, kałuża wysycha. |
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. **Po zmianie prędkości moba popraw tu `TEMPO`.** |
 | `KulkiWidok` | Rysuje kryształki i ich łączenie (`CrystalMerge`). Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
@@ -132,6 +132,8 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 - `CrystalSound`: dźwięk zbierania kryształków, słyszy go tylko zbierający. Przy zbieraniu pod rząd ton rośnie, a po 0,8 s przerwy zaczyna od początku. Fioletowy kryształek gra dwoma głosami, czerwony czterema. Najwyżej około 20 kryształków na sekundę ma dźwięk, nadmiar czeka do 0,58 s albo milczy (exp liczy się zawsze). Głośność: `M.VOLUME`.
 - `CrystalMerge`: dwie animacje, w których jeden kryształek wlatuje w drugi, i losowanie między nimi. Każda to jeden wpis w `ANIMATIONS`: ile trwa i jak rysować oba kryształki oraz piksele w danej chwili. Piksele widać do 120 studsów od kamery.
 - `RuchMobow`: dane animacji. Plik tworzy `tekstury/generuj_ruch.pl`, nie poprawiaj go ręcznie.
+- `WeaponModels`: modele czterech broni, zbudowane z części w skrypcie, tak jak skrzynia. Materiały to te same warianty co na mapie i skrzyni (`DrewnoPixel`, `ZelazoPixel`, `ZlotoPixel`, `SkalaPixel`, `LisciePixel`), a kałuża i dodatki są w gładkich kolorach. Przód modelu to -Z. Każda kałuża jest losowana i trochę inna.
+- `WeaponPixels`: małe kwadraty zwrócone do kamery, z których są smugi, iskry, odłamki i kurz broni. Części są używane ponownie, najwyżej 240 naraz i do 120 studsów od kamery.
 
 ## Połączenia
 
