@@ -6,7 +6,7 @@ return {
 	TILE = 64, -- studs, the side of a tile
 	TILES = 20, -- tiles along the map; TILE * TILES at most 2046: positions of enemies and crystals reach 1023 studs from the middle
 
-	FOG_FULL = 384, -- from here the fog hides everything (StarterPlayerScripts.Fog); it starts about 90 studs closer
+	FOG_FULL = 384, -- from here the fog hides everything (StarterPlayerScripts.Fog); the light fog starts at 200 (FADE there)
 	HIDE_FROM = 480, -- from here things are not drawn: farther than FOG_FULL, so that in a fast run they are back in time
 	HURRY_FROM = 384, -- enemies farther than this walk faster (SSS.Moby)
 	CRYSTALS_FROM = 576, -- crystals farther than this are not loaded (SSS.Kulki)

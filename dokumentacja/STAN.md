@@ -19,7 +19,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] nowe wartości karty Boots i czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
 - [ ] mapa 20 na 20 kafelków po 64 studsy (`MapConfig`): 400 układów terenu z rampami bez błędów, a na 8 całych mapach podłoga, góry, ozdoby i 50 skrzyń sprawdzone w edytorze na prawdziwym kodzie. Czas klatki w edytorze przy 400 mobach taki sam jak na mapie 16 na 16 po 96 (około 17 ms). Niesprawdzone: Play, telefon i kilku graczy. Przy wyłączonej mgle kafelki dalej niż 1024 studsy od gracza mogą się nie wczytać, góry są wczytane zawsze
-- [ ] mgła 384 studsy od gracza (`Fog`) i przycisk FOG w panelu admina: wygląd, logika i koszt sprawdzone w edytorze, telefon nie. Przy 400 mobach zysk jest mały (w edytorze około 40 FPS przed i 42 po), bo prawie cały czas zajmują moby
+- [ ] mgła 384 studsy od gracza (`Fog`) i przycisk FOG w panelu admina: wygląd, logika i koszt sprawdzone w edytorze, telefon nie. Od 25.12.2026 błękitna, z łagodnym przejściem od 200 do 384 studsów: w edytorze sprawdzone zdjęcia z sześciu miejsc, prawdziwy kod na kopii `Atmosphere`, czas rysowania (bez zmian) i to, że znikania rzeczy od 480 studsów nie widać. Niesprawdzone: Play, telefon i niska jakość grafiki. Przy 400 mobach zysk jest mały (w edytorze około 40 FPS przed i 42 po), bo prawie cały czas zajmują moby
 - [ ] liście drzew i krzaki bez kolizji: przechodzenie gracza i mobów, omijanie samych pni
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina i golem w grze (dotyk, wspinanie i omijanie sprawdzone tylko w edytorze)
