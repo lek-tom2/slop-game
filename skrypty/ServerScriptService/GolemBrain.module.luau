@@ -13,6 +13,9 @@ attackStarted.Parent = RS
 local FEET = 3 -- HumanoidRootPart of a standing player above the ground
 
 local Brain = {}
+-- BETA, for HITBOXES in the admin panel (SSS.Ataki): called when a slam is checked, with the middle of its circle on the ground
+-- and how far from it and how high above it a HumanoidRootPart still gets hit
+Brain.onStrike = nil
 
 -- angle `from` turned towards `to` by at most `limit` radians; also how far apart they were
 local function turn(from, to, limit)
@@ -76,6 +79,9 @@ local function strike(d, a, forward, players, world)
 		if dx * dx + dz * dz <= a.radius * a.radius and math.abs(ground - level) <= C.LEVEL and p.Y - FEET - ground <= C.JUMP_OVER then
 			world.hurt(target, a.damage, Vector3.new(d.x, d.dol, d.z), true)
 		end
+	end
+	if Brain.onStrike then
+		Brain.onStrike(Vector3.new(x, level, z), a.radius, FEET + C.JUMP_OVER)
 	end
 end
 
