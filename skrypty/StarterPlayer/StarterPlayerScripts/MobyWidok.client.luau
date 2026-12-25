@@ -33,12 +33,14 @@ local BIALY = Color3.new(1, 1, 1)
 local SKOK = 50 -- dalszy przeskok między pakietami to przeniesienie: nowa kopia zamiast przesuwania przez pół mapy
 
 local wzory = {} -- [numer rodzaju] = { bryla, nazwa, kolor, srodek, wysokosc, promien }
+local podmien = nil -- (stary wzór, nowy wzór): niżej
 local function dodajWzor(w)
 	local nr = w:GetAttribute("Numer")
 	if not nr or not w:IsA("BasePart") then
 		return
 	end
 	local biodra = w:FindFirstChild("biodra")
+	local stary = wzory[nr]
 	wzory[nr] = {
 		bryla = w,
 		nazwa = w.Name,
@@ -48,11 +50,21 @@ local function dodajWzor(w)
 		wysokosc = w:GetAttribute("WysokoscWidoku") or w.Size.Y, -- jak głęboko schować przy wychodzeniu z ziemi
 		promien = math.max(w.Size.X, w.Size.Z) / 2, -- gdzie kurzy się wokół wychodzącego moba
 	}
+	if stary and podmien then
+		podmien(stary, wzory[nr])
+	end
 end
-for _, w in wzoryFolder:GetChildren() do
+-- kości i kończyny mogą dojść z serwera chwilę po samym wzorze
+local function nowyWzor(w)
+	while #w:GetDescendants() < (w:GetAttribute("Czesci") or 0) do
+		w.DescendantAdded:Wait()
+	end
 	dodajWzor(w)
 end
-wzoryFolder.ChildAdded:Connect(dodajWzor)
+for _, w in wzoryFolder:GetChildren() do
+	task.spawn(nowyWzor, w)
+end
+wzoryFolder.ChildAdded:Connect(nowyWzor)
 
 -- pył przy wychodzeniu z ziemi: jedna niewidoczna część i po jednym pyle (z RS.MobyWychodzenie.Pyl) na rodzaj,
 -- skalowanym do szerokości moba. Przed każdą cząstką przyczep przeskakuje w nowe miejsce (cząstka zostaje, gdzie powstała).
@@ -106,13 +118,48 @@ end
 local moby = {} -- [id] = { czesc, wzor, nr, ts, ps, ys, ostatnio, blyskDo, stoi, wychodzil, wychodziOd, pylDo }
 -- Zderzenia gracza z mobami (RS.MobCollision) czytają stąd p, nr i wychodziOd, a wpisują pushed: o tyle mob, którego gracz
 -- właśnie odpycha, jest rysowany dalej od p, bo serwer odsunie go dopiero za chwilę.
-require(RS:WaitForChild("MobCollision")).mobs = moby
+local MobCollision = require(RS:WaitForChild("MobCollision"))
+MobCollision.mobs = moby
 local usuniete = {} -- [id] = do kiedy ignorować spóźnione pakiety
 local function usun(id)
 	local m = moby[id]
 	if m then
 		moby[id] = nil
 		m.czesc:Destroy()
+	end
+end
+
+-- kopia wzoru dla moba id, spodem w punkcie p
+local function kopia(w, id, p, kat, wychodzi)
+	local c = w.bryla:Clone()
+	c.Name = w.nazwa
+	c:SetAttribute("Numer", nil)
+	c:SetAttribute("Id", id) -- GolemView: wygląd i ataki tego golema
+	c.CFrame = CFrame.new(p) * CFrame.Angles(0, kat, 0) * w.srodek
+	if wychodzi then
+		c.CFrame += Vector3.new(0, -W.GLEBOKOSC * w.wysokosc, 0) -- jeszcze cały pod ziemią
+		c:SetAttribute("Wychodzi", true) -- MobyAnimacje i GolemView: przesuw w bok to nie chód
+	end
+	return c
+end
+
+-- BETA (panel balansu): serwer zmienił rozmiar rodzaju, więc przysłał nowy wzór. Te same moby dostają nowe kopie, a za
+-- nimi MobyAnimacje i GolemView
+podmien = function(stary, nowy)
+	MobCollision.forget()
+	if pyly[stary] then
+		pyly[stary].przyczep:Destroy()
+		pyly[stary] = nil
+	end
+	for id, m in moby do
+		if m.wzor == stary then
+			local c = kopia(nowy, id, m.p, m.ys[1], m.wychodziOd ~= nil)
+			c.LocalTransparencyModifier = m.czesc.LocalTransparencyModifier -- schowany za mgłą zostaje schowany
+			m.czesc:Destroy()
+			m.czesc, m.wzor = c, nowy
+			m.stoi = false -- w tej klatce staje tam, gdzie jest
+			c.Parent = folder
+		end
 	end
 end
 
@@ -148,15 +195,7 @@ RUCH.OnClientEvent:Connect(function(b)
 			if not w then
 				continue -- wzór jeszcze się wczytuje
 			end
-			local c = w.bryla:Clone()
-			c.Name = w.nazwa
-			c:SetAttribute("Numer", nil)
-			c:SetAttribute("Id", id) -- GolemView: wygląd i ataki tego golema
-			c.CFrame = CFrame.new(p) * CFrame.Angles(0, kat, 0) * w.srodek
-			if wychodzi then
-				c.CFrame += Vector3.new(0, -W.GLEBOKOSC * w.wysokosc, 0) -- jeszcze cały pod ziemią
-				c:SetAttribute("Wychodzi", true) -- MobyAnimacje i GolemView: przesuw w bok to nie chód
-			end
+			local c = kopia(w, id, p, kat, wychodzi)
 			c.Parent = folder
 			m = { czesc = c, wzor = w, nr = nr, ts = { t }, ps = { p }, ys = { kat }, ostatnio = zegar, los = math.random(0, 7), p = p }
 			m.wychodzil = wychodzi -- flaga z ostatniego pakietu

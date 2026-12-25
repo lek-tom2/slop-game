@@ -92,7 +92,7 @@ end
 function Brain.step(d, id, target, distance, toPlayer, dt, players, world)
 	local g = d.golem
 	if not g then
-		g = { yaw = math.atan2(toPlayer.X, toPlayer.Z), rest = C.FIRST_REST, stretch = C.look(id).slower / C.ATTACK_SPEED }
+		g = { yaw = math.atan2(toPlayer.X, toPlayer.Z), rest = C.FIRST_REST }
 		d.golem = g
 	end
 	local wanted = if distance > 0.1 then math.atan2(toPlayer.X, toPlayer.Z) else g.yaw
@@ -107,6 +107,7 @@ function Brain.step(d, id, target, distance, toPlayer, dt, players, world)
 			local number = chooseAttack(d, target, distance, forward, world)
 			if number then
 				g.attack, g.time, g.hit, g.left = C.ATTACKS[number], 0, false, nil
+				g.stretch = C.look(id).slower / C.ATTACK_SPEED -- until the end of this attack
 				attackStarted:FireAllClients(id, number, workspace:GetServerTimeNow())
 				return Vector3.zero, 0, forward
 			end

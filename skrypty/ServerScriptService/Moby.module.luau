@@ -21,6 +21,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Mapa = require(script.Parent:WaitForChild("Mapa")) -- wysokość podłogi (losowe kwadraty)
+local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig")) -- fale mobów, nietykalność gracza i limit pancerza
 local GolemConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("GolemConfig")) -- wszystkie liczby golema
 local GolemBrain = require(script.Parent:WaitForChild("GolemBrain")) -- co robi golem: idzie, uderza w ziemię albo skacze
 local MovementConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("MovementConfig")) -- zderzenia z graczem (MOB_...)
@@ -38,15 +39,21 @@ local function naMapie(x, z, margines)
 end
 
 local GRAWITACJA = workspace.Gravity -- spadają tak jak postać gracza (196.2 studsa/s²)
-local WSPINANIE = 12 -- studsy na sekundę w górę po ścianie albo po innym mobie (było 15)
+M.WSPINANIE = 12 -- studsy na sekundę w górę po ścianie albo po innym mobie (było 15)
 
 -- wzor = bryła w tym skrypcie, rozmiar = szerokość do zderzeń; slime jest skalowany do rozmiaru, reszta ma rozmiar bryły.
--- przerwa = sekund między ciosami jednego moba (bez wartości 0.8); rzut: czas = długość animacji, trafia = kiedy wylatuje żebro, zasieg w studsach
+-- przerwa = sekund między ciosami jednego moba; rzut: czas = długość animacji, trafia = kiedy wylatuje żebro, tempo = ile razy szybciej
+-- idzie cały rzut, pierwszy = w ciągu tylu sekund od zobaczenia gracza, zasieg w studsach
 M.RODZAJE = {
-	Kulak = { wzor = "Slime", hp = 10, predkosc = 9, obrazenia = 5, rozmiar = 2.5, kolor = Color3.fromRGB(110, 200, 90), od = 0, waga = 50 },
+	Kulak = {
+		wzor = "Slime", hp = 10, predkosc = 9, obrazenia = 5, rozmiar = 2.5, kolor = Color3.fromRGB(110, 200, 90), od = 0, waga = 50, przerwa = 0.8,
+	},
 	Szkielet = {
 		wzor = "Szkielet", hp = 15, predkosc = 8, obrazenia = 6, rozmiar = 2.8, kolor = Color3.fromRGB(156, 141, 108), od = 0, waga = 20, przerwa = 1.2,
-		rzut = { atrybut = "Rzut", czas = 2, stoi = 1.1, trafia = 0.88, zasieg = 45, odZasiegu = 9, przerwaOd = 4, przerwaDo = 6, obrazenia = 8, predkosc = 38, lot = 60 },
+		rzut = {
+			atrybut = "Rzut", czas = 2, stoi = 1.1, trafia = 0.88, tempo = 1, zasieg = 45, odZasiegu = 9,
+			pierwszy = 1.5, przerwaOd = 4, przerwaDo = 6, obrazenia = 8, predkosc = 38, lot = 60,
+		},
 	},
 	Mumia = {
 		wzor = "Mumia", hp = 30, predkosc = 6.5, obrazenia = 10, rozmiar = 2.8, kolor = Color3.fromRGB(74, 120, 84), od = 0, waga = 15, przerwa = 1.25,
@@ -77,26 +84,34 @@ local function scaled(w, s) -- kopia bryły s razy większa, razem z kośćmi
 	return c
 end
 for _, r in M.RODZAJE do
-	local w = script:WaitForChild(r.wzor)
 	if not r.golem then
-		w = scaled(w, M.MOB_SCALE)
-		w:SetAttribute("Scale", M.MOB_SCALE) -- MobyAnimacje: o tyle dłuższy krok i przesunięcia kości
 		r.rozmiar *= M.MOB_SCALE
 		r.predkosc *= M.MOB_SPEED
 	end
+	r.szerokosc = r.rozmiar -- tak szeroki jest rysowany mob bez kości (slime i bryła golema)
+end
+-- bryła i wymiary rodzaju, times razy większe niż z liczb wyżej (w trakcie gry zmienia to M.resize)
+local function ustawBryle(r, times)
+	r.skala = (if r.golem then GolemConfig.SCALE else M.MOB_SCALE) * times
+	local w = script:WaitForChild(r.wzor)
+	w = if r.golem then w:Clone() else scaled(w, r.skala)
+	w:SetAttribute("Scale", r.skala) -- MobyAnimacje: o tyle dłuższy krok i przesunięcia kości; GolemView: skala modelu
 	r.bryla = w
 	local biodra = w:FindFirstChild("biodra") -- kość w punkcie między stopami
-	r.wielkosc = if biodra then w.Size else w.Size / w.Size.X * r.rozmiar -- Size moba
+	r.wielkosc = if biodra then w.Size else w.Size / w.Size.X * (r.szerokosc * times) -- Size moba
 	r.wysokosc = r.wielkosc.Y -- stosy i ustawianie na ziemi
 	r.srodek = if biodra then CFrame.new(-biodra.Position) else CFrame.new(0, r.wysokosc / 2, 0) -- środek bryły względem punktu na ziemi
 	local tall = w:GetAttribute("WysokoscWidoku") -- wysokość rysowanego modelu (golem), rośnie razem z bryłą
 	if tall then
-		w = w:Clone()
 		w:SetAttribute("WysokoscWidoku", tall * r.wielkosc.X / w.Size.X)
-		r.bryla = w
+	end
+	if r.rzut then
+		r.zebro = scaled(script:WaitForChild("Zebro"), r.skala) -- żebro rośnie razem ze szkieletem
 	end
 end
-local WZOR_ZEBRA = scaled(script:WaitForChild("Zebro"), M.MOB_SCALE) -- żebro rośnie razem ze szkieletem
+for _, r in M.RODZAJE do
+	ustawBryle(r, 1)
+end
 
 M.MAX_MOBOW = 250
 M.PROMIEN_POJAWIANIA = 110
@@ -137,6 +152,31 @@ local RUCH = zdalne("UnreliableRemoteEvent", "MobyRuch") -- bez gwarancji: zgubi
 local ZDARZENIA = zdalne("RemoteEvent", "MobyZdarzenia") -- usunięcia, błyski, rzuty (pewne)
 local KNOCKBACK = zdalne("RemoteEvent", "Knockback") -- cios moba: punkt, od którego gracza odpycha (StarterPlayerScripts.Movement)
 local NUMER = {}
+local wzory = RepS:FindFirstChild("MobyWzory") or Instance.new("Folder")
+-- tempo ruchów kończyn (MobyAnimacje)
+local function ustawTempo(nazwa)
+	local r, w = M.RODZAJE[nazwa], wzory[nazwa]
+	w:SetAttribute("Predkosc", r.predkosc)
+	w:SetAttribute("RzutTempo", if r.rzut then r.rzut.tempo else nil)
+end
+local function ustawWzor(nazwa)
+	local r = M.RODZAJE[nazwa]
+	local stary = wzory:FindFirstChild(nazwa)
+	if stary then
+		stary:Destroy()
+	end
+	local w = r.bryla:Clone()
+	w.Name = nazwa
+	w.Size = r.wielkosc
+	w.Color = r.kolor
+	w:SetAttribute("Numer", NUMER[nazwa])
+	w:SetAttribute("Promien", r.rozmiar / 2) -- zderzenia u gracza (RS.MobCollision)
+	w:SetAttribute("Ciezki", r.ciezki == true)
+	w:SetAttribute("Mob", true)
+	w:SetAttribute("Czesci", #w:GetDescendants()) -- MobyWidok: na tyle czeka, zanim użyje wzoru
+	w.Parent = wzory
+	ustawTempo(nazwa)
+end
 do
 	local nazwy = {}
 	for nazwa in M.RODZAJE do
@@ -144,21 +184,11 @@ do
 	end
 	table.sort(nazwy)
 	assert(#nazwy < 64, "numer rodzaju musi się zmieścić w 6 bitach bajtu rodzaju (MobyRuch)")
-	local wzory = RepS:FindFirstChild("MobyWzory") or Instance.new("Folder")
 	wzory.Name = "MobyWzory"
 	wzory:ClearAllChildren()
 	for i, nazwa in nazwy do
-		local r = M.RODZAJE[nazwa]
 		NUMER[nazwa] = i
-		local w = r.bryla:Clone()
-		w.Name = nazwa
-		w.Size = r.wielkosc
-		w.Color = r.kolor
-		w:SetAttribute("Numer", i)
-		w:SetAttribute("Promien", r.rozmiar / 2) -- zderzenia u gracza (RS.MobCollision)
-		w:SetAttribute("Ciezki", r.ciezki == true)
-		w:SetAttribute("Mob", true)
-		w.Parent = wzory
+		ustawWzor(nazwa)
 	end
 	wzory.Parent = RepS
 end
@@ -278,11 +308,16 @@ function M.wychodzi(mob)
 	return d ~= nil and d.wychodzi == true
 end
 
+-- zdrowie moba, który pojawia się w sekundzie t: z czasem moby są twardsze
+local function pelneHp(r, t)
+	return r.hp * (1 + t / BalanceConfig.WAVES.healthEvery)
+end
+
 local licznikMobow = 0 -- kolejność pojawiania się (najstarszy = najmniejszy nr)
 local function stworz(nazwa, pozycja)
 	local r = M.RODZAJE[nazwa]
 	local t = M.czas()
-	local mnoznikHp = 1 + t / 180 -- z czasem moby są twardsze
+	local hp = pelneHp(r, t)
 	local p = r.bryla:Clone() -- zakotwiczony, bez kolizji i cienia (ustawione we wzorze)
 	p.Name = nazwa
 	p.Size = r.wielkosc
@@ -295,7 +330,11 @@ local function stworz(nazwa, pozycja)
 	-- vy = prędkość spadania (0, gdy stoi albo się wspina); wychodzi = jeszcze wychodzi z ziemi
 	-- (wychodziStart = czas serwera pierwszego pakietu z tym mobem, ustawia go wyslijRuch)
 	licznikMobow += 1
-	moby[p] = { rodzaj = nazwa, hp = r.hp * mnoznikHp, nastepnyAtak = 0, dol = grunt, vy = 0, nr = licznikMobow, x = pozycja.X, z = pozycja.Z, wychodzi = true }
+	-- pelne = zdrowie na początku, powstal = sekunda gry, w której się pojawił (M.refresh)
+	moby[p] = {
+		rodzaj = nazwa, hp = hp, pelne = hp, powstal = t, nastepnyAtak = 0, dol = grunt, vy = 0, nr = licznikMobow,
+		x = pozycja.X, z = pozycja.Z, wychodzi = true,
+	}
 	return p
 end
 
@@ -322,10 +361,7 @@ end
 
 -- siatka mobów do szukania w promieniu (bronie pytają wiele razy na klatkę); budowana raz na klatkę w krok
 local SIATKA_KOM = 8
-local SIATKA_ZAPAS = 1 -- + największy promień moba: przesunięcie środka bryły od punktu na ziemi
-for _, r in M.RODZAJE do
-	SIATKA_ZAPAS = math.max(SIATKA_ZAPAS, r.rozmiar / 2 + 1)
-end
+local SIATKA_ZAPAS = 1 -- + największy promień moba: przesunięcie środka bryły od punktu na ziemi (liczy zmierzMoby)
 local siatkaMobow = nil -- [klucz] = { mob, ... }; nil = jeszcze nie zbudowana
 local function kluczSiatki(ix, iz)
 	return (ix + 2048) * 4096 + (iz + 2048)
@@ -384,22 +420,27 @@ function M.wyczysc()
 end
 
 ---------------------------------------------------------------- ataki szkieletów i mumii
--- postać gracza (R15): ok. 1,2 studsa od środka do boku, czubek głowy ok. 3,5 nad HumanoidRootPart
-local DOTYK_GRACZ = 1.4 -- promień postaci + 0,2 zapasu
-local DOTYK_DOL, DOTYK_GORA = 0.5, 3.3 -- tyle pod stopami (stanie na głowie moba to też dotyk) i tyle nad HumanoidRootPart
-local DOTYK_CZAS = 0.1
 
 -- Zderzenia z graczem: gracza zatrzymuje na mobach jego własny skrypt (RS.MobCollision), a tutaj lekkie moby schodzą mu
 -- z drogi (krok, koniec punktu 3).
 local PLAYER_TALL = 5 -- studsy od stóp gracza do głowy
 local SLIP_FROM = 3 -- gdy gracz idzie choć tak szybko, odpychany mob ucieka też na bok
 
-local ZASIEG_ZEBRA = 1.7 -- lecące żebro trafia, gdy jest w poziomie tak blisko środka postaci
--- BETA: te same liczby rysuje HITBOXES w panelu admina (StarterPlayerScripts.AdminHitboxes)
+-- Te same liczby rysuje HITBOXES w panelu admina (StarterPlayerScripts.AdminHitboxes).
+-- Postać gracza (R15): ok. 1,2 studsa od środka do boku, czubek głowy ok. 3,5 nad HumanoidRootPart.
 M.HITBOX = {
-	player = { radius = DOTYK_GRACZ, underFeet = DOTYK_DOL, above = DOTYK_GORA, solid = MovementConfig.MOB_GAP, tall = PLAYER_TALL },
-	rib = ZASIEG_ZEBRA,
+	player = {
+		radius = 1.4, -- promień postaci + 0,2 zapasu
+		underFeet = 0.5, -- tyle pod stopami (stanie na głowie moba to też dotyk)...
+		above = 3.3, -- ...i tyle nad HumanoidRootPart
+		solid = MovementConfig.MOB_GAP,
+		tall = PLAYER_TALL,
+	},
+	rib = 1.7, -- lecące żebro trafia, gdy jest w poziomie tak blisko środka postaci...
+	ribHeight = 3.3, -- ...a w pionie tak
 }
+local DOTYK = M.HITBOX.player
+M.DOTYK_CZAS = 0.1 -- tyle sekund musi trwać dotyk, zanim zrani
 
 -- skad = punkt, od którego cios lekko odpycha gracza; zawsze = także w chwili nietykalności po innym ciosie (uderzenie golema
 -- w ziemię)
@@ -408,12 +449,12 @@ local function zran(cel, ile, skad, zawsze)
 	if os.clock() < (nietykalnyDo[g] or 0) and not zawsze then
 		return
 	end
-	nietykalnyDo[g] = os.clock() + 0.3
+	nietykalnyDo[g] = os.clock() + BalanceConfig.PLAYER.immunity
 	KNOCKBACK:FireClient(g, skad)
 	if g:GetAttribute("Admin_Niesmiertelny") then
 		return -- cios odpycha, ale nie rani
 	end
-	local pancerz = math.clamp(g:GetAttribute("Pancerz") or 0, 0, 0.8)
+	local pancerz = math.min(g:GetAttribute("Pancerz") or 0, BalanceConfig.PLAYER.maxArmor)
 	cel.hum:TakeDamage(ile * (1 - pancerz))
 end
 
@@ -430,22 +471,22 @@ local function czystyStrzal(a, b)
 end
 
 -- skąd wylatuje żebro: dłoń z przodu, na wysokości barku
-local function dlon(d, kierunek)
-	return Vector3.new(d.x, d.dol + 4 * M.MOB_SCALE, d.z) + kierunek * 1.6 * M.MOB_SCALE
+local function dlon(d, r, kierunek)
+	return Vector3.new(d.x, d.dol + 4 * r.skala, d.z) + kierunek * 1.6 * r.skala
 end
 
 -- atak z dystansu; zwraca true, gdy mob właśnie rzuca (wtedy stoi w miejscu)
 local function walka(mob, d, r, cel, odl, kierunek, dt, teraz)
 	local a = d.akcja
-	d.odrasta = math.max(0, (d.odrasta or 0) - dt) -- ile sekund brakuje do pełnej kości
+	d.odrasta = math.max(0, (d.odrasta or 0) - dt * r.rzut.tempo) -- ile sekund brakuje do pełnej kości
 	if a then
-		d.akcjaCzas += dt
+		d.akcjaCzas += dt * a.tempo
 		if not d.trafil and d.akcjaCzas >= a.trafia then
 			d.trafil = true
-			local start = dlon(d, kierunek)
+			local start = dlon(d, r, kierunek)
 			local lot = cel.hrp.Position - start
 			if lot.Magnitude > 0.01 then
-				local c = WZOR_ZEBRA:Clone()
+				local c = r.zebro:Clone()
 				c.CFrame = CFrame.new(start)
 				c.Parent = folderZeber
 				table.insert(zebra, { czesc = c, poz = start, kier = lot.Unit, r = a, przelecial = 0 })
@@ -461,9 +502,9 @@ local function walka(mob, d, r, cel, odl, kierunek, dt, teraz)
 	end
 	local nowa
 	if odl <= r.rzut.zasieg and odl >= r.rzut.odZasiegu then
-		d.nastepnyRzut = d.nastepnyRzut or teraz + math.random() * 1.5
+		d.nastepnyRzut = d.nastepnyRzut or teraz + math.random() * r.rzut.pierwszy
 		if teraz >= d.nastepnyRzut and d.odrasta <= 0 then
-			if czystyStrzal(dlon(d, kierunek), cel.hrp.Position) then
+			if czystyStrzal(dlon(d, r, kierunek), cel.hrp.Position) then
 				nowa = r.rzut
 				d.odrasta = r.rzut.czas
 				d.nastepnyRzut = teraz + r.rzut.przerwaOd + math.random() * (r.rzut.przerwaDo - r.rzut.przerwaOd)
@@ -500,7 +541,7 @@ local function ruszZebra(dt, gracze)
 			end
 			for _, g in gracze do
 				local v = g.hrp.Position - z.poz
-				if v.X * v.X + v.Z * v.Z <= ZASIEG_ZEBRA * ZASIEG_ZEBRA and math.abs(v.Y) <= 3.3 then
+				if v.X * v.X + v.Z * v.Z <= M.HITBOX.rib * M.HITBOX.rib and math.abs(v.Y) <= M.HITBOX.ribHeight then
 					zran(g, z.r.obrazenia, z.poz - z.kier * z.przelecial) -- odpycha od miejsca rzutu
 					koniec = true
 					break
@@ -538,7 +579,7 @@ local function losujRodzaj()
 	local pula = {}
 	local suma = 0
 	for nazwa, r in M.RODZAJE do
-		if r.waga and t >= r.od and (not r.maxLosowo or ileRodzaju(nazwa) < r.maxLosowo) then
+		if r.waga and r.waga > 0 and t >= r.od and (not r.maxLosowo or ileRodzaju(nazwa) < r.maxLosowo) then
 			table.insert(pula, { nazwa, r.waga })
 			suma += r.waga
 		end
@@ -550,7 +591,7 @@ local function losujRodzaj()
 			return e[1]
 		end
 	end
-	return "Kulak"
+	return if #pula > 0 then pula[#pula][1] else nil -- nil = teraz nic nie może się pojawić
 end
 
 ---------------------------------------------------------------- przeszkody: drzewa, kamienie, krzaki, ruiny
@@ -563,11 +604,9 @@ end
 local PRZ_STOPIEN = 1.2 -- niższe rzeczy (drobny gruz) mob po prostu przechodzi
 local PRZ_PRZEJSCIE = 3 -- gdy pod czymś jest tyle wolnego miejsca nad ziemią, mob przechodzi pod spodem
 local OBJAZD = 1.5 -- z takim zapasem mob zaczyna skręcać wzdłuż przeszkody
-local POLE_ZASIEG = 6 -- >= promień największego moba + OBJAZD (liczone niżej z RODZAJE)
-for _, r in M.RODZAJE do
-	POLE_ZASIEG = math.max(POLE_ZASIEG, math.ceil(r.rozmiar / 2 + OBJAZD))
-end
-local PRZ_MAX_WSPIN = 8 -- na wyższe przeszkody (np. pnie drzew) mob się nie wspina, tylko je obchodzi
+local POLE_ZASIEG = 6 -- >= promień największego moba + OBJAZD (liczy zmierzMoby)
+local POLE_NAJWIECEJ = 20 -- ale nie dalej: pole dla całej mapy zajmuje pamięć; większy mob zachodzi na drzewa
+M.PRZ_MAX_WSPIN = 8 -- na wyższe przeszkody (np. pnie drzew) mob się nie wspina, tylko je obchodzi
 local KL = 8192
 local function klucz(ix, iz)
 	return (ix + 4096) * KL + (iz + 4096)
@@ -580,6 +619,42 @@ local najblizsza = {} -- [komórka] = najbliższa zajęta komórka brzegowa (tyl
 local wielkosc = {} -- [komórka brzegowa] = promień całej przeszkody (koło o tym samym polu)
 local wyjscie = {} -- [zajęta komórka] = najbliższa wolna (liczona, gdy potrzebna)
 local przeszkodyGotowe = false
+
+local brzeg = {} -- komórki brzegowe wszystkich przeszkód (klucze wielkosc)
+-- pole najblizsza wokół brzegu, kawałkami; gdy moby urosną, liczy się od nowa obok starego
+local poleSieLiczy = false
+local function zbudujPole()
+	if poleSieLiczy then
+		return -- samo zauważy, że zasięg urósł
+	end
+	poleSieLiczy = true
+	repeat
+		local R = POLE_ZASIEG
+		local pole = if przeszkodyGotowe then {} else najblizsza
+		local odl2 = {}
+		local naraz = math.max(1, 400 * 121 // (R * R)) -- 400 komórek brzegu na klatkę przy zasięgu 11
+		for n, k in brzeg do
+			for dx = -R, R do
+				for dz = -R, R do
+					local d2 = dx * dx + dz * dz
+					if d2 <= R * R then
+						local k2 = k + dx * KL + dz
+						local s = odl2[k2]
+						if not s or d2 < s then
+							odl2[k2] = d2
+							pole[k2] = k
+						end
+					end
+				end
+			end
+			if n % naraz == 0 then
+				task.wait()
+			end
+		end
+		najblizsza = pole
+	until POLE_ZASIEG <= R
+	poleSieLiczy = false
+end
 
 local function zbudujPrzeszkody()
 	local mapa = workspace:FindFirstChild("Mapa")
@@ -655,7 +730,7 @@ local function zbudujPrzeszkody()
 		end
 	end
 	-- brzeg (zajęta komórka z wolną sąsiadką) i wielkość każdej przeszkody (spójne kawałki)
-	local brzeg, odwiedzone = {}, {}
+	local odwiedzone = {}
 	for k in zajete do
 		if not odwiedzone[k] then
 			local kolejka, czesc, i = { k }, {}, 1
@@ -682,29 +757,62 @@ local function zbudujPrzeszkody()
 			end
 		end
 	end
-	local odl2 = {}
-	local R = POLE_ZASIEG
-	for n, k in brzeg do
-		for dx = -R, R do
-			for dz = -R, R do
-				local d2 = dx * dx + dz * dz
-				if d2 <= R * R then
-					local k2 = k + dx * KL + dz
-					local s = odl2[k2]
-					if not s or d2 < s then
-						odl2[k2] = d2
-						najblizsza[k2] = k
-					end
-				end
-			end
-		end
-		if n % 400 == 0 then
-			task.wait()
-		end
-	end
+	zbudujPole()
 	przeszkodyGotowe = true
 end
 M.zbudujPrzeszkody = zbudujPrzeszkody
+
+-- wszystko, co zależy od rozmiarów mobów
+local KOM = 0 -- komórka siatki do rozdzielania mobów w krok: >= średnica zwykłych mobów + ZAPAS
+local ZAPAS = 1.5
+local function zmierzMoby()
+	SIATKA_ZAPAS, KOM = 1, 4 * M.MOB_SCALE
+	local zasieg = POLE_ZASIEG
+	for _, r in M.RODZAJE do
+		SIATKA_ZAPAS = math.max(SIATKA_ZAPAS, r.rozmiar / 2 + math.max(1, r.skala / M.MOB_SCALE))
+		zasieg = math.max(zasieg, math.ceil(r.rozmiar / 2 + OBJAZD))
+		if not r.ciezki then
+			KOM = math.max(KOM, r.rozmiar + ZAPAS)
+		end
+	end
+	POLE_ZASIEG = math.min(zasieg, POLE_NAJWIECEJ)
+end
+zmierzMoby()
+
+-- BETA (panel balansu, SSS.Balance): rodzaj times razy większy niż z liczb w RODZAJE, razem z żywymi mobami. Osobną liczbą jest
+-- r.rozmiar (szerokość do zderzeń i trafień): kto ją zmienia, też woła resize.
+function M.resize(kind, times)
+	local r, poprzedni = M.RODZAJE[kind], POLE_ZASIEG
+	ustawBryle(r, times)
+	ustawWzor(kind) -- MobyWidok podmienia wtedy kopie u graczy
+	for mob, d in moby do
+		if d.rodzaj == kind then
+			mob.Size = r.wielkosc
+		end
+	end
+	zmierzMoby()
+	if POLE_ZASIEG > poprzedni and przeszkodyGotowe then
+		task.spawn(zbudujPole)
+	end
+end
+
+-- BETA (panel balansu): po zmianie innych liczb mobów. Żywym zostaje ta sama część zdrowia, a stare odczekiwania
+-- na cios, rzut i uderzenie już się nie liczą
+function M.refresh()
+	for _, d in moby do
+		local pelne = pelneHp(M.RODZAJE[d.rodzaj], d.powstal)
+		d.hp *= pelne / d.pelne
+		d.pelne = pelne
+		d.nastepnyAtak, d.nastepnyRzut = 0, nil
+		if d.golem then
+			d.golem.rest = math.min(d.golem.rest, GolemConfig.FIRST_REST)
+		end
+	end
+	table.clear(nietykalnyDo)
+	for nazwa in M.RODZAJE do
+		ustawTempo(nazwa)
+	end
+end
 
 -- najbliższa wolna komórka dla komórki w środku przeszkody (pierścieniami coraz dalej)
 local function szukajWyjscia(k)
@@ -910,14 +1018,16 @@ local function krok(dt)
 	doPojawienia -= dt
 	local bezSpawnu = workspace:GetAttribute("Admin_BezSpawnu") == true -- panel admina
 	if doPojawienia <= 0 and not bezSpawnu then
-		doPojawienia = math.max(0.15, 1.2 - t / 120)
-		local ile = 1 + math.floor(t / 45)
+		local fale = BalanceConfig.WAVES
+		doPojawienia = math.max(fale.shortestPause, fale.pause - t / fale.shorterEvery)
+		local ile = fale.first + math.floor(t / fale.moreEvery)
 		for _ = 1, ile do
-			if M.liczba() >= M.MAX_MOBOW then
+			local rodzaj = if M.liczba() < M.MAX_MOBOW then losujRodzaj() else nil
+			if not rodzaj then
 				break
 			end
 			local cel = gracze[math.random(1, #gracze)]
-			pojaw(losujRodzaj(), cel.hrp.Position, cel.hrp.AssemblyLinearVelocity)
+			pojaw(rodzaj, cel.hrp.Position, cel.hrp.AssemblyLinearVelocity)
 		end
 	end
 
@@ -992,7 +1102,7 @@ local function krok(dt)
 				d.lagodnieDo = teraz + 2
 			end
 			-- przy samym graczu mob przestaje się pchać do środka
-			local naprzod = odl > r.rozmiar * 0.5 + 1.2 and kierunek or Vector3.zero
+			local naprzod = odl > r.rozmiar * 0.5 + math.min(1.2, DOTYK.radius - 0.1) and kierunek or Vector3.zero
 			if r.rzut and walka(mob, d, r, najblizszy, odl, kierunek, dt, teraz) then
 				naprzod = Vector3.zero
 				e.kierunek, e.patrz = Vector3.zero, kierunek -- stoi (nie wspina się i nie obchodzi), ale patrzy na gracza
@@ -1005,18 +1115,18 @@ local function krok(dt)
 			e.x, e.z = dalej.X, dalej.Z
 
 			-- dotyk gracza: rani od razu, bez animacji, ale tylko przy prawdziwym dotknięciu: bryła moba styka się
-			-- z postacią w poziomie (promień moba + DOTYK_GRACZ) i w pionie. Dotyk musi trwać DOTYK_CZAS, bo gracz
+			-- z postacią w poziomie (promień moba + DOTYK.radius) i w pionie. Dotyk musi trwać DOTYK_CZAS, bo gracz
 			-- widzi moby ok. 0,1 s za serwerem (MobyWidok) i inaczej dostawał cios, zanim mob do niego doszedł.
 			local hy = najblizszy.hrp.Position.Y
-			local styka = odl <= r.rozmiar / 2 + DOTYK_GRACZ
-				and d.dol <= hy + DOTYK_GORA and d.dol + r.wysokosc >= najblizszy.feet - DOTYK_DOL
+			local styka = odl <= r.rozmiar / 2 + DOTYK.radius
+				and d.dol <= hy + DOTYK.above and d.dol + r.wysokosc >= najblizszy.feet - DOTYK.underFeet
 			if not styka then
 				d.dotykOd = nil
 			elseif not d.dotykOd then
 				d.dotykOd = teraz
 			end
-			if styka and teraz - d.dotykOd >= DOTYK_CZAS and os.clock() >= d.nastepnyAtak then
-				d.nastepnyAtak = os.clock() + (r.przerwa or 0.8)
+			if styka and teraz - d.dotykOd >= M.DOTYK_CZAS and os.clock() >= d.nastepnyAtak then
+				d.nastepnyAtak = os.clock() + r.przerwa
 				zran(najblizszy, r.obrazenia, poz)
 			end
 		end
@@ -1129,8 +1239,6 @@ local function krok(dt)
 	end
 	-- 1. przejście po siatce; pary, które są blisko (z zapasem), zapamiętujemy na 2. i 3. przejście.
 	-- Siatka o komórce KOM (>= średnica zwykłych mobów); duże moby (golem) sprawdzamy z każdym osobno.
-	local KOM = 4 * M.MOB_SCALE
-	local ZAPAS = 1.5
 	local siatka, duze = {}, {}
 	for i = 1, nb do
 		local e = bliskie[i]
@@ -1234,7 +1342,7 @@ local function krok(dt)
 			local tuWierzch = zajete[klucz(math.floor(e.x), math.floor(e.z))]
 			if tuWierzch then
 				local grunt0 = Mapa.wysokosc(e.x, e.z)
-				if h >= tuWierzch - PRZ_STOPIEN or ((d.wspinaDo or 0) > teraz and tuWierzch - h <= PRZ_MAX_WSPIN) or (h > grunt0 + 0.5 and h >= tuWierzch - 6) then
+				if h >= tuWierzch - PRZ_STOPIEN or ((d.wspinaDo or 0) > teraz and tuWierzch - h <= M.PRZ_MAX_WSPIN) or (h > grunt0 + 0.5 and h >= tuWierzch - 6) then
 					-- stoi na niej, właśnie na nią wchodzi albo idzie po wierzchu w górę (kamienie są wypukłe)
 					e.nad = math.max(e.nad, tuWierzch)
 				else
@@ -1262,12 +1370,12 @@ local function krok(dt)
 						local k = e.kierunek
 						local wprost = k.X * nx + k.Z * nz -- < 0: idzie na przeszkodę
 						if wolne < e.promien + OBJAZD and wprost < -0.1 then
-							local zaWysoko = wierzch - h > PRZ_MAX_WSPIN
+							local zaWysoko = wierzch - h > M.PRZ_MAX_WSPIN
 							local wspina = (d.wspinaDo or 0) > teraz and not zaWysoko
 							if not wspina and (d.bokDo or 0) <= teraz then
 								-- co szybsze: wspinaczka na wierzch czy obejście (pół obwodu zamiast średnicy)
 								local szybkosc = e.predkosc or e.r.predkosc
-								wspina = not zaWysoko and (wierzch - h) / WSPINANIE < 1.14 * (wielkosc[najblizsza[klucz(math.floor(e.x), math.floor(e.z))]] or 1) / szybkosc
+								wspina = not zaWysoko and (wierzch - h) / M.WSPINANIE < 1.14 * (wielkosc[najblizsza[klucz(math.floor(e.x), math.floor(e.z))]] or 1) / szybkosc
 								if not wspina then
 									local t = k.X * -nz + k.Z * nx
 									d.bok = if t > 0.05 then 1 elseif t < -0.05 then -1 elseif math.random() < 0.5 then 1 else -1
@@ -1285,7 +1393,7 @@ local function krok(dt)
 								e.x += -nz * d.bok * v
 								e.z += nx * d.bok * v
 							end
-						elseif (d.wspinaDo or 0) > teraz and wolne < e.promien + 0.3 and wierzch - h <= PRZ_MAX_WSPIN then
+						elseif (d.wspinaDo or 0) > teraz and wolne < e.promien + 0.3 and wierzch - h <= M.PRZ_MAX_WSPIN then
 							e.nad = math.max(e.nad, wierzch)
 						end
 						-- utknął przy obchodzeniu (np. wklęsły kawałek ruin): co sekundę sprawdza postęp;
@@ -1297,7 +1405,7 @@ local function krok(dt)
 								local px, pz = e.x - d.postepX, e.z - d.postepZ
 								if px * px + pz * pz < ((e.predkosc or e.r.predkosc) * 0.3) ^ 2 then
 									d.zawrocil = (d.zawrocil or 0) + 1
-									if d.zawrocil >= 2 and wierzch - h <= PRZ_MAX_WSPIN then
+									if d.zawrocil >= 2 and wierzch - h <= M.PRZ_MAX_WSPIN then
 										d.zawrocil, d.bokDo, d.wspinaDo = 0, 0, teraz + 3
 									else
 										d.bok = -d.bok
@@ -1338,11 +1446,11 @@ local function krok(dt)
 			e.x, e.z = e.px, e.pz
 			local kr = (e.predkosc or e.r.predkosc) * dt
 			local sw, gw = sciana(e.px + k.X * kr, e.pz + k.Z * kr)
-			if sw and gw > h + 0.5 and (d.vy or 0) < WSPINANIE then
+			if sw and gw > h + 0.5 and (d.vy or 0) < M.WSPINANIE then
 				e.nad = math.max(e.nad, gw)
 			end
 			-- niski stopień, w który środek właśnie wszedł (punkt z wyprzedzeniem mógł trafić tuż obok progu)
-			if gc <= h + 0.5 + e.promien and (d.vy or 0) < WSPINANIE then
+			if gc <= h + 0.5 + e.promien and (d.vy or 0) < M.WSPINANIE then
 				e.nad = math.max(e.nad, gc)
 			end
 		end
@@ -1351,7 +1459,7 @@ local function krok(dt)
 		local sp, gp = sciana(e.x + k.X * e.promien, e.z + k.Z * e.promien)
 		if sp and gp > h + 0.5 then
 			e.x, e.z = e.px, e.pz
-			if (d.vy or 0) < WSPINANIE then -- dopiero zaczął spadać (na chwilę zgubił ścianę): łapie się dalej
+			if (d.vy or 0) < M.WSPINANIE then -- dopiero zaczął spadać (na chwilę zgubił ścianę): łapie się dalej
 				e.nad = math.max(e.nad, gp)
 			end
 		elseif sp then
@@ -1365,7 +1473,7 @@ local function krok(dt)
 		d.wspinaSie = cel - h > stopien
 		if cel > h then
 			-- w górę: po ścianie albo po grzbiecie innego moba wspina się powoli
-			h = if cel - h <= stopien then cel else math.min(cel, h + WSPINANIE * dt)
+			h = if cel - h <= stopien then cel else math.min(cel, h + M.WSPINANIE * dt)
 			d.vy = 0
 		elseif cel < h then
 			if (d.vy or 0) == 0 and h - cel <= stopien then

@@ -28,6 +28,11 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wszyscy wrogowie, także golem, są 2 razy więksi i chodzą 2 razy szybciej niż wcześniej (właściciel, 25.12.2026). Powód: chce większych mobów, a chód ma pasować do animacji. Zasięgi ciosów golema urosły razem z nim. HP i obrażenia zostały.
 - Statystyki wrogów to wartości na próbę, nie decyzja właściciela. Dotyczy to też wszystkich liczb w `GolemConfig`: siły, częstości, zasięgu ciosów, wielkości i prędkości golema.
 
+## Balans
+
+- Właściciel sam ustawia statystyki potworów i przedmiotów w trakcie gry (25.12.2026). Powód: chce balansować po swojemu, zamiast podawać komuś liczby na wyczucie. W panelu BALANCE mają być wszystkie statystyki, więc każda nowa też musi się w nim znaleźć.
+- Wygląd panelu, jego zakresy i to, że zmiany zapisują się same, ale tylko w Studio, dobrało AI. Można to zmieniać.
+
 ## Exp i kryształki
 
 - Exp zostaje w miejscu śmierci moba i trzeba go zebrać.
@@ -48,7 +53,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Pociski celują także w górę i w dół.
 - Nic rzuconego ani wystrzelonego nie przechodzi przez ziemię.
 - Karty można wybierać klawiszami 1, 2, 3.
-- Te liczby ustalił właściciel (powodu nie podał): Boots +10% szybkości, Lucky Pebble +10% obrażeń, Light Sandals +10% szybkości, Bandage +20 max HP, Crown +60% obrażeń i +60% złota. Opis i działanie w `Ataki` mają się zgadzać, więc zmieniaj je razem.
+- Te liczby ustalił właściciel (powodu nie podał): Boots +10% szybkości, Lucky Pebble +10% obrażeń, Light Sandals +10% szybkości, Bandage +20 max HP, Crown +60% obrażeń i +60% złota. Opis i działanie mają się zgadzać: opis tworzy się z liczb w `BalanceConfig`.
 
 ## Ruch
 

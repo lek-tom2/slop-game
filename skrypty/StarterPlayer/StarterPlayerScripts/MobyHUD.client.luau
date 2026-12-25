@@ -131,7 +131,7 @@ for i, kody in { { Enum.KeyCode.One, Enum.KeyCode.KeypadOne }, { Enum.KeyCode.Tw
 		b.Parent = akcja
 	end
 	akcja.Pressed:Connect(function()
-		if wybierz then
+		if wybierz and not UserInputService:GetFocusedTextBox() then -- cyfra wpisywana w panelu nie wybiera karty
 			wybierz(i)
 		end
 	end)

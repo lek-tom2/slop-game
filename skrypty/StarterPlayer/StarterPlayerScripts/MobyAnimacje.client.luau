@@ -9,9 +9,26 @@ local folder = workspace:WaitForChild("Moby")
 
 local SKALA = 0.17 -- studsów na piksel modelu (razy atrybut "Scale" wzoru z SSS.Moby, czyli MOB_SCALE)
 local MOB_TEMPLATES = game:GetService("ReplicatedStorage"):WaitForChild("MobyWzory")
--- cykli chodu na sekundę = predkosc z SSS.Moby / studsy na pełny cykl (po zmianie prędkości popraw też tutaj).
--- Liczby są sprzed powiększenia: MOB_SCALE i MOB_SPEED wydłużają krok i przyspieszają moba tyle samo razy, więc tempo się nie zmienia.
-local TEMPO = { Szkielet = 8 / 5.5, Mumia = 6.5 / 3.2, Wojownik = 10 / 6 }
+-- studsów na pełny cykl chodu przy "Scale" 1; cykli na sekundę = prędkość rodzaju (atrybut "Predkosc" wzoru) / te studsy razy "Scale"
+local KROK = { Szkielet = 5.5, Mumia = 3.2, Wojownik = 6 }
+local TEMPO = { Szkielet = 0, Mumia = 0, Wojownik = 0 }
+local RZUT_TEMPO = 1 -- ile razy szybciej idzie rzut (atrybut "RzutTempo" wzoru szkieleta)
+local function ustawTempo(wzor)
+	if KROK[wzor.Name] then
+		TEMPO[wzor.Name] = (wzor:GetAttribute("Predkosc") or 0) / (KROK[wzor.Name] * (wzor:GetAttribute("Scale") or 1))
+		RZUT_TEMPO = wzor:GetAttribute("RzutTempo") or RZUT_TEMPO
+	end
+end
+local function nowyWzor(wzor)
+	ustawTempo(wzor)
+	wzor.AttributeChanged:Connect(function() -- panel balansu
+		ustawTempo(wzor)
+	end)
+end
+MOB_TEMPLATES.ChildAdded:Connect(nowyWzor)
+for _, wzor in MOB_TEMPLATES:GetChildren() do
+	nowyWzor(wzor)
+end
 local FAZA = { Szkielet = 0, Mumia = 0, Wojownik = 0 } -- wspólna chwila kroku (0-1)
 local CO_KLATKE = 45 -- do tylu studsów od kamery kończyny ruszają się co klatkę, dalej co 2., a za RZADKO co 4.
 local RZADKO = 100
@@ -117,9 +134,9 @@ end
 
 -- gotowe klatki wszystkich ruchów, żeby w grze tylko przepisywać
 local KLATKI = {}
-for nazwa, d in RUCH do
-	local w = {}
-	local scale = SKALA * (MOB_TEMPLATES:WaitForChild(nazwa):GetAttribute("Scale") or 1)
+local function policzKlatki(nazwa, wzorScale)
+	local d, w = RUCH[nazwa], {}
+	local scale = SKALA * wzorScale
 	for ruch, r in d.ruchy do
 		local ile = if r.petla then 32 else math.ceil(r.czas * 40)
 		local k = table.create(ile)
@@ -138,15 +155,22 @@ for nazwa, d in RUCH do
 		end
 		w[ruch] = { czas = r.czas, ile = ile, klatki = k }
 	end
-	KLATKI[nazwa] = w
+	KLATKI[nazwa] = { scale = wzorScale, ruchy = w }
+end
+for nazwa in RUCH do
+	policzKlatki(nazwa, MOB_TEMPLATES:WaitForChild(nazwa):GetAttribute("Scale") or 1)
 end
 
 local moby = {} -- [MeshPart] = stan
 local function dodaj(mob)
-	local ruchy = KLATKI[mob.Name]
-	if not ruchy or moby[mob] then
+	if not KLATKI[mob.Name] or moby[mob] then
 		return
 	end
+	local scale = mob:GetAttribute("Scale") or 1
+	if KLATKI[mob.Name].scale ~= scale then
+		policzKlatki(mob.Name, scale) -- panel balansu zmienił rozmiar tego rodzaju
+	end
+	local ruchy = KLATKI[mob.Name].ruchy
 	local s = { ruchy = ruchy, czlony = RUCH[mob.Name].czlony, poz = mob.Position, v = 0, waga = 0, zalegly = 0, nr = math.random(0, 3) }
 	moby[mob] = s
 	for atrybut, ruch in { Rzut = "rzut" } do
@@ -210,7 +234,7 @@ RunService.PreRender:Connect(function(dt)
 		s.v += (droga / d - s.v) * math.min(1, d * 6)
 		s.waga = math.clamp(s.waga + (if s.v > 1.5 then d else -d) * 6, 0, 1)
 		if s.atak then
-			s.czas += d
+			s.czas += d * RZUT_TEMPO
 			if s.atak == s.ruchy.rzut then
 				if s.czas >= RZUT_STOI + RZUT_ZEJSCIE then
 					s.atak, s.waga = nil, 1
@@ -220,7 +244,7 @@ RunService.PreRender:Connect(function(dt)
 			end
 		end
 		if s.kosc then
-			s.kosc += d
+			s.kosc += d * RZUT_TEMPO
 			if s.kosc >= s.ruchy.rzut.czas then
 				s.kosc = nil
 			end

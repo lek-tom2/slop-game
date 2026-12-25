@@ -47,7 +47,7 @@ Wszystkie moby są 2 razy większe od swoich brył i chodzą 2 razy szybciej (`M
 | `Wojownik` | szkielet wojownik | 45 | 20 | 12 | 15 | 4 | 4 |
 | `Golem` | golem, jeden z dwóch modeli | 200 | 6 | 10 za dotyk, 35 i 40 za uderzenia | 2 | 25 | 25 |
 
-Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Golem pojawia się od 60 sekundy, pozostałe rodzaje od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`.
+Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP` i `GOLD` w `BalanceConfig`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Golem pojawia się od 60 sekundy, pozostałe rodzaje od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`. Ta liczba i tempo fal są w `BalanceConfig.WAVES`.
 
 - **Limit:** 250 mobów (`MAX_MOBOW`), w panelu admina 1-500.
 - **Pojawianie:** zwykle 100-120 studsów od gracza, nigdy bliżej niż 70, przed biegnącym do 40% dalej. Nie przy krawędzi wyższego kafelka, bo wychodzący z ziemi mob wystawałby ze ściany.
@@ -76,15 +76,33 @@ Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
 
 ### Ataki
 
-Bronie, levele, karty, przedmioty i skrzynie. Na końcu pliku jest blok panelu admina (beta).
+Bronie, levele, karty, przedmioty i skrzynie. Liczby i opisy są w `BalanceConfig`, a bronie w `Weapons.Config`. Na końcu pliku jest blok panelu admina i panelu balansu (beta).
 
-- **Bronie w grze** (`WEAPONS_IN_GAME`): Spear (na start, `START_WEAPON`), Boomerang, Orbit Stones i Acid Flask. Ich działanie jest w module `Weapons`, opisanym niżej. Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
+- **Bronie w grze** (`WEAPONS_IN_GAME`): Spear (na start, `LEVELS.startWeapon`), Boomerang, Orbit Stones i Acid Flask. Ich działanie jest w module `Weapons`, opisanym niżej. Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
 - **Na razie wyjęte z gry:** `Pocisk` (Bolt, celuje w 3D w najbliższego widocznego moba), `Aura` i `Ciecie` (Slash). Ich kod został w `Ataki`, a dopisanie nazwy do `WEAPONS_IN_GAME` przywraca broń.
 - **Ulepszenia:** Boots, Heart, Power, Clock do 5 poziomu i Air Jump do 2 (pole `max`).
 - **Exp na kolejny level:** `5 + level * 5`.
 - **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
 - **Przedmioty:** 12 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
+- **Co daje karta albo przedmiot,** mówią pola wpisu w `BalanceConfig` (`damage`, `speed`, `gold`, `cooldown`, `armor`, `health`, `jumps`, `healPerKill`, `projectiles`). `Ataki` dodaje je do siebie (`fromAll`), więc nowy przedmiot z takich pól nie potrzebuje kodu.
 - Pociski zatrzymuje ziemia (`podZiemia`), a celowanie pomija moby zasłonięte ziemią (`czystyStrzal`). Użyj obu w każdej nowej broni strzelającej (w `Weapons` to samo robią `underground` i `clearShot`). Drzewa, skały i ruiny pocisków nie zatrzymują.
+
+### BalanceConfig
+
+Liczby gracza, leveli, kart, przedmiotów, skrzyń, expa, złota i fal mobów. Opisy kart i przedmiotów tworzą się z tych liczb (`describe`), więc zawsze się z nimi zgadzają. Gra czyta te tabele na bieżąco, dlatego nie kopiuj z nich liczb do zmiennych na górze skryptu: taka kopia nie zmieniłaby się w trakcie gry.
+
+### Balance (beta)
+
+Panel balansu: przycisk BALANCE obok ADMIN, dla tych samych osób co panel admina. Każdą liczbę balansu można zmienić w trakcie gry i od razu widać skutek, także na żywych mobach, stojących skrzyniach i zdobytych już przedmiotach.
+
+- **Liczby zostają na swoich miejscach** (`BalanceConfig`, `Weapons.Config`, `GolemConfig`, `Moby`, `Kulki`, `MovementConfig`). `Balance` ma tylko ich listę: gdzie liczba leży, jaki ma zakres i co po zmianie odświeżyć (`Moby.refresh`, `Moby.resize` i funkcje podane w `Balance.start` na końcu `Ataki`).
+- **Nowy rodzaj moba, przedmiot, karta albo broń** wchodzi na listę sam, tak samo nowe pole w istniejącym wpisie. Nową liczbę spoza tych tabel dopisz w `describeEnemies`, `describeItems` albo `describeWeapons`.
+- **Serwer nie ufa panelowi:** sprawdza, czy to admin, czy zna liczbę, jej typ i zakres, i przyjmuje najwyżej 30 wiadomości na sekundę. Graczom bez uprawnień nie odpowiada, więc nie widzą nawet przycisku.
+- **Liczby, które czytają też skrypty graczy,** idą do nich przez atrybuty `ReplicatedStorage.BalanceShared`, a `BalanceSync` wpisuje je do tych samych modułów u gracza.
+- **Zapis:** tylko w Studio. Zmiany z testu zapisują się same co 7 s i na koniec Play w DataStore `BalancePanel`, dla każdego twórcy osobno, a następny test od nich zaczyna. Wymaga to włączenia Studio Access to API Services (File > Experience Settings > Security). Bez tego panel pokazuje NOT SAVED i wypisuje zmienione liczby w Output. Gdy ktoś wpisze w pliki nową wartość domyślną, wygrywa ona ze starym zapisem. Na prawdziwym serwerze nic się samo nie wczytuje ani nie zapisuje.
+- **Zmiana na stałe, dla wszystkich,** to wpisanie liczby do pliku. Panel sam tego nie robi.
+- **Czego w nim nie ma:** czucia ruchu gracza i kamery (`MovementConfig`), chwil w animacjach (na przykład `lock` i `hit` golema) i wyglądu.
+- PAUSE w panelu zatrzymuje moby i bronie (`Balance.paused`), a gracz może chodzić.
 
 ### Weapons
 
@@ -128,7 +146,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem, i ich wychodzenie z ziemi. Przesunięcie w dół i w bok dostaje główna część moba, więc wszystko, co jedzie za nią, wychodzi razem z nią. Trzęsienie to przesuw całego moba w lewo i w prawo, bez przechyłu. Póki mob wychodzi, kopia ma atrybut `Wychodzi`, a `MobyAnimacje` i `GolemView` nie biorą wtedy przesuwu za chód. Pył: jedna niewidoczna część `workspace.PylWychodzenia`, najwyżej `PYL_NA_SEKUNDE` cząstek na sekundę. Moba, na którego napiera gracz, rysuje odsuniętego o `pushed` z `MobCollision`. Kopia moba ma w atrybucie `Id` jego numer. |
 | `GolemView` | Dokłada golemom model, animacje, pył, iskry i biały błysk po trafieniu. Tempo chodu wynika z prawdziwej prędkości golema, a atak rusza 0,1 s po serwerze, tak jak cały widok mobów. Pył i iskry wychodzą przy znaczniku `Uderzenie` w animacji. |
 | `WeaponsView` | Rysuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. |
-| `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. Kopia z atrybutem `Wychodzi` (wychodzi z ziemi) nie chodzi. **Po zmianie prędkości moba popraw tu `TEMPO`** (`MOB_SCALE` i `MOB_SPEED` razem go nie zmieniają: krok rośnie tyle samo co prędkość). |
+| `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. Kopia z atrybutem `Wychodzi` (wychodzi z ziemi) nie chodzi. Tempo kroku liczy się samo z atrybutów wzoru `Predkosc` i `Scale` oraz z długości kroku (`KROK`), więc zmiana prędkości albo rozmiaru moba niczego tu nie wymaga. |
 | `KulkiWidok` | Rysuje kryształki i ich łączenie (`CrystalMerge`). Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop na wyczucie, lot, dodatkowe skoki, własna grawitacja gracza. Opis niżej. |
 | `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`), podczas pisania na czacie oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Ustawia też widok z Megabonka: pole widzenia 85°, 21 studsów odległości na start, punkt patrzenia 7,5 studsa nad stopami i krótkie ugięcie przy lądowaniu. Obrót jest bardzo lekko wygładzony: widok jest za myszą o `CAMERA_DELAY` (0,03 s), tak samo przy każdej liczbie klatek. Wymaga ustawień miejsca, których skrypt nie może zmienić: w `StarterPlayer` wyłączone `EnableMouseLockOption`, a `DevTouchCameraMovementMode` i `DevComputerCameraMovementMode` na `Classic` (tryb Follow sam obraca kamerę, a to dawałoby prędkość za darmo; wygładzanie też jest zrobione pod Classic). |
@@ -139,6 +157,10 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
 | `AdminPanel` | Panel admina, część bety. |
 | `AdminHitboxes` | Przycisk HITBOXES w panelu admina, część bety. Pokazuje liczby, którymi liczy serwer, a nie wygląd modeli. Zielona kula: tu trafiają bronie. Żółty walec: ciało moba, którego dotyk rani. Czerwone: ataki, czyli koło uderzenia golema w chwili, gdy serwer sprawdza, kto w nim stoi, i lecące żebro. Biały walec: gracz. Rani to, co żółte albo czerwone styka się z białym. Mob wychodzący z ziemi ma tylko zieloną kulę, tam, gdzie stanie. Niebieskie obręcze: tu gracz nie przejdzie, zatrzymuje się tam, gdzie jego obręcze stykają się z obręczami moba (`MobCollision`). Kształty stoją na kopiach mobów, czyli 0,1 s za serwerem. Rysowanych jest najwyżej 80 najbliższych mobów, do 60 studsów od gracza. Wyłączony przycisk niczego nie rysuje i nie liczy. |
+| `BalancePanel` | Przycisk BALANCE i okno panelu balansu, część bety. Listę liczb dostaje z serwera. Gdy gracz wybiera kartę, okno chowa się pod karty. |
+| `BalanceSync` | Wpisuje liczby zmienione w panelu balansu do modułów u gracza, część bety. Działa u każdego, nie tylko u admina. |
+
+W `StarterCharacterScripts` jest jeszcze `Health`, zwykły Script (serwer): oddaje 1% maksymalnego zdrowia na sekundę (`PLAYER.regen`). Nazwa jest ważna, bo skrypt o tej nazwie zastępuje taki sam, który Roblox dokłada każdej postaci.
 
 ### Movement (prototyp)
 
@@ -167,7 +189,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - `PasekHUD`: wygląd górnego paska.
 - `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
 - `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz są w tabeli `TIMES` na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inne), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `beforeOpen` od pokazania okna do OPEN (raz w całości, potem w pętli od `loopFrom`), `open1`-`open4` od OPEN, `itemLoop` w pętli, dopóki widać przedmiot. Po DROP / TAKE wszystko milknie w `CLOSE_FADE`, a same przyciski nie mają dźwięku. `beforeOpen` i `open1`-`open4` to fragmenty jednego wgranego pliku (`region`, w sekundach), bo Roblox ogranicza liczbę wgrań. Fragment musi mieć ustawione `TimePosition` na swój początek, inaczej dźwięk, który się jeszcze wczytuje, rusza od początku pliku. `M.preload()` zostawia w `SoundService` po jednym dźwięku z każdego pliku, bez tego każdy nowy spóźnia się o około 0,4 s.
-- `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawioną `ikona` w `Ataki` pokazuje obrazek po wylosowaniu, bez obwódki.
+- `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawionym `icon` w `BalanceConfig.ITEMS` pokazuje obrazek po wylosowaniu, bez obwódki.
 - `CrystalSound`: dźwięk zbierania kryształków, słyszy go tylko zbierający. Przy zbieraniu pod rząd ton rośnie, a po 0,8 s przerwy zaczyna od początku. Fioletowy kryształek gra dwoma głosami, czerwony czterema. Najwyżej około 20 kryształków na sekundę ma dźwięk, nadmiar czeka do 0,58 s albo milczy (exp liczy się zawsze). Głośność: `M.VOLUME`.
 - `CrystalMerge`: dwie animacje, w których jeden kryształek wlatuje w drugi, i losowanie między nimi. Każda to jeden wpis w `ANIMATIONS`: ile trwa i jak rysować oba kryształki oraz piksele w danej chwili. Piksele widać do 120 studsów od kamery.
 - `RuchMobow`: dane animacji. Plik tworzy `tekstury/generuj_ruch.pl`, nie poprawiaj go ręcznie.
@@ -187,8 +209,9 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | `Knockback` | serwer do klienta | cios moba: punkt, od którego odepchnąć gracza, tworzone przy starcie gry |
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
 | `WeaponEvents` | serwer do klienta | co rysuje `WeaponsView`, tworzone przy starcie gry |
+| `BalanceEvents` | w obie strony | panel balansu (beta): lista liczb i zmiany, tworzone przy starcie gry |
 
-Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina.
+Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina. `ReplicatedStorage.BalanceShared` (Configuration, tworzona przy starcie gry) ma po jednym atrybucie na każdą zmienioną liczbę, którą czytają też skrypty graczy.
 
 ## Czego nie ma w repozytorium
 

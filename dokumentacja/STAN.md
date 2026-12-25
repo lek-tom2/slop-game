@@ -33,6 +33,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] kamera na samą mysz (`MouseCamera`): na miejscu testowym działają kursor przy oknie, na czacie i po M, śmierć i odrodzenie, widok z pierwszej osoby, ugięcie przy lądowaniu i lekkie wygładzenie obrotu, ale bez prawdziwej myszy. Sprawdź też menu Robloxa i okno skrzyni
 - [ ] wyciszony dźwięk chodzenia (`QuietFootsteps`): sprawdzony w edytorze na sztucznej postaci
 - [ ] wychodzenie mobów z ziemi (wysuwanie, trzęsienie, pył) i przenoszenie dalekich mobów bliżej gracza zamiast znikania: sprawdzone w edytorze na symulacji serwera i gracza (czas, brak ciosów w trakcie, pakiety, pauza, 250 mobów) i na nieruchomym podglądzie wyglądu. Przesuw w bok zamiast przechyłu: sprawdzony w edytorze na symulacji gracza (przesuw, brak przechyłu, szkielet, mumia, wojownik i golem wtedy nie chodzą). Niesprawdzone: Play, wygląd w ruchu z kamery gracza, telefon i kilku graczy
+- [ ] panel balansu (przycisk BALANCE): sprawdzony w Play, ale na osobnej lokalnej kopii miejsca (wersja ze Studio, z HUD-em ze slotami), z kliknięciami i klawiszami wysyłanymi przez narzędzie: wpisywanie, 2 razy większe żywe moby i golemy, pauza, karty nad panelem, wszystkie liczby razy 1,3, RESET ALL i UNDO, więcej i mniej skrzyń, nowe życie ze zmienionymi liczbami. W edytorze, na symulacji serwera i gracza: przy domyślnych liczbach gra liczy to samo co przed zmianą (także 120 mobów krok po kroku), każda liczba coś zmienia i da się ją przywrócić, zwykły gracz niczego nie zmieni. Niesprawdzone: zapis w prawdziwym DataStore (tylko w sztucznym), zwykły gracz na prawdziwym serwerze, telefon i kilku graczy
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.
@@ -43,13 +44,14 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 - **Modele nowych broni.** Spear, Boomerang, Orbit Stones i Acid Flask są na razie prostymi klockami z `WeaponsView`.
 - **Sześć kolejnych broni** (Scatter Shot, Seeker, Spark Chain, Spike Mine, Meteor, Turret) ma w `Weapons` samo działanie, bez wyglądu, i nie jest w grze.
 - **Pełny restart po śmierci** (nowa mapa i nowe skrzynie). Właściciel powiedział, żeby jeszcze tego nie robić. Będzie wymagać budowania mapy w trakcie gry, nowych skrzyń w `Ataki` i odradzania sterowanego przez serwer. Nie ustalono, co z grą wieloosobową.
-- Grafiki przedmiotów w oknie skrzyni (pole `ikona` w `PRZEDMIOTY`). Teraz są emotki z `ReplicatedStorage.ItemIcons`.
-- Balans statystyk wrogów, broni i przedmiotów.
-- Zapisu postępu nie ma. Nie było o niego prośby.
+- Grafiki przedmiotów w oknie skrzyni (pole `icon` w `BalanceConfig.ITEMS`). Teraz są emotki z `ReplicatedStorage.ItemIcons`.
+- Balans statystyk wrogów, broni i przedmiotów. Właściciel ustawia je w panelu BALANCE, a jego liczby trzeba potem wpisać do plików.
+- Zapisu postępu nie ma. Nie było o niego prośby. (DataStore `BalancePanel` trzyma tylko liczby z testów w Studio.)
 
 ## Beta: do usunięcia, gdy właściciel powie
 
 - **Panel admina:** `StarterPlayerScripts.AdminPanel`, `ReplicatedStorage.Admin`, blok „BETA: panel admina” na końcu `Ataki` oraz `Moby.dodajCzas` i `Moby.spawnNear`. Do przycisku HITBOXES należą jeszcze `StarterPlayerScripts.AdminHitboxes`, `Moby.HITBOX` i `onStrike` w `GolemBrain`. W kodzie są też odczyty atrybutów `Admin_*`. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
+- **Panel balansu:** `ServerScriptService.Balance`, `StarterPlayerScripts.BalancePanel` i `BalanceSync`, linie z `Balance` w `Ataki` oraz `Moby.resize` i `Moby.refresh`. `BalanceConfig` i `StarterCharacterScripts.Health` zostają, bo z nich działa gra. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
 - **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Dźwięk przed OPEN i cztery dźwięki otwierania są już od właściciela. Tymczasowy jest jeszcze `itemLoop` (przy pokazanym przedmiocie).
 - **Wystawa modeli:** folder `workspace.WystawaBETA`, daleko za górami. Mapa go nie potrzebuje.

@@ -1,5 +1,5 @@
 -- ServerScriptService.Ataki: automatyczne bronie, exp, levele i karty do wyboru (wersja testowa).
--- Gracz zaczyna z jedną bronią (START_WEAPON). Zabity mob zostawia kulkę z expem (Kulki), którą trzeba zebrać; po levelu gra staje
+-- Gracz zaczyna z jedną bronią (LEVELS.startWeapon). Zabity mob zostawia kulkę z expem (Kulki), którą trzeba zebrać; po levelu gra staje
 -- i gracz wybiera 1 z 3 kart: nową broń, ulepszenie broni albo ulepszenie postaci.
 -- Moby dają też złoto, za które otwiera się skrzynie (model z otwieranym wiekiem) z losowymi przedmiotami.
 local Players = game:GetService("Players")
@@ -11,62 +11,39 @@ local Mapa = require(script.Parent:WaitForChild("Mapa"))
 local Kulki = require(script.Parent:WaitForChild("Kulki"))
 local Weapons = require(script.Parent:WaitForChild("Weapons")) -- nowe bronie: co robią i ich liczby (Weapons.Config)
 
-local GolemConfig = require(RS:WaitForChild("GolemConfig")) -- exp i złoto za golema
+-- liczby gracza, leveli, kart, przedmiotów i skrzyń; czytane na bieżąco, bo panel balansu (SSS.Balance) zmienia je w trakcie gry
+local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig"))
+local PLAYER, LEVELS, CHESTS = BalanceConfig.PLAYER, BalanceConfig.LEVELS, BalanceConfig.CHESTS
+local Balance = require(script.Parent:WaitForChild("Balance")) -- BETA: panel balansu
 
 local levelUp = RS:WaitForChild("LevelUp") -- serwer -> klient: karty; klient -> serwer: wybór
 
-local MAX_POZIOM = 5
-local EXP_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = GolemConfig.EXP }
+local EXP_ZA = BalanceConfig.EXP
 local function expNaLevel(level)
-	return 5 + level * 5
+	return math.max(1, LEVELS.exp + level * LEVELS.expPerLevel)
 end
 
-local START_WEAPON = "Spear" -- broń na start biegu
 -- bronie, które są teraz w grze (karty po levelu). Bolt, Aura i Slash są na razie wyjęte:
 -- żeby wróciły, dopisz tu "Pocisk", "Aura" albo "Ciecie".
 local WEAPONS_IN_GAME = { "Spear", "Boomerang", "OrbitStones", "AcidFlask" }
--- statystyki broni na poziomie 1; każdy kolejny poziom: +30% obrażeń, -10% czasu między atakami
+-- statystyki broni na poziomie 1; każdy kolejny poziom: +30% obrażeń, -10% czasu między atakami (BalanceConfig.LEVELS)
 local BRONIE = {
-	Pocisk = { nazwa = "Bolt", opis = "Flies at the nearest enemy", co = 0.8, obrazenia = 10, predkosc = 60, zasieg = 60 },
-	Aura = { nazwa = "Aura", opis = "Hurts everything around you", co = 0.5, obrazenia = 4, promien = 8 },
-	Ciecie = { nazwa = "Slash", opis = "Cuts enemies in front of you", co = 1.5, obrazenia = 15, dlugosc = 12, szerokosc = 5 },
+	Pocisk = { nazwa = "Bolt", opis = "Flies at the nearest enemy", co = 0.8, obrazenia = 10, predkosc = 60, zasieg = 60, promien = 1, coIlePoziomow = 2 },
+	Aura = { nazwa = "Aura", opis = "Hurts everything around you", co = 0.5, obrazenia = 4, promien = 8, promienCoPoziom = 1.5 },
+	Ciecie = { nazwa = "Slash", opis = "Cuts enemies in front of you", co = 1.5, obrazenia = 15, dlugosc = 12, dlugoscCoPoziom = 2, szerokosc = 5 },
 }
 for id, c in Weapons.Config do
-	BRONIE[id] = { nazwa = c.name, opis = c.description, co = c.cooldown, obrazenia = c.damage }
+	BRONIE[id] = { nazwa = c.name, opis = c.description } -- obrażenia i odstęp czyta statBroni prosto z Weapons.Config
 end
-local ULEPSZENIA = {
-	Buty = { nazwa = "Boots", opis = "+10% move speed" },
-	Serce = { nazwa = "Heart", opis = "+25 max HP and full heal" },
-	Sila = { nazwa = "Power", opis = "+15% damage for all weapons" },
-	Zegar = { nazwa = "Clock", opis = "Weapons attack 10% faster" },
-	AirJump = { nazwa = "Air Jump", opis = "+1 jump in the air", max = 2 }, -- max: własny limit poziomu zamiast MAX_POZIOM
-}
+local ULEPSZENIA = BalanceConfig.UPGRADES
 
 -- złoto za moby i przedmioty ze skrzynek
-local ZLOTO_ZA = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = GolemConfig.GOLD }
-local RZADKOSCI_P = {
-	{ nazwa = "Common", szansa = 60, kolor = Color3.fromRGB(86, 227, 162) },
-	{ nazwa = "Rare", szansa = 28, kolor = Color3.fromRGB(70, 140, 255) },
-	{ nazwa = "Epic", szansa = 10, kolor = Color3.fromRGB(170, 70, 255) },
-	{ nazwa = "Legendary", szansa = 2, kolor = Color3.fromRGB(255, 170, 0) },
-}
--- ikona: obrazek przedmiotu w oknie skrzynki ("rbxassetid://..."); brak/pusta = emotka z RS.ItemIcons (beta)
-local PRZEDMIOTY = {
-	{ id = "Kamyk", nazwa = "Lucky Pebble", rzadkosc = "Common", opis = "+10% damage" },
-	{ id = "Sandaly", nazwa = "Light Sandals", rzadkosc = "Common", opis = "+10% move speed" },
-	{ id = "Bandaz", nazwa = "Bandage", rzadkosc = "Common", opis = "+20 max HP" },
-	{ id = "Sakiewka", nazwa = "Coin Pouch", rzadkosc = "Common", opis = "+15% gold from enemies" },
-	{ id = "Ostrze", nazwa = "Blade", rzadkosc = "Rare", opis = "+12% damage" },
-	{ id = "Klepsydra", nazwa = "Hourglass", rzadkosc = "Rare", opis = "Weapons attack 8% faster" },
-	{ id = "Tarcza", nazwa = "Shield", rzadkosc = "Rare", opis = "-8% damage taken" },
-	{ id = "SpringSocks", nazwa = "Spring Socks", rzadkosc = "Rare", opis = "+1 jump in the air" },
-	{ id = "Kiel", nazwa = "Vampire Fang", rzadkosc = "Epic", opis = "+1 HP per kill" },
-	{ id = "Kolczan", nazwa = "Quiver", rzadkosc = "Epic", opis = "+1 projectile per shot" }, -- Spear, Boomerang, Acid Flask i Bolt
-	{ id = "Korona", nazwa = "Crown", rzadkosc = "Legendary", opis = "+60% damage, +60% gold" },
-	{ id = "SerceSmoka", nazwa = "Dragon Heart", rzadkosc = "Legendary", opis = "+50 max HP, +10% speed" },
-}
-local KOSZT_SKRZYNKI = 10 -- pierwsza skrzynka; każda następna x2 (10, 20, 40...)
-local SKRZYNEK_NA_MAPIE = 50 -- tyle stoi na mapie od startu gry; otwarte nie są zastępowane nowymi
+local ZLOTO_ZA = BalanceConfig.GOLD
+local RZADKOSCI_P = BalanceConfig.RARITIES
+local PRZEDMIOTY = {} -- [id] = przedmiot
+for _, p in BalanceConfig.ITEMS do
+	PRZEDMIOTY[p.id] = p
+end
 
 local folder = workspace:FindFirstChild("Ataki") or Instance.new("Folder")
 folder.Name = "Ataki"
@@ -92,7 +69,7 @@ local weapons = Weapons.new({
 local stan = {} -- [Player] = { bronie = {nazwa = poziom}, ulepszenia = {nazwa = poziom}, nastepny = {}, karty = nil, doWyboru = 0 }
 
 local function nowyStan()
-	return { bronie = { [START_WEAPON] = 1 }, ulepszenia = {}, przedmioty = {}, otwarte = 0, nastepny = {}, karty = nil, doWyboru = 0 }
+	return { bronie = { [LEVELS.startWeapon] = 1 }, ulepszenia = {}, przedmioty = {}, otwarte = 0, nastepny = {}, karty = nil, doWyboru = 0 }
 end
 
 local function ile(s, id)
@@ -101,7 +78,7 @@ end
 
 -- pauza: moby i bronie stoją, dopóki ktoś wybiera kartę albo ma otwarte okno skrzynki
 local function odswiezPauze()
-	local pauza = false
+	local pauza = Balance.paused -- BETA: PAUSE w panelu balansu
 	for g, s in stan do
 		local choosing = s.karty ~= nil or s.lup ~= nil
 		g:SetAttribute("Choosing", choosing) -- StarterPlayerScripts.Movement: ten gracz stoi
@@ -116,6 +93,73 @@ local function ustawExp(g, exp, level)
 	g:SetAttribute("ExpMax", expNaLevel(level))
 end
 
+-- co razem daje jedna statystyka (np. "damage") z tego, co gracz ma: [id] = ile sztuk albo który poziom
+local function sum(owned, configs, stat)
+	local total = 0
+	for id, count in owned do
+		total += (configs[id][stat] or 0) * count
+	end
+	return total
+end
+-- to samo, gdy każda sztuka zabiera część tego, co zostało (krótszy odstęp, mniejsze obrażenia)
+local function left(owned, configs, stat)
+	local part = 1
+	for id, count in owned do
+		part *= (1 - (configs[id][stat] or 0)) ^ count
+	end
+	return part
+end
+local function fromAll(s, stat)
+	return sum(s.ulepszenia, ULEPSZENIA, stat) + sum(s.przedmioty, PRZEDMIOTY, stat)
+end
+
+local function mnoznikObrazen(s)
+	return (1 + sum(s.ulepszenia, ULEPSZENIA, "damage")) * (1 + sum(s.przedmioty, PRZEDMIOTY, "damage"))
+end
+local function mnoznikCzasu(s)
+	return left(s.ulepszenia, ULEPSZENIA, "cooldown") * left(s.przedmioty, PRZEDMIOTY, "cooldown")
+end
+local function predkoscBiegu(s)
+	return PLAYER.speed * math.max(0, 1 + fromAll(s, "speed"))
+end
+local function mnoznikZlota(s)
+	return math.max(0, 1 + fromAll(s, "gold"))
+end
+local function pancerz(s) -- część obrażeń, którą zabiera
+	return math.min(1 - left(s.ulepszenia, ULEPSZENIA, "armor") * left(s.przedmioty, PRZEDMIOTY, "armor"), PLAYER.maxArmor)
+end
+local function maxZdrowie(s)
+	return math.max(1, math.round(PLAYER.health + fromAll(s, "health")))
+end
+local function dodatkoweSkoki(s)
+	return math.max(0, fromAll(s, "jumps"))
+end
+local function dodatkowePociski(s)
+	return fromAll(s, "projectiles")
+end
+local function kosztSkrzynki(s)
+	return math.floor(CHESTS.cost * CHESTS.growth ^ s.otwarte)
+end
+
+-- maksymalne zdrowie z tego, co gracz ma; o ile przybyło, o tyle też leczy
+local function ustawZdrowie(g)
+	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
+	local przybylo = if hum then maxZdrowie(stan[g]) - hum.MaxHealth else 0
+	if przybylo ~= 0 then
+		hum.MaxHealth += przybylo
+		if hum.Health > 0 then
+			hum.Health = math.min(hum.Health + math.max(przybylo, 0), hum.MaxHealth)
+		end
+	end
+end
+
+-- prędkość biegu i dodatkowe skoki dla StarterPlayerScripts.Movement
+local function updateMovement(g)
+	local s = stan[g]
+	g:SetAttribute("MoveSpeed", predkoscBiegu(s))
+	g:SetAttribute("ExtraJumps", dodatkoweSkoki(s))
+end
+
 local function reset(g)
 	stan[g] = nowyStan()
 	weapons:clear(g) -- to, co jeszcze leci albo leży z poprzedniego biegu
@@ -123,17 +167,21 @@ local function reset(g)
 	g:SetAttribute("Zabite", 0)
 	g:SetAttribute("Zloto", 0)
 	g:SetAttribute("Pancerz", 0)
-	g:SetAttribute("MoveSpeed", 16)
-	g:SetAttribute("ExtraJumps", 0)
-	g:SetAttribute("KosztSkrzynki", KOSZT_SKRZYNKI)
+	updateMovement(g)
+	g:SetAttribute("KosztSkrzynki", kosztSkrzynki(stan[g]))
 	g:SetAttribute("Przedmioty", "")
 	odswiezPauze()
 end
 
 local function dolaczyl(g)
 	reset(g)
-	g.CharacterAdded:Connect(function()
+	g.CharacterAdded:Connect(function(postac)
 		reset(g) -- nowe życie = nowy bieg
+		local hum = postac:WaitForChild("Humanoid", 10)
+		if hum and g.Character == postac then
+			ustawZdrowie(g)
+			hum.WalkSpeed = predkoscBiegu(stan[g])
+		end
 	end)
 end
 Players.PlayerAdded:Connect(dolaczyl)
@@ -146,29 +194,13 @@ Players.PlayerRemoving:Connect(function(g)
 	odswiezPauze()
 end)
 
-local function mnoznikObrazen(s)
-	return (1 + 0.15 * (s.ulepszenia.Sila or 0)) * (1 + 0.1 * ile(s, "Kamyk") + 0.12 * ile(s, "Ostrze") + 0.6 * ile(s, "Korona"))
-end
-local function mnoznikCzasu(s)
-	return 0.9 ^ (s.ulepszenia.Zegar or 0) * 0.92 ^ ile(s, "Klepsydra")
-end
-local function predkoscBiegu(s)
-	return 16 * (1 + 0.1 * (s.ulepszenia.Buty or 0) + 0.1 * ile(s, "Sandaly") + 0.1 * ile(s, "SerceSmoka"))
-end
-local function mnoznikZlota(s)
-	return 1 + 0.15 * ile(s, "Sakiewka") + 0.6 * ile(s, "Korona")
-end
 local function statBroni(s, nazwa)
-	local b = BRONIE[nazwa]
+	local b, c = BRONIE[nazwa], Weapons.Config[nazwa]
 	local poz = s.bronie[nazwa]
-	return b.obrazenia * (1.3 ^ (poz - 1)) * mnoznikObrazen(s), b.co * (0.9 ^ (poz - 1)) * mnoznikCzasu(s), poz
-end
-
--- prędkość biegu i dodatkowe skoki dla StarterPlayerScripts.Movement
-local function updateMovement(g)
-	local s = stan[g]
-	g:SetAttribute("MoveSpeed", predkoscBiegu(s))
-	g:SetAttribute("ExtraJumps", (s.ulepszenia.AirJump or 0) + ile(s, "SpringSocks"))
+	local obrazenia, co = if c then c.damage else b.obrazenia, if c then c.cooldown else b.co
+	return obrazenia * (1 + LEVELS.weaponDamage) ^ (poz - 1) * mnoznikObrazen(s),
+		co * (1 - LEVELS.weaponCooldown) ^ (poz - 1) * mnoznikCzasu(s),
+		poz
 end
 
 local function losujKarty(s)
@@ -178,18 +210,22 @@ local function losujKarty(s)
 		local poz = s.bronie[nazwa]
 		if not poz then
 			table.insert(pula, { typ = "bron", id = nazwa, tytul = b.nazwa, opis = "NEW WEAPON: " .. b.opis })
-		elseif poz < MAX_POZIOM then
-			table.insert(pula, { typ = "bron", id = nazwa, tytul = b.nazwa .. " " .. (poz + 1), opis = "+30% damage, faster attacks" })
+		elseif poz < LEVELS.maxWeaponLevel then
+			local opis = BalanceConfig.describe({
+				text = "+{damage} damage" .. (if LEVELS.weaponCooldown > 0 then ", faster attacks" else ""),
+				damage = LEVELS.weaponDamage,
+			})
+			table.insert(pula, { typ = "bron", id = nazwa, tytul = b.nazwa .. " " .. (poz + 1), opis = opis })
 		end
 	end
 	for nazwa, u in ULEPSZENIA do
 		local poz = s.ulepszenia[nazwa] or 0
-		if poz < (u.max or MAX_POZIOM) then
-			table.insert(pula, { typ = "ulepszenie", id = nazwa, tytul = u.nazwa .. " " .. (poz + 1), opis = u.opis })
+		if poz < u.max then
+			table.insert(pula, { typ = "ulepszenie", id = nazwa, tytul = u.name .. " " .. (poz + 1), opis = BalanceConfig.describe(u) })
 		end
 	end
 	local wynik = {}
-	for _ = 1, math.min(3, #pula) do
+	for _ = 1, math.min(LEVELS.cards, #pula) do
 		table.insert(wynik, table.remove(pula, math.random(1, #pula)))
 	end
 	return wynik
@@ -221,9 +257,9 @@ local function zastosuj(g, karta)
 		s.bronie[karta.id] = (s.bronie[karta.id] or 0) + 1
 	else
 		s.ulepszenia[karta.id] = (s.ulepszenia[karta.id] or 0) + 1
+		ustawZdrowie(g)
 		local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 		if hum and karta.id == "Serce" then
-			hum.MaxHealth += 25
 			hum.Health = hum.MaxHealth
 		end
 	end
@@ -261,16 +297,17 @@ Moby.Zabity.Event:Connect(function(_, rodzaj, pozycja, zabojca)
 	s.zlotoDokladne = (s.zlotoDokladne or 0) + (ZLOTO_ZA[rodzaj] or 1) * mnoznikZlota(s)
 	g:SetAttribute("Zloto", math.floor(s.zlotoDokladne))
 	-- wampirzy kieł
-	if ile(s, "Kiel") > 0 then
+	local leczenie = fromAll(s, "healPerKill")
+	if leczenie > 0 then
 		local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 		if hum and hum.Health > 0 then
-			hum.Health = math.min(hum.MaxHealth, hum.Health + ile(s, "Kiel"))
+			hum.Health = math.min(hum.MaxHealth, hum.Health + leczenie)
 		end
 	end
 	Kulki.upusc(pozycja, EXP_ZA[rodzaj] or 1)
 end)
 
-Kulki.start(function(g, ileExp) -- gracz zebrał kulki
+local function dodajExp(g, ileExp)
 	if not stan[g] then
 		return
 	end
@@ -283,7 +320,8 @@ Kulki.start(function(g, ileExp) -- gracz zebrał kulki
 	end
 	ustawExp(g, exp, level)
 	pokazKarty(g)
-end)
+end
+Kulki.start(dodajExp) -- gracz zebrał kulki
 
 ---------------------------------------------------------------- efekty
 local function efekt(rozmiar, cf, kolor, ksztalt)
@@ -350,8 +388,8 @@ end
 
 local function pocisk(g, hrp, obr, poz)
 	local b = BRONIE.Pocisk
-	-- poziom 2: 2 pociski, poziom 4: 3 pociski, każdy Kołczan +1
-	local liczba = 1 + math.floor(poz / 2) + ile(stan[g], "Kolczan")
+	-- poziom 2: 2 pociski, poziom 4: 3 pociski (coIlePoziomow), każdy Kołczan +1
+	local liczba = 1 + math.floor(poz / b.coIlePoziomow) + dodatkowePociski(stan[g])
 	local start = hrp.Position - Vector3.new(0, 1.5, 0) -- ok. 1.5 nad stopami (mapa ma różne wysokości)
 	for _, cel in najblizszeMoby(hrp.Position, b.zasieg, liczba, start) do
 		local kier = cel.Position - start -- prosto w środek moba, także w górę i w dół
@@ -363,7 +401,7 @@ local function pocisk(g, hrp, obr, poz)
 end
 
 local function aura(g, hrp, obr, poz)
-	local promien = BRONIE.Aura.promien + (poz - 1) * 1.5
+	local promien = BRONIE.Aura.promien + (poz - 1) * BRONIE.Aura.promienCoPoziom
 	local srodek = hrp.Position
 	for _, mob in Moby.wPromieniu(srodek, promien) do
 		Moby.obrazenia(mob, obr, g)
@@ -380,7 +418,7 @@ end
 
 local function ciecie(g, hrp, obr, poz)
 	local b = BRONIE.Ciecie
-	local dlugosc = b.dlugosc + (poz - 1) * 2
+	local dlugosc = b.dlugosc + (poz - 1) * b.dlugoscCoPoziom
 	local przod = hrp.CFrame.LookVector * Vector3.new(1, 0, 1)
 	if przod.Magnitude < 0.01 then
 		return
@@ -407,7 +445,7 @@ end
 local FUNKCJE = { Pocisk = pocisk, Aura = aura, Ciecie = ciecie }
 for id in Weapons.Config do
 	FUNKCJE[id] = function(g, hrp, obr, poz)
-		return weapons:fire(id, g, hrp, obr, poz, ile(stan[g], "Kolczan"))
+		return weapons:fire(id, g, hrp, obr, poz, dodatkowePociski(stan[g]))
 	end
 end
 
@@ -425,7 +463,7 @@ RunService.Heartbeat:Connect(function(dt)
 		pc.przelecial += krok
 		pc.czesc.CFrame = CFrame.new(nowa)
 		local wZiemi = podZiemia(nowa)
-		local trafiony = not wZiemi and Moby.wPromieniu(nowa, 1)[1]
+		local trafiony = not wZiemi and Moby.wPromieniu(nowa, b.promien)[1]
 		if trafiony or wZiemi or pc.przelecial >= b.zasieg then
 			if trafiony then
 				Moby.obrazenia(trafiony, pc.obrazenia, pc.gracz)
@@ -467,31 +505,31 @@ skrzynki.Parent = workspace
 
 local function kolorRzadkosci(nazwa)
 	for _, r in RZADKOSCI_P do
-		if r.nazwa == nazwa then
-			return r.kolor
+		if r.name == nazwa then
+			return r.color
 		end
 	end
 	return Color3.new(1, 1, 1)
 end
 
 local function losujPrzedmiot()
-	local suma = 0
+	local pule, suma = {}, 0
+	for _, p in BalanceConfig.ITEMS do
+		pule[p.rarity] = pule[p.rarity] or {}
+		table.insert(pule[p.rarity], p)
+	end
 	for _, r in RZADKOSCI_P do
-		suma += r.szansa
+		suma += if pule[r.name] then r.chance else 0 -- rzadkość bez przedmiotów nie wypada
 	end
 	local x = math.random() * suma
-	local rzadkosc = RZADKOSCI_P[1].nazwa
+	local pula = pule[BalanceConfig.ITEMS[1].rarity]
 	for _, r in RZADKOSCI_P do
-		x -= r.szansa
-		if x <= 0 then
-			rzadkosc = r.nazwa
-			break
-		end
-	end
-	local pula = {}
-	for _, p in PRZEDMIOTY do
-		if p.rzadkosc == rzadkosc then
-			table.insert(pula, p)
+		if pule[r.name] and r.chance > 0 then
+			pula = pule[r.name]
+			x -= r.chance
+			if x <= 0 then
+				break
+			end
 		end
 	end
 	return pula[math.random(1, #pula)]
@@ -499,10 +537,10 @@ end
 
 local function opiszPrzedmioty(s)
 	local linie = {}
-	for _, p in PRZEDMIOTY do
+	for _, p in BalanceConfig.ITEMS do
 		local n = ile(s, p.id)
 		if n > 0 then
-			table.insert(linie, p.nazwa .. " x" .. n)
+			table.insert(linie, p.name .. " x" .. n)
 		end
 	end
 	return table.concat(linie, "\n")
@@ -511,16 +549,12 @@ end
 local function dajPrzedmiot(g, p)
 	local s = stan[g]
 	s.przedmioty[p.id] = ile(s, p.id) + 1
+	ustawZdrowie(g)
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
-		local dodatkoweHp = (p.id == "Bandaz" and 20) or (p.id == "SerceSmoka" and 50) or 0
-		if dodatkoweHp > 0 then
-			hum.MaxHealth += dodatkoweHp
-			hum.Health += dodatkoweHp
-		end
 		hum.WalkSpeed = predkoscBiegu(s)
 	end
-	g:SetAttribute("Pancerz", 1 - 0.92 ^ ile(s, "Tarcza"))
+	g:SetAttribute("Pancerz", pancerz(s))
 	updateMovement(g)
 	g:SetAttribute("Przedmioty", opiszPrzedmioty(s))
 end
@@ -605,7 +639,7 @@ local function otworz(g, skrzynka)
 	if not s or not skrzynka.Parent or skrzynka:GetAttribute("Otwarta") or not hum or hum.Health <= 0 or Moby.pauza then
 		return
 	end
-	local koszt = KOSZT_SKRZYNKI * 2 ^ s.otwarte
+	local koszt = kosztSkrzynki(s)
 	local zaDarmo = g:GetAttribute("Admin_Zloto") == true -- admin: nielimitowane złoto
 	if not zaDarmo and math.floor(s.zlotoDokladne or 0) < koszt then
 		-- za mało złota: nic się nie dzieje
@@ -616,9 +650,9 @@ local function otworz(g, skrzynka)
 	end
 	s.otwarte += 1
 	g:SetAttribute("Zloto", math.floor(s.zlotoDokladne))
-	g:SetAttribute("KosztSkrzynki", KOSZT_SKRZYNKI * 2 ^ s.otwarte)
+	g:SetAttribute("KosztSkrzynki", kosztSkrzynki(s))
 	local p = losujPrzedmiot()
-	local kolor = kolorRzadkosci(p.rzadkosc)
+	local kolor = kolorRzadkosci(p.rarity)
 	-- łup czeka w oknie skrzynki: gra stoi, dopóki gracz nie kliknie ZABIERZ albo WYRZUĆ
 	s.lup = p
 	hum.WalkSpeed = 0
@@ -626,19 +660,19 @@ local function otworz(g, skrzynka)
 	animacjaOtwarcia(skrzynka, kolor)
 	local kolory, poziom = {}, 1
 	for i, r in RZADKOSCI_P do
-		kolory[i] = r.kolor
-		if r.nazwa == p.rzadkosc then
+		kolory[i] = r.color
+		if r.name == p.rarity then
 			poziom = i
 		end
 	end
 	lup:FireClient(g, {
-		nazwa = p.nazwa,
-		rzadkosc = p.rzadkosc,
-		opis = p.opis,
+		nazwa = p.name,
+		rzadkosc = p.rarity,
+		opis = BalanceConfig.describe(p),
 		kolor = kolor,
 		poziom = poziom,
 		kolory = kolory,
-		ikona = p.ikona or "",
+		ikona = p.icon or "",
 	})
 end
 
@@ -689,7 +723,7 @@ local function nowaSkrzynka(x, z, kat)
 	prompt.ObjectText = "Chest"
 	prompt.Style = Enum.ProximityPromptStyle.Custom -- wygląd: StarterPlayerScripts.PikselPrompt
 	prompt.HoldDuration = 0 -- skrzynka otwiera się od razu po naciśnięciu
-	prompt.MaxActivationDistance = 10
+	prompt.MaxActivationDistance = CHESTS.openDistance
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = k
 	prompt.Triggered:Connect(function(g)
@@ -699,12 +733,12 @@ local function nowaSkrzynka(x, z, kat)
 	return k
 end
 
--- na starcie gry: SKRZYNEK_NA_MAPIE skrzyń w losowych miejscach całej mapy; otwarte nie wracają
-local function rozstawSkrzynki()
+-- na starcie gry: CHESTS.count skrzyń w losowych miejscach całej mapy; otwarte nie wracają
+local function rozstawSkrzynki(potrzeba)
 	local bok = Mapa.N * Mapa.ROZMIAR
 	local ile = 0
 	for proba = 1, 20000 do
-		if ile >= SKRZYNEK_NA_MAPIE then
+		if ile >= potrzeba then
 			break
 		end
 		local x, z = (math.random() - 0.5) * bok, (math.random() - 0.5) * bok
@@ -716,15 +750,16 @@ local function rozstawSkrzynki()
 			ile += 1
 		end
 	end
-	if ile < SKRZYNEK_NA_MAPIE then
-		warn("Skrzynki: zmieściło się tylko " .. ile .. " z " .. SKRZYNEK_NA_MAPIE)
+	if ile < potrzeba then
+		warn("Skrzynki: zmieściło się tylko " .. ile .. " z " .. potrzeba)
 	end
 end
-rozstawSkrzynki()
+local rozstawione = CHESTS.count
+rozstawSkrzynki(rozstawione)
 
 ---------------------------------------------------------------- BETA: panel admina (tylko właściciel gry albo Studio)
 -- Część bety: przy usuwaniu bety skasuj ten blok do końca pliku, RS.Admin i StarterPlayerScripts.AdminPanel, a do tego
--- StarterPlayerScripts.AdminHitboxes (w jego nagłówku jest, co usunąć razem z nim).
+-- StarterPlayerScripts.AdminHitboxes i SSS.Balance (w ich nagłówkach jest, co usunąć razem z nimi).
 local admin = RS:WaitForChild("Admin")
 workspace:SetAttribute("Admin_MaxMobow", Moby.MAX_MOBOW) -- panel pokazuje aktualny limit mobów
 local function jestAdminem(g)
@@ -820,3 +855,56 @@ admin.OnServerEvent:Connect(function(g, co, arg, count)
 		workspace:SetAttribute("Admin_MaxMobow", Moby.MAX_MOBOW)
 	end
 end)
+
+-- BALANCE, panel balansu (SSS.Balance zmienia liczby, StarterPlayerScripts.BalancePanel to jego okno). Gra czyta liczby na
+-- bieżąco; niżej jest tylko to, co po zmianie trzeba odświeżyć u tych, którzy już grają
+Balance.start({
+	isAdmin = jestAdminem,
+	oldWeapons = BRONIE,
+	weaponsInGame = WEAPONS_IN_GAME,
+	pause = odswiezPauze,
+	players = function()
+		local teraz = os.clock()
+		for g, s in stan do
+			ustawZdrowie(g)
+			updateMovement(g)
+			g:SetAttribute("Pancerz", pancerz(s))
+			g:SetAttribute("KosztSkrzynki", kosztSkrzynki(s))
+			local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
+			if hum and not s.karty and not s.lup then
+				hum.WalkSpeed = predkoscBiegu(s)
+			end
+			for nazwa, kiedy in s.nastepny do -- broń z krótszym odstępem nie czeka do końca starego
+				local _, co = statBroni(s, nazwa)
+				s.nastepny[nazwa] = math.min(kiedy, teraz + co)
+			end
+			dodajExp(g, 0) -- pasek expa; gdy próg spadł, od razu level
+		end
+	end,
+	chests = function()
+		local stoja = {} -- jeszcze nieotwarte
+		for _, k in skrzynki:GetChildren() do
+			local prompt = k:FindFirstChildOfClass("ProximityPrompt")
+			if prompt then
+				prompt.MaxActivationDistance = CHESTS.openDistance
+				table.insert(stoja, k)
+			end
+		end
+		local otwarte = rozstawione - #stoja
+		local potrzeba = math.max(CHESTS.count - otwarte, 0)
+		rozstawione = otwarte + potrzeba
+		if potrzeba > #stoja then
+			rozstawSkrzynki(potrzeba - #stoja)
+		end
+		for _ = potrzeba + 1, #stoja do
+			table.remove(stoja, math.random(1, #stoja)):Destroy()
+		end
+	end,
+	hitboxes = function()
+		for _, g in Players:GetPlayers() do
+			if g:GetAttribute("Admin_Hitboxes") then
+				admin:FireClient(g, "hitboxes", hitboxShapes())
+			end
+		end
+	end,
+})

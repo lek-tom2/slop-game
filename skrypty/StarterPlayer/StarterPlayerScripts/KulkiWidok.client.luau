@@ -19,6 +19,9 @@ local SKALA = 32
 local BLISKO, DALEKO = 70, 150 -- dalej od kamery kulki odświeżają się rzadziej, a bardzo daleko całkiem rzadko
 local WYSKOK = 0.35 -- sekund
 local LOT = ZDALNE:GetAttribute("Lot") or 0.3 -- sekund od zebrania do gracza (ustawia serwer: Kulki.LOT)
+ZDALNE:GetAttributeChangedSignal("Lot"):Connect(function() -- panel balansu
+	LOT = ZDALNE:GetAttribute("Lot") or LOT
+end)
 local WIDAC = ZDALNE:GetAttribute("Widac") or 384 -- studsów od gracza, w poziomie (Kulki.WIDAC)
 local OBROT = 1.6 -- tempo obrotu w lewo i w prawo
 local WYCHYLENIE = math.rad(40) -- najdalej tyle od ustawienia przodem
