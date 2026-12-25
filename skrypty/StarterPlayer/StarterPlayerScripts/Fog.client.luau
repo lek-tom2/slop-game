@@ -6,13 +6,17 @@
 local ON = true
 
 local MapConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig"))
-local LOOK = { -- offset 0 and the haze: things disappear in the colour of the sky behind them
-	Density = 0.82,
-	Haze = 2.4,
-	Offset = 0,
-	Color = Color3.new(1, 1, 1),
+local LOOK = { -- pale blue; the offset leaves the mountains as pale shapes in front of the sky
+	Density = 0.6,
+	Haze = 1.8,
+	Glare = 0.5,
+	Offset = 0.35,
+	Color = Color3.fromRGB(190, 220, 255),
+	Decay = Color3.fromRGB(190, 220, 255),
 }
-local FADE = 90 -- studs from the first haze to nothing at this density
+-- studs from the first light fog to nothing. It fits this density: a thinner fog needs a longer way, so change both together.
+-- A dense fog on a short way (0.82 and 90) makes a dark, sharp edge on the ground and on the cliffs.
+local FADE = 184
 local CELL = 32 -- studs, things are hidden and shown in squares of this side
 local CHECK_EVERY = 0.2 -- seconds
 local PARTS_PER_FRAME = 400 -- no more at once, otherwise the switch would stop the game for a moment

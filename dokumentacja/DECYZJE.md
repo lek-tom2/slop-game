@@ -78,7 +78,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Stone Gate i Stone Circle zostają w starej wersji, tylko bez pęknięć.
 - Wioska i cmentarz usunięte, bo nie pasują. Nie proponuj ich ponownie. Podobają się Stone Circle i konstrukcje z mchem.
 - Zamiast muru na brzegu są góry i niewidzialna ściana. Poprzednia mapa jest zachowana w `ServerStorage.MapaZMurem` i ma tam zostać.
-- Mgła wokół gracza, na testach od 24.12.2026: do około 290 studsów czysto, potem lekka, od 384 nic nie widać. Od 480 ozdoby i skrzynki nie są rysowane i nie rzucają cienia; te 96 studsów zapasu jest na szybki bieg. Mgłę da się wyłączyć w panelu admina.
+- Mgła wokół gracza, na testach od 24.12.2026: do około 200 studsów czysto, potem stopniowo gęstnieje, od 384 nic nie widać. Od 480 ozdoby i skrzynki nie są rysowane i nie rzucają cienia; te 96 studsów zapasu jest na szybki bieg. Mgłę da się wyłączyć w panelu admina.
+- Mgła jest błękitna od 25.12.2026. Właściciel wybrał ją z pięciu pokazanych wersji (pozostałe: poranna, lawendowa, nocna i pikselowe chmury na błękitnej) i chciał ładniejszego przejścia między lekką a pełną mgłą. Dlatego lekka zaczyna się wcześniej, od 200 studsów zamiast 290; ta liczba to propozycja, jeszcze nie zatwierdzona.
 
 ## Odrzucone wcześniej
 
