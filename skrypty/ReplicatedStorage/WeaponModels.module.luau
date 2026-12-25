@@ -206,6 +206,7 @@ function WeaponModels.make(class, look, size, parent)
 	local p = Instance.new(class)
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Size = size
+	p.CFrame = CFrame.new(0, 5000, 0) -- out of sight until somebody puts it in its place
 	p.Material, p.MaterialVariant, p.Color = l[1], l[2], l[3]
 	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 	p.Parent = parent

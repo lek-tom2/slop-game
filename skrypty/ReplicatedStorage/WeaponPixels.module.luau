@@ -24,6 +24,7 @@ local function newPixel(folder)
 	part.Name = "Pixel"
 	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = true, false, false, false, false
 	part.Material = Enum.Material.SmoothPlastic
+	part.CFrame = AWAY
 	part.Parent = folder
 	return { part = part, glow = false }
 end
