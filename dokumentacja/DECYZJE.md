@@ -14,7 +14,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 ## Wrogowie
 
 - Tylko zielony slime, klasyczny szkielet, mumia, wojownik i golem. Inne slime'y i boss zostały usunięte.
-- Golem walczy w grze razem z innymi wrogami. Na razie są to wszystkie trzy modele, 1, 5 i 5A, losowane przy każdym pojawieniu. Ma swoje animacje chodu, uderzenia w ziemię i skoku z uderzeniem oraz pikselowy pył i iskry. Odłamki skał przy uderzeniu zostały odrzucone. Zastąpił ciemnoszarego, omszałego golema z panelu admina, który nie ma wracać do gry.
+- Golem walczy w grze razem z innymi wrogami. Są dwa modele, 1 i 5, losowane przy każdym pojawieniu. Modele 1A, 1B, 1C, 1D i 5A zostały odrzucone 25.12.2026 i nie wracają. Ma swoje animacje chodu, uderzenia w ziemię i skoku z uderzeniem oraz pikselowy pył i iskry. Odłamki skał przy uderzeniu zostały odrzucone. Zastąpił ciemnoszarego, omszałego golema z panelu admina, który nie ma wracać do gry.
 - Atak wręcz: bez animacji, obrażenia od razu, mob się nie zatrzymuje. Powód: właściciel chce natychmiastowych obrażeń. Dotyczy też przyszłych wrogów. Wyjątek: uderzenia golema w ziemię mają animacje i ranią dopiero, gdy pięści trafią w ziemię.
 - Obrażenia wręcz tylko przy prawdziwym dotknięciu, nie z odległości.
 - Szkielet rzuca połówką żebra, potem idzie dalej, a żebro odrasta w marszu. Następny rzut dopiero, gdy odrośnie.

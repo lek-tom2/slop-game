@@ -45,7 +45,7 @@ Wszystkie moby są 2 razy większe od swoich brył i chodzą 2 razy szybciej (`M
 | `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 16 | 6 | 20 | 2 | 2 |
 | `Mumia` | mumia | 30 | 13 | 10 | 15 | 3 | 3 |
 | `Wojownik` | szkielet wojownik | 45 | 20 | 12 | 15 | 4 | 4 |
-| `Golem` | golem, jeden z trzech modeli | 200 | 6 | 10 za dotyk, 35 i 40 za uderzenia | 2 | 25 | 25 |
+| `Golem` | golem, jeden z dwóch modeli | 200 | 6 | 10 za dotyk, 35 i 40 za uderzenia | 2 | 25 | 25 |
 
 Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP_ZA` i `ZLOTO_ZA` w `Ataki`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Golem pojawia się od 60 sekundy, pozostałe rodzaje od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`.
 
@@ -64,7 +64,7 @@ Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycj
 
 Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
 
-**Golem** jest wolny, ciężki i rzadki. Serwer rusza jedną niewidoczną bryłą do zderzeń, a model dokłada do niej u gracza `GolemView`. Są trzy modele (Golem 1, 5 i 5A) i każdy golem dostaje losowy. Liczy go `GolemConfig.look(id)` z numeru moba, więc serwer i wszyscy gracze widzą ten sam.
+**Golem** jest wolny, ciężki i rzadki. Serwer rusza jedną niewidoczną bryłą do zderzeń, a model dokłada do niej u gracza `GolemView`. Są dwa modele (Golem 1 i 5) i każdy golem dostaje losowy. Liczy go `GolemConfig.look(id)` z numeru moba, więc serwer i wszyscy gracze widzą ten sam.
 
 - **Ataki** prowadzi `ServerScriptService.GolemBrain`, wołany z `Moby` co klatkę. GROUND SLAM to uderzenie pięściami w ziemię z bliska, a LEAP SLAM to skok w stronę gracza i uderzenie. W czasie ataku golem nie idzie.
 - **Obrażenia** z uderzenia padają raz, w kole przed golemem, w chwili, gdy gracz widzi pięści trafiające w ziemię. Da się z tego koła uciec albo przeskoczyć falę. Sam dotyk rani słabiej, tak jak u innych mobów.
@@ -189,7 +189,7 @@ Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSp
 Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
 - `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem`, niewidoczna bryła do zderzeń.
-- `ReplicatedStorage.GolemModels`: trzy modele golema z kośćmi, animacjami, pyłem i iskrami. Razem z bryłą `Moby.Golem` robi je `budowanie/GolemEnemy.build.luau` z pełnowymiarowych modeli w `ServerStorage.GolemyAnimowane`. Animacje WALK, GROUND SLAM i LEAP SLAM: Golem 1 ma 129699941194720, 100088740420972 i 119180710498843, a Golem 5 i 5A mają wspólne 102321797328613, 81245853920282 i 132419030944408.
+- `ReplicatedStorage.GolemModels`: dwa modele golema z kośćmi, animacjami, pyłem i iskrami. Razem z bryłą `Moby.Golem` robi je `budowanie/GolemEnemy.build.luau` z pełnowymiarowych modeli w `ServerStorage.GolemyAnimowane`. Animacje WALK, GROUND SLAM i LEAP SLAM: Golem 1 ma 129699941194720, 100088740420972 i 119180710498843, a Golem 5 ma 102321797328613, 81245853920282 i 132419030944408.
 - `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w wersji 192 z historii miejsca, w `ServerStorage.KopiaBudowle` (później usuniętym).
 - `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25`.
 - `ReplicatedStorage.MobyWychodzenie.Pyl`: ParticleEmitter z pikselowym pyłem (obrazek 136726216905675, ten sam co przy golemach z animacjami, tylko mniejszy, Lifetime 0,3-0,55 s). Bez niego moby wychodzą z ziemi bez pyłu.

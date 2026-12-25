@@ -70,7 +70,6 @@ C.STRIDE = 1.25 -- how much farther it goes than its feet do; more = slower step
 C.LOOKS = {
 	{ model = "Golem 1", slower = 1 },
 	{ model = "Golem 5", slower = 1.18 },
-	{ model = "Golem 5A", slower = 1.18 },
 }
 -- random, but the server and every player get the same one from the number of the enemy
 function C.look(id)
