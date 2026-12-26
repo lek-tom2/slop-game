@@ -1,21 +1,22 @@
 --!strict
--- StarterPlayerScripts.Fog: fog around the player, only on this player's screen. Up to 3 map tiles away it is clear, then
--- the fog thickens and TILES tiles away nothing can be seen. One tile farther trees, rocks, ruins, grass and chests are not
--- drawn any more, so they throw no shadow either. Collisions stay as they were.
+-- StarterPlayerScripts.Fog: fog around the player, only on this player's screen. First it is clear, then the
+-- fog thickens and from FOG_FULL studs nothing can be seen. From HIDE_FROM trees, rocks, ruins, grass and chests are not
+-- drawn any more, so they throw no shadow either. Collisions stay as they were. Both distances are in MapConfig.
 -- The attribute Fog of Workspace switches it while playing (the FOG button in AdminPanel), ON is what the game starts with.
 local ON = true
-local TILES = 4 -- map tiles from the player where everything has disappeared
 
-local TILE = 64 -- studs, as in SSS.Mapa
--- studs from the player, a tile behind the fog: in a fast run things have to be drawn again before they can be seen
-local HIDE_FROM = (TILES + 1) * TILE
-local LOOK = { -- offset 0 and the haze: things disappear in the colour of the sky behind them
-	Density = 0.9,
-	Haze = 2.4,
-	Offset = 0,
-	Color = Color3.new(1, 1, 1),
+local MapConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig"))
+local LOOK = { -- pale blue; the offset leaves the mountains as pale shapes in front of the sky
+	Density = 0.6,
+	Haze = 1.8,
+	Glare = 0.5,
+	Offset = 0.35,
+	Color = Color3.fromRGB(190, 220, 255),
+	Decay = Color3.fromRGB(190, 220, 255),
 }
-local FADE = 56 -- studs from the first haze to nothing at this density
+-- studs from the first light fog to nothing. It fits this density: a thinner fog needs a longer way, so change both together.
+-- A dense fog on a short way (0.82 and 90) makes a dark, sharp edge on the ground and on the cliffs.
+local FADE = 184
 local CELL = 32 -- studs, things are hidden and shown in squares of this side
 local CHECK_EVERY = 0.2 -- seconds
 local PARTS_PER_FRAME = 400 -- no more at once, otherwise the switch would stop the game for a moment
@@ -125,7 +126,7 @@ end
 -- every frame, because walls push the camera towards the player
 game:GetService("RunService"):BindToRenderStep("Fog", Enum.RenderPriority.Camera.Value + 2, function()
 	if foggy then
-		atmosphere.StartDistance = TILES * TILE - FADE + cameraDistance()
+		atmosphere.StartDistance = MapConfig.FOG_FULL - FADE + cameraDistance()
 	end
 end)
 
@@ -133,11 +134,11 @@ workspace:SetAttribute("Fog", ON)
 while true do
 	local on = workspace:GetAttribute("Fog") == true
 	-- for other scripts that draw things: studs from the player where nothing can be seen; nil = there is no fog
-	workspace:SetAttribute("FogHideFrom", if on then HIDE_FROM else nil)
+	workspace:SetAttribute("FogHideFrom", if on then MapConfig.HIDE_FROM else nil)
 	-- the fog comes before the hiding and goes after it, so that nobody sees things disappear
 	if on then
 		setFog(true)
-		hideFrom(HIDE_FROM + cameraDistance())
+		hideFrom(MapConfig.HIDE_FROM + cameraDistance())
 	else
 		hideFrom(math.huge)
 		setFog(false)

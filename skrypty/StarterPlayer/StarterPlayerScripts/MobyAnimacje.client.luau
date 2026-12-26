@@ -3,6 +3,7 @@
 -- Ciosy z bliska nie mają animacji (zasada Tomka: ranią od razu).
 -- Chód: wszystkie moby jednego rodzaju są w tej samej chwili kroku (życzenie Tomka); ataki i rzut każdy ma swoje.
 -- Stojący mob ma pozę z początku ataku.
+-- W pełnej mgle (FOG_DEPTH studsów przed FogHideFrom, liczone od gracza jak w StarterPlayerScripts.Fog) kończyny stoją: moba i tak nie widać.
 local RunService = game:GetService("RunService")
 local RUCH = require(game:GetService("ReplicatedStorage"):WaitForChild("RuchMobow"))
 local folder = workspace:WaitForChild("Moby")
@@ -32,6 +33,8 @@ end
 local FAZA = { Szkielet = 0, Mumia = 0, Wojownik = 0 } -- wspólna chwila kroku (0-1)
 local CO_KLATKE = 45 -- do tylu studsów od kamery kończyny ruszają się co klatkę, dalej co 2., a za RZADKO co 4.
 local RZADKO = 100
+local MapConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig"))
+local FOG_DEPTH = MapConfig.HIDE_FROM - MapConfig.FOG_FULL -- studsów przed FogHideFrom mgła jest już pełna (tak samo w MobyWidok)
 local PRZEJSCIE = 0.12 -- sekund z chodu do ataku
 local RZUT_STOI = 1.1 -- po tylu sekundach rzutu szkielet rusza (tyle samo co stoi w SSS.Moby), kość odrasta w marszu
 local RZUT_ZEJSCIE = 0.25 -- sekund z rzutu do chodu
@@ -216,6 +219,8 @@ RunService.PreRender:Connect(function(dt)
 		FAZA[nazwa] = (f + dt * TEMPO[nazwa]) % 1
 	end
 	local kam = workspace.CurrentCamera.CFrame
+	local focus = workspace.CurrentCamera.Focus.Position -- mgłę liczy się od gracza
+	local stillFrom = (workspace:GetAttribute("FogHideFrom") or math.huge) - FOG_DEPTH
 	for mob, s in moby do
 		local poz = mob.Position
 		s.zalegly = s.zalegly + dt
@@ -251,6 +256,9 @@ RunService.PreRender:Connect(function(dt)
 		end
 		if daleko > 20 and v:Dot(kam.LookVector) < daleko * 0.3 then
 			continue -- poza ekranem
+		end
+		if (poz - focus).Magnitude >= stillFrom then
+			continue -- w pełnej mgle albo schowany za nią (MobyWidok): kończyny stoją, jak stały
 		end
 		local kosci = s.kosci
 		if not kosci then
