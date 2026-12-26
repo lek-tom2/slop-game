@@ -52,6 +52,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 ## Bronie i karty
 
 - Wszystkie bronie i wszystkie karty za level są usunięte z gry (właściciel, 26.12.2026). Powód: trzeba je zrobić od nowa. Dotyczy to broni Boomerang, Spear, Orbit Stones, Acid Flask, Bolt, Aura i Slash, sześciu niedokończonych (Scatter Shot, Seeker, Spark Chain, Spike Mine, Meteor, Turret) oraz kart Boots, Heart, Power, Clock i Air Jump. Wcześniejszy wybór broni (Szymon, 23.12.2026) już nie obowiązuje.
+- Bronie miały zniknąć tylko z grywalnej gry. Cztery ich modele (Spear, Boomerang, Orbit Stones, Acid Flask) zostają na razie na wystawie w `workspace.WystawaBETA.WEAPONS` (właściciel, 26.12.2026).
 - Exp, levele, moby, skrzynie i przedmioty ze skrzyń zostały. Tak AI odczytało tę prośbę. Zasady niżej dotyczą też nowych broni i kart.
 - Pociski celują także w górę i w dół.
 - Nic rzuconego ani wystrzelonego nie przechodzi przez ziemię.

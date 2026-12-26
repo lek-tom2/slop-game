@@ -53,7 +53,7 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 - **Panel balansu:** `ServerScriptService.Balance`, `StarterPlayerScripts.BalancePanel` i `BalanceSync`, linie z `Balance` w `Ataki` oraz `Moby.resize` i `Moby.refresh`. `BalanceConfig` i `StarterCharacterScripts.Health` zostają, bo z nich działa gra. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
 - **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Dźwięk przed OPEN i cztery dźwięki otwierania są już od właściciela. Tymczasowy jest jeszcze `itemLoop` (przy pokazanym przedmiocie).
-- **Wystawa modeli:** folder `workspace.WystawaBETA`, daleko za górami. Mapa go nie potrzebuje.
+- **Wystawa modeli:** folder `workspace.WystawaBETA`, daleko za górami. Mapa go nie potrzebuje. Modele starych broni w `WEAPONS` też na razie zostają, choć broni nie ma już w grze.
 
 ## Cudza lub niedokończona praca w Studio
 
