@@ -1,6 +1,6 @@
 -- ServerScriptService.BalanceConfig: numbers of the player, levels, cards, items, chests and waves of enemies.
--- The rest of the balance: enemies in SSS.Moby (M.RODZAJE and the M. numbers under it), the golem in RS.GolemConfig, weapons
--- in SSS.Weapons.Config, crystals in SSS.Kulki, the push of a hit in RS.MovementConfig.
+-- The rest of the balance: enemies in SSS.Moby (M.RODZAJE and the M. numbers under it), the golem in RS.GolemConfig,
+-- crystals in SSS.Kulki, the push of a hit in RS.MovementConfig.
 -- During a test the BALANCE button changes all of them (SSS.Balance). What is written here is the default shown there, so
 -- a number that should stay for everyone goes here.
 -- Distances in studs, times in seconds, 0.1 = 10%.
@@ -20,10 +20,6 @@ B.LEVELS = {
 	exp = 5, -- the next level needs exp + expPerLevel x level
 	expPerLevel = 5,
 	cards = 3, -- to choose from after a level; the window has room for 3
-	startWeapon = "Spear",
-	maxWeaponLevel = 5,
-	weaponDamage = 0.3, -- every level of a weapon: 30% more damage...
-	weaponCooldown = 0.1, -- ...and 10% less time between attacks
 }
 
 ---------------------------------------------------------------- cards and items
@@ -31,14 +27,10 @@ B.LEVELS = {
 -- healPerKill and projectiles are numbers. Two of the same item count twice.
 -- text: {damage} is replaced by the number, {jumps|jump} by the number with the word in the singular or plural.
 
--- cards after a level; max = how many levels
-B.UPGRADES = {
-	Buty = { name = "Boots", text = "+{speed} move speed", speed = 0.1, max = 5 },
-	Serce = { name = "Heart", text = "+{health} max HP and full heal", health = 25, max = 5 },
-	Sila = { name = "Power", text = "+{damage} damage for all weapons", damage = 0.15, max = 5 },
-	Zegar = { name = "Clock", text = "Weapons attack {cooldown} faster", cooldown = 0.1, max = 5 },
-	AirJump = { name = "Air Jump", text = "+{jumps|jump} in the air", jumps = 1, max = 2 },
-}
+-- cards after a level. There are none now: all were removed on 2026-12-26 and will be made again. While this is empty,
+-- a new level shows no cards and does not stop the game. One entry is enough for a new card:
+--   Id = { name = "Name", text = "+{speed} move speed", speed = 0.1, max = 5 }, -- max = how many levels
+B.UPGRADES = {} :: { [string]: any }
 
 -- items from chests. icon = picture in the chest window ("rbxassetid://..."); without it there is an emoji from RS.ItemIcons (beta)
 B.ITEMS = {
@@ -51,7 +43,7 @@ B.ITEMS = {
 	{ id = "Tarcza", name = "Shield", rarity = "Rare", text = "-{armor} damage taken", armor = 0.08 },
 	{ id = "SpringSocks", name = "Spring Socks", rarity = "Rare", text = "+{jumps|jump} in the air", jumps = 1 },
 	{ id = "Kiel", name = "Vampire Fang", rarity = "Epic", text = "+{healPerKill} HP per kill", healPerKill = 1 },
-	-- for Spear, Boomerang, Acid Flask and Bolt
+	-- for weapons that shoot or throw something
 	{ id = "Kolczan", name = "Quiver", rarity = "Epic", text = "+{projectiles|projectile} per shot", projectiles = 1 },
 	{ id = "Korona", name = "Crown", rarity = "Legendary", text = "+{damage} damage, +{gold} gold", damage = 0.6, gold = 0.6 },
 	{ id = "SerceSmoka", name = "Dragon Heart", rarity = "Legendary", text = "+{health} max HP, +{speed} speed", health = 50, speed = 0.1 },

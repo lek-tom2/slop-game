@@ -51,15 +51,16 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 ## Bronie i karty
 
-- W grze są teraz Boomerang, Spear, Orbit Stones i Acid Flask, a Bolt, Aura i Slash są na razie wyjęte (Szymon, 23.12.2026). Spear jako broń na start i liczby nowych broni dobrało AI, można je zmieniać.
+- Wszystkie bronie i wszystkie karty za level są usunięte z gry (właściciel, 26.12.2026). Powód: trzeba je zrobić od nowa. Dotyczy to broni Boomerang, Spear, Orbit Stones, Acid Flask, Bolt, Aura i Slash, sześciu niedokończonych (Scatter Shot, Seeker, Spark Chain, Spike Mine, Meteor, Turret) oraz kart Boots, Heart, Power, Clock i Air Jump. Wcześniejszy wybór broni (Szymon, 23.12.2026) już nie obowiązuje.
+- Exp, levele, moby, skrzynie i przedmioty ze skrzyń zostały. Tak AI odczytało tę prośbę. Zasady niżej dotyczą też nowych broni i kart.
 - Pociski celują także w górę i w dół.
 - Nic rzuconego ani wystrzelonego nie przechodzi przez ziemię.
 - Karty można wybierać klawiszami 1, 2, 3.
-- Te liczby ustalił właściciel (powodu nie podał): Boots +10% szybkości, Lucky Pebble +10% obrażeń, Light Sandals +10% szybkości, Bandage +20 max HP, Crown +60% obrażeń i +60% złota. Opis i działanie mają się zgadzać: opis tworzy się z liczb w `BalanceConfig`.
+- Te liczby ustalił właściciel (powodu nie podał): Lucky Pebble +10% obrażeń, Light Sandals +10% szybkości, Bandage +20 max HP, Crown +60% obrażeń i +60% złota. Opis i działanie mają się zgadzać: opis tworzy się z liczb w `BalanceConfig`.
 
 ## Ruch
 
-- Wzorem ma być ruch z Megabonka: ślizg pod Ctrl, bunnyhop, dodatkowy skok z karty i ze skrzynki (właściciel, 23.12.2026). Na razie prototyp do oceny. Nazwy Air Jump i Spring Socks oraz rzadkość Rare dobrało AI, można je zmieniać.
+- Wzorem ma być ruch z Megabonka: ślizg pod Ctrl, bunnyhop, dodatkowy skok z karty i ze skrzynki (właściciel, 23.12.2026). Na razie prototyp do oceny. Nazwę Spring Socks i rzadkość Rare dobrało AI, można je zmieniać. Karta z dodatkowym skokiem (Air Jump) jest usunięta razem z innymi kartami.
 - Ruch ma być „jeden do 1” jak na nagraniu z Megabonka, które przysłał właściciel (24.12.2026). Film jest ważniejszy od poradników i od wyczucia AI. Odtwarzamy zasady i tempo własnym kodem, bez plików z tamtej gry.
 - Liczby z oznaczeniem [F] w `MovementConfig` AI zmierzyło na tym nagraniu klatka po klatce. Pierwsza postać z filmu liczy się za 7 studsów wzrostu, a jej zwykły bieg to wtedy 19,2 studsa/s, czyli 1,2 × `MoveSpeed`.
 - Trzymanie spacji nie daje bunnyhopu, każdy skok trzeba dobrze wyczuć (właściciel, 23.12.2026). W Megabonku każdy skok to też osobne naciśnięcie, ale klepanie na oślep, na przykład kółkiem myszy, tam działa. U nas kosztuje prędkość.

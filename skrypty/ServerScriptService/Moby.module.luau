@@ -458,7 +458,7 @@ local function zran(cel, ile, skad, zawsze)
 	cel.hum:TakeDamage(ile * (1 - pancerz))
 end
 
--- czy na prostej od a do b nie ma ziemi (to samo sprawdzenie co przy broni gracza w Ataki)
+-- czy na prostej od a do b nie ma ziemi (sprawdza punkt co ok. 1 studsa)
 local function czystyStrzal(a, b)
 	local n = math.ceil((b - a).Magnitude)
 	for i = 1, n do
