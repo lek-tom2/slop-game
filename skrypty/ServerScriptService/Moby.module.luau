@@ -4,7 +4,8 @@
 -- i po wolniejszych mobach wspinają się powoli, rampą wchodzą i schodzą normalnie.
 -- Pojawiają się i chodzą tylko na mapie. Moby dalej niż ZASIEG_BLISKO od
 -- najbliższego gracza sprawdzają kierunek co ok. sekundę i nie zderzają się ze sobą (oszczędza serwer).
--- Dalej niż ZASIEG_SZYBKO idą szybciej; gdy co najmniej PROG_ZGUBIONYCH mobów jest daleko, najstarszy daleki przenosi się bliżej gracza.
+-- Dalej niż ZASIEG_SZYBKO idą szybciej; gdy co najmniej PROG_ZGUBIONYCH mobów jest za pełną mgłą (dalej niż RELOCATE_FROM),
+-- najstarszy z nich przenosi się bliżej gracza. Przy mniejszej części nikt się nie przenosi: gracz, który wróci, spotka te same moby.
 -- Każdy nowy i przeniesiony mob najpierw wychodzi z ziemi (ReplicatedStorage.MobyWychodzenie): stoi, nie rani i nie rzuca,
 -- ale można go trafić. Wysuwanie, trzęsienie i pył rysuje gracz (StarterPlayerScripts.MobyWidok).
 -- Zasada Tomka: wrogowie walczący z bliska nie mają animacji ataku, ranią od razu po dotknięciu gracza i nie stają.
@@ -117,9 +118,10 @@ M.MAX_MOBOW = 250
 M.PROMIEN_POJAWIANIA = 110
 M.ZASIEG_BLISKO = 180 -- dalej od najbliższego gracza: kierunek rzadziej i bez zderzeń z innymi mobami (moby nie znikają)
 M.CO_ILE_DALEKO = 1 -- sekund między sprawdzeniami kierunku dalekiego moba
-M.ZASIEG_SZYBKO = 256 -- dalej niż 4 kafelki od najbliższego gracza mob idzie szybciej
+M.ZASIEG_SZYBKO = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig")).HURRY_FROM -- dalej od najbliższego gracza mob idzie szybciej
 M.MNOZNIK_DALEKO = 1.5
-M.PROG_ZGUBIONYCH = 0.4 -- gdy tyle mobów jest dalej niż ZASIEG_BLISKO, najstarszy z nich przenosi się bliżej gracza (po jednym na klatkę)
+M.PROG_ZGUBIONYCH = 0.4 -- gdy tyle mobów jest dalej niż RELOCATE_FROM, najstarszy z nich przenosi się bliżej gracza (po jednym na klatkę)
+M.RELOCATE_FROM = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig")).FOG_FULL -- od najbliższego gracza: za pełną mgłą, więc nikt nie widzi, że mob znika
 M.POJAWIANIE_OD = 70 -- najbliżej gracza, jak mob może się pojawić (zwykle i tak 100-120)
 M.DALEJ_PRZED_GRACZEM = 0.4 -- biegnący gracz: przed nim moby pojawiają się do 40% dalej (najwyżej 168, poniżej ZASIEG_BLISKO)
 M.MAX_STOS = math.huge -- bez limitu pięter (piramida zostaje: wejść można tylko na moba na ziemi albo na dwóch innych)
@@ -193,7 +195,7 @@ do
 	wzory.Parent = RepS
 end
 local SIEC_CO = 0.05 -- 20 razy na sekundę
-local SIEC_SKALA = 32 -- pozycja w 1/32 studsa (mapa ma ±512)
+local SIEC_SKALA = 32 -- pozycja w 1/32 studsa (mapa ma ±640, mieści się do ±1023)
 local NA_PAKIET = 64 -- 10 bajtów na moba; pakiet bez gwarancji może mieć najwyżej 900 bajtów
 local doWysylki, nrWysylki = 0, 0
 local zdarzenia = { usun = {}, blysk = {}, rzut = {}, wszystko = false }
@@ -925,7 +927,7 @@ local function przenies(mob, d, cel)
 	d.x, d.z, d.dol, d.vy = p.X, p.Z, grunt, 0
 	d.daleko, d.szybko, d.akcja, d.wspinaSie, d.dotykOd, d.lagodnieDo = false, false, nil, false, nil, nil
 	d.pietro, d.podpory, d.wspinaDo, d.bokDo, d.postepCzas, d.zawrocil = 1, 0, nil, nil, nil, 0
-	d.wychodzi, d.wychodziStart = true, nil
+	d.wychodzi, d.wychodziStart, d.lost = true, nil, false
 	mob.CFrame = CFrame.new(p.X, grunt, p.Z) * r.srodek
 	return true
 end
@@ -1099,6 +1101,7 @@ local function krok(dt)
 		if frozen then
 			e.kierunek, e.patrz = Vector3.zero, d.patrz -- nigdzie nie idzie i patrzy tam, gdzie ostatnio
 		end
+		d.lost = odl > M.RELOCATE_FROM -- liczy się do PROG_ZGUBIONYCH (na końcu kroku)
 		if odl > M.ZASIEG_BLISKO then
 			-- daleko od wszystkich graczy: kierunek co ok. sekundę (każdy mob w innej chwili),
 			-- bez zderzeń z innymi mobami (mogą na siebie nachodzić); teren dalej normalnie
@@ -1471,7 +1474,7 @@ local function krok(dt)
 			end
 		end
 		-- ściana = skok podłoża w górę względem miejsca, gdzie mob stał. Rampa wznosi się najwyżej
-		-- o 60 studsów na 64, więc na tej samej odległości zawsze mniej i nie jest ścianą.
+		-- o 40 studsów na kafelek (64), więc na tej samej odległości zawsze mniej i nie jest ścianą.
 		local tu = Mapa.wysokosc(e.px, e.pz)
 		local function sciana(x, z)
 			-- x = MAPA_DO to już "poza mapą" (wysokosc = 0), a punkt z przodu moba przy krawędzi tam sięga
@@ -1556,11 +1559,11 @@ local function krok(dt)
 	wyslijRuch(dt, lista)
 	zbudujSiatke(lista)
 
-	-- za dużo zgubionych: gdy co najmniej PROG_ZGUBIONYCH mobów jest daleko od graczy, najstarszy daleki
+	-- za dużo zgubionych: gdy co najmniej PROG_ZGUBIONYCH mobów jest za mgłą każdego gracza, najstarszy z nich
 	-- przenosi się w pobliże gracza i znów wychodzi z ziemi (po jednym na klatkę; nic nie znika, ważny mob też nie)
 	local dalekich, najstarszy = 0, nil
 	for _, e in lista do
-		if e.daleko then
+		if e.d.lost then
 			dalekich += 1
 			if not najstarszy or (e.d.nr or 0) < (najstarszy.d.nr or 0) then
 				najstarszy = e
@@ -1568,7 +1571,15 @@ local function krok(dt)
 		end
 	end
 	if najstarszy and dalekich >= M.PROG_ZGUBIONYCH * #lista and not frozen then
-		przenies(najstarszy.mob, najstarszy.d, gracze[math.random(1, #gracze)])
+		local d = najstarszy.d
+		for _, g in gracze do -- daleki mob sprawdza odległość co ok. sekundę, a gracz mógł już do niego podbiec
+			if (g.hrp.Position * Vector3.new(1, 0, 1) - Vector3.new(d.x, 0, d.z)).Magnitude <= M.RELOCATE_FROM then
+				d.lost = false
+			end
+		end
+		if d.lost then
+			przenies(najstarszy.mob, d, gracze[math.random(1, #gracze)])
+		end
 	end
 
 	workspace:SetAttribute("SurvCzas", math.floor(t))

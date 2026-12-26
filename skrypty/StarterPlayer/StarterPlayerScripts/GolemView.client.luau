@@ -3,6 +3,7 @@
 -- models from ReplicatedStorage.GolemModels, the same one for all players, with the WALK, GROUND SLAM and LEAP SLAM animations.
 -- Attacks are started by the server (GolemAttacks, SSS.GolemBrain). Dust and sparks come out where the animation has its
 -- "Uderzenie" marker: under a foot or under the fists.
+-- Too far behind the fog MobyWidok hides the body and leaves it where it was: the model is not drawn then either.
 local ContentProvider = game:GetService("ContentProvider")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -115,10 +116,18 @@ local function add(body)
 	local walk = load("WALK", Enum.AnimationPriority.Movement)
 	walk:Play(0, 0.001, 0)
 
+	local parts = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			table.insert(parts, part)
+		end
+	end
 	local golem = {
 		id = id,
 		slower = look.slower,
 		model = model,
+		parts = parts,
+		hidden = false, -- too far behind the fog
 		root = root,
 		offset = offset,
 		last = body.Position,
@@ -215,7 +224,17 @@ RunService.PreRender:Connect(function(dt)
 	local seen = workspace:GetServerTimeNow() - C.VIEW_DELAY -- the moment of the server this player is looking at
 	for body, golem in golems do
 		local position = body.Position
-		golem.root.CFrame = body.CFrame * golem.offset + Vector3.new(0, arcHeight(golem), 0)
+		local hidden = body.LocalTransparencyModifier == 1
+		if hidden ~= golem.hidden then
+			golem.hidden = hidden
+			for _, part in golem.parts do
+				part.LocalTransparencyModifier = if hidden then 1 else 0
+			end
+			golem.last = position -- it comes back where it is now: that jump is not walking
+		end
+		if not hidden then
+			golem.root.CFrame = body.CFrame * golem.offset + Vector3.new(0, arcHeight(golem), 0)
+		end
 		local way = ((position - golem.last) * Vector3.new(1, 0, 1)).Magnitude
 		if body:GetAttribute("Wychodzi") then
 			way = 0 -- still coming out of the ground (MobyWidok): the shake to the sides is not walking

@@ -4,10 +4,13 @@
 -- kopia bryły z ReplicatedStorage.MobyWzory w workspace.Moby, płynnie przesuwana między pakietami
 -- (rysowana OPOZNIENIE sekund za serwerem). Błysk przy trafieniu, rzut i znikanie przychodzą przez MobyZdarzenia.
 -- MobyAnimacje rusza kończynami tych kopii jak wcześniej (nazwa = rodzaj, atrybut "Rzut").
--- Golem to tutaj tylko niewidoczna bryła: model i animacje dokłada do niej GolemView.
+-- Golem to tutaj tylko niewidoczna bryła: model i animacje dokłada do niej GolemView (i chowa model razem z bryłą).
 -- Nowy i przeniesiony bliżej gracza mob wychodzi z ziemi (bit 64 w bajcie rodzaju): wysuwa się, trzęsie i kurzy;
 -- liczby są w ReplicatedStorage.MobyWychodzenie. Przesunięcie dostaje główna część, więc to, co za nią jedzie, też;
 -- póki mob wychodzi, kopia ma atrybut Wychodzi (MobyAnimacje i GolemView nie biorą wtedy przesuwu w bok za chód).
+-- Mgła (StarterPlayerScripts.Fog): dalej niż MapConfig.MOBS_FROM od gracza, czyli kafelek za pełną mgłą, kopia jest
+-- schowana (LocalTransparencyModifier) i stoi, ale zostaje w workspace.Moby, a na serwerze mob żyje dalej; gdy gracz
+-- wróci, znów ją widać. Bliżej, ale już w pełnej mgle, przesuwa się co FOG_STEP klatek. Bez mgły nic się nie chowa.
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local RUCH = RS:WaitForChild("MobyRuch")
@@ -29,6 +32,8 @@ local ZNIKA_PO = 5 -- mob bez wiadomości tak długo (poza pauzą) znika; serwer
 local BLYSK = 0.08
 local CO_KLATKE = 60 -- do tylu studsów od kamery mob przesuwa się co klatkę, dalej co 2., za RZADKO co 4.,
 local RZADKO = 120 -- a poza ekranem co 8. (MobyAnimacje robi tak samo z kończynami)
+local MapConfig = require(RS:WaitForChild("MapConfig"))
+local FOG_STEP = 8 -- w pełnej mgle mob przesuwa się co tyle klatek (i tak go nie widać)
 local BIALY = Color3.new(1, 1, 1)
 local SKOK = 50 -- dalszy przeskok między pakietami to przeniesienie: nowa kopia zamiast przesuwania przez pół mapy
 
@@ -266,6 +271,10 @@ RunService.PreRender:Connect(function(dt)
 	klatka += 1
 	local kamera = workspace.CurrentCamera.CFrame
 	local kam, przod = kamera.Position, kamera.LookVector
+	local focus = workspace.CurrentCamera.Focus.Position -- jak w StarterPlayerScripts.Fog: mgłę liczy się od gracza
+	local foggy = workspace:GetAttribute("FogHideFrom") ~= nil -- bez mgły nic się nie chowa
+	local hideFrom = if foggy then MapConfig.MOBS_FROM else math.huge
+	local fogFrom = if foggy then MapConfig.FOG_FULL else math.huge
 	local pauza = workspace:GetAttribute("MobyPauza") == true
 	local rt = workspace:GetServerTimeNow() - OPOZNIENIE
 	budzetPylu = math.min(budzetPylu + dt * W.PYL_NA_SEKUNDE, W.PYL_NA_SEKUNDE * 0.25)
@@ -280,6 +289,28 @@ RunService.PreRender:Connect(function(dt)
 			usun(id)
 			continue
 		end
+		if m.hidden then
+			m.p = m.ps[#m.ps] -- schowanego się nie rysuje, wystarczy ostatnie znane miejsce
+		end
+		local focusDist = (m.p - focus).Magnitude
+		if focusDist >= hideFrom then
+			if not m.hidden then
+				m.hidden = true
+				m.czesc.LocalTransparencyModifier = 1 -- za mgłą: niewidoczny, ale zostaje w workspace.Moby
+			end
+			if m.wychodziOd and rt - m.wychodziOd >= W.CZAS then
+				m.wychodziOd = nil
+				m.czesc:SetAttribute("Wychodzi", nil)
+			end
+			continue
+		end
+		local returning = m.hidden == true
+		if returning then
+			m.hidden = false
+			m.czesc.LocalTransparencyModifier = 0
+			m.stoi = false -- wraca zza mgły: w tej klatce staje tam, gdzie jest
+		end
+		local inFog = focusDist >= fogFrom
 		if m.blyskDo and zegar >= m.blyskDo then
 			m.blyskDo = nil
 			m.czesc.Color = m.wzor.kolor
@@ -289,9 +320,9 @@ RunService.PreRender:Connect(function(dt)
 		end
 		local v = m.p - kam
 		local odl = v.Magnitude
-		if odl > CO_KLATKE then
-			local co = if v:Dot(przod) < odl * 0.3 then 8 elseif odl > RZADKO then 4 else 2
-			if (klatka + m.los) % co ~= 0 then
+		if not returning then -- wracający zza mgły staje na miejscu od razu
+			local co = if inFog then FOG_STEP elseif odl <= CO_KLATKE then 1 elseif v:Dot(przod) < odl * 0.3 then 8 elseif odl > RZADKO then 4 else 2
+			if co > 1 and (klatka + m.los) % co ~= 0 then
 				continue
 			end
 		end

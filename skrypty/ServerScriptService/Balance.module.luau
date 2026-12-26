@@ -286,8 +286,9 @@ local function describeEnemies()
 	end, { whole = true })
 	field("Emerge/CZAS", "COME OUT OF THE GROUND IN", "S", 0.1, 60, MobyWychodzenie, "CZAS", { shared = "MobyWychodzenie/CZAS" })
 	section = "FAR FROM THE PLAYER"
-	field("Mobs/ZASIEG_BLISKO", "FAR MEANS FROM", "STUDS", 50, 2000, Moby, "ZASIEG_BLISKO")
-	field("Mobs/PROG_ZGUBIONYCH", "BROUGHT BACK WHEN FAR ARE", "%", 0.01, 1, Moby, "PROG_ZGUBIONYCH")
+	field("Mobs/RELOCATE_FROM", "BROUGHT BACK FROM", "STUDS", 200, 2000, Moby, "RELOCATE_FROM") -- not where new ones appear (up to 168), or the same ones would be moved all the time
+	field("Mobs/PROG_ZGUBIONYCH", "WHEN THIS MANY ARE THERE", "%", 0.01, 1, Moby, "PROG_ZGUBIONYCH")
+	field("Mobs/ZASIEG_BLISKO", "SIMPLER WALKING FROM", "STUDS", 50, 2000, Moby, "ZASIEG_BLISKO")
 	field("Mobs/ZASIEG_SZYBKO", "HURRY FROM", "STUDS", 0, 2000, Moby, "ZASIEG_SZYBKO")
 	field("Mobs/MNOZNIK_DALEKO", "SPEED WHEN THEY HURRY", "X", 0, 10, Moby, "MNOZNIK_DALEKO")
 

@@ -19,10 +19,11 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Obrażenia wręcz tylko przy prawdziwym dotknięciu, nie z odległości.
 - Szkielet rzuca połówką żebra, potem idzie dalej, a żebro odrasta w marszu. Następny rzut dopiero, gdy odrośnie.
 - Moby jednego rodzaju idą równym krokiem. Powód: wygląd.
-- Moby nie znikają, gdy są daleko. Kiedy co najmniej 40% mobów jest dalej niż 180 studsów, najstarsze z dalekich przenoszą się w pobliże gracza i znów wychodzą z ziemi. Powód: ważny mob nie może po prostu zniknąć. 40% ustalił właściciel.
+- Moby nie znikają, gdy są daleko. Kiedy co najmniej 40% mobów jest za pełną mgłą (dalej niż 384 studsy od każdego gracza), najstarsze z nich przenoszą się w pobliże gracza i znów wychodzą z ziemi. Przy mniejszej części żaden się nie przenosi: moby żyją dalej i idą do gracza, więc gdy tam wróci, dalej tam są. Powody: ważny mob nie może po prostu zniknąć, a zarazem nie może być tak, że wszystkie są za mgłą. 40% i to, że liczą się tylko moby za mgłą, ustalił właściciel (26.12.2026). Wcześniej liczyły się już od 180 studsów.
 - Każdy pojawiający się mob wychodzi z ziemi: wysuwa się, lekko się trzęsie i kurzy pikselowym pyłem. Powód: wygląd. Trzęsienie to delikatny przesuw całego modelu w lewo i w prawo, nie kołysanie (przechył). To, że w tym czasie stoi i nie rani, ale można go trafić, jest założeniem, nie decyzją właściciela.
 - Gracz zderza się z każdym mobem, także z golemem (właściciel, 24.12.2026). Jak to działa, dobrało AI, można to zmieniać: zwykły mob zwalnia gracza i po chwili schodzi mu z drogi, bo twarde moby zamknęłyby go w hordzie. Golem zatrzymuje w miejscu. Na głowach mobów można wylądować i się od nich odbić, ale stanie na nich rani.
 - Cios moba lekko odpycha gracza (właściciel, 24.12.2026). Resztę dobrało AI, można to zmieniać: około 2,5 studsa od moba, tak samo po dotyku, żebrze szkieleta i uderzeniu golema, najwyżej raz na 0,7 s, bez zabierania rozpędu z hopów. Powód przerwy: w hordzie ciosy spadają trzy razy na sekundę.
+- U gracza moby, także golemy, są rysowane najwyżej jeden kafelek za pełną mgłą, czyli do 448 studsów (właściciel, 26.12.2026). Dalsze żyją tylko na serwerze i znów je widać, gdy gracz wróci. Ten kafelek to zapas, gdy ktoś szybko biegnie. W mgle moby nie mają animacji.
 - Moby mają obchodzić drzewa, skały i ruiny albo na nie wchodzić, zależnie od tego, co szybsze.
 - Niskie piramidy zamiast wież z mobów.
 - Wszyscy wrogowie, także golem, są 2 razy więksi i chodzą 2 razy szybciej niż wcześniej (właściciel, 25.12.2026). Powód: chce większych mobów, a chód ma pasować do animacji. Zasięgi ciosów golema urosły razem z nim. HP i obrażenia zostały.
@@ -45,7 +46,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Exp dolicza się dopiero, gdy kryształek doleci.
 - Dźwięk zbierania („Sopel”) i jego głośność (`M.VOLUME` 0,025) wybrał właściciel.
 - Kryształek łączy się z najbliższym, gdy poleży 3 minuty. Może to być wszędzie, także tuż przy graczu.
-- Od 6. kafelka od gracza kryształki nie wczytują się i nie wyświetlają.
+- Od 576 studsów od gracza kryształki nie wczytują się i nie wyświetlają.
 - Przy łączeniu jeden kryształek wlatuje w drugi, za każdym razem losowo jedną z dwóch animacji: HOP albo MAGNET. ORBIT, PIXELS i CLASH zostały odrzucone.
 - AI dobrało: połączony liczy 3 minuty od nowa, na mapie może leżeć najwyżej 1000, a ta sama animacja trafia się najwyżej dwa razy z rzędu. Można to zmieniać.
 
@@ -95,6 +96,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 ## Mapa
 
+- Od 25.12.2026 mapa ma 20 na 20 kafelków po 64 studsy. Przez jeden dzień było 16 na 16 po 96. Mgła, chowanie i kryształki zostały w tych samych odległościach w studsach co przy kafelku 96. Poziom ma dalej 40 studsów, a skrzyń jest dalej 50.
+- AI dobrało: drzew, ruin, skał i trawy jest tyle, ile wychodzi na liczbę kafelków, więc stoją tak gęsto jak na mapie 16 na 16 po 64 studsy, a na 20 na 20 jest ich około 1,56 raza więcej (drzew około 250 zamiast 160). Grup ruin jest 13, a rodzajów 11, więc dwa rodzaje stoją na mapie dwa razy. Można to zmieniać.
 - Drzewa rozłożone równo po całej mapie, bez skupisk, około 160.
 - Liście drzew i krzaki nie mają kolizji, można przez nie przechodzić. Pnie drzew są twarde. (Wcześniej było odwrotnie, właściciel zmienił zdanie 23.12.2026.)
 - Krzak z czerwonymi owocami usunięty. Bez owoców na krzakach.
@@ -106,7 +109,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Stone Gate i Stone Circle zostają w starej wersji, tylko bez pęknięć.
 - Wioska i cmentarz usunięte, bo nie pasują. Nie proponuj ich ponownie. Podobają się Stone Circle i konstrukcje z mchem.
 - Zamiast muru na brzegu są góry i niewidzialna ściana. Poprzednia mapa jest zachowana w `ServerStorage.MapaZMurem` i ma tam zostać.
-- Mgła wokół gracza, na testach od 24.12.2026: do 3 kafelków czysto, między 3 a 4 lekka, od 4 nic nie widać. Od 5 kafelków ozdoby i skrzynki nie są rysowane i nie rzucają cienia; ten jeden kafelek zapasu jest na szybki bieg. Mgłę da się wyłączyć w panelu admina.
+- Mgła wokół gracza, na testach od 24.12.2026: do około 200 studsów czysto, potem stopniowo gęstnieje, od 384 nic nie widać. Od 480 ozdoby i skrzynki nie są rysowane i nie rzucają cienia; te 96 studsów zapasu jest na szybki bieg. Mgłę da się wyłączyć w panelu admina.
+- Mgła jest błękitna od 25.12.2026. Właściciel wybrał ją z pięciu pokazanych wersji (pozostałe: poranna, lawendowa, nocna i pikselowe chmury na błękitnej) i chciał ładniejszego przejścia między lekką a pełną mgłą. Dlatego lekka zaczyna się wcześniej, od 200 studsów zamiast 290; ta liczba to propozycja, jeszcze nie zatwierdzona.
 
 ## Odrzucone wcześniej
 

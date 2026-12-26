@@ -12,14 +12,15 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] moby 2 razy większe i szybsze: czy chód pasuje do animacji, czy duże moby mieszczą się między drzewami i ruinami, ucieczka przed slime i wojownikiem (szybsze od gracza), zasięgi golema, FPS serwera przy 400 mobach
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
 - [ ] gra bez broni i bez kart za level: w edytorze, na symulacji serwera i gracza, działają levele, złoto, skrzynie, przedmioty, nowe życie, drugi gracz, wszystkie przyciski ADMIN i wszystkie liczby BALANCE, a moby chodzą tak samo jak przed zmianą. Niesprawdzone: Play, telefon i kilku prawdziwych graczy
-- [ ] trzy kolory kryształków, łączenie po 3 minutach i znikanie od 6. kafelka
+- [ ] trzy kolory kryształków, łączenie po 3 minutach i znikanie od 576 studsów
 - [ ] animacja łączenia kryształków: losowo skok albo magnes
 - [ ] zasięg zbierania 15 studsów
 - [ ] dźwięk zbierania kryształków: głośność, rosnący ton i to, jak brzmi zebranie wielu naraz
 - [ ] poprawka kryształków, które czasem się nie pokazywały
 - [ ] nowe wartości czterech przedmiotów (Lucky Pebble, Light Sandals, Bandage, Crown): policzone w edytorze na funkcjach z `Ataki`, bez grania. Obrażenia sprawdzi się dopiero z nową bronią
 - [ ] skały dwa razy większe, kłody i mszyste ruiny na mapie
-- [ ] mgła 4 kafelki od gracza (`Fog`) i przycisk FOG w panelu admina: wygląd, logika i koszt sprawdzone w edytorze, telefon nie. Przy 400 mobach zysk jest mały (w edytorze około 40 FPS przed i 42 po), bo prawie cały czas zajmują moby
+- [ ] mapa 20 na 20 kafelków po 64 studsy (`MapConfig`): 400 układów terenu z rampami bez błędów, a na 8 całych mapach podłoga, góry, ozdoby i 50 skrzyń sprawdzone w edytorze na prawdziwym kodzie. Czas klatki w edytorze przy 400 mobach taki sam jak na mapie 16 na 16 po 96 (około 17 ms). Niesprawdzone: Play, telefon i kilku graczy. Przy wyłączonej mgle kafelki dalej niż 1024 studsy od gracza mogą się nie wczytać, góry są wczytane zawsze
+- [ ] mgła 384 studsy od gracza (`Fog`) i przycisk FOG w panelu admina: wygląd, logika i koszt sprawdzone w edytorze, telefon nie. Od 25.12.2026 błękitna, z łagodnym przejściem od 200 do 384 studsów: w edytorze sprawdzone zdjęcia z sześciu miejsc, prawdziwy kod na kopii `Atmosphere`, czas rysowania (bez zmian) i to, że znikania rzeczy od 480 studsów nie widać. Niesprawdzone: Play, telefon i niska jakość grafiki. Przy 400 mobach zysk jest mały (w edytorze około 40 FPS przed i 42 po), bo prawie cały czas zajmują moby
 - [ ] liście drzew i krzaki bez kolizji: przechodzenie gracza i mobów, omijanie samych pni
 - [ ] gra z kilkoma graczami naraz: pauza jednego gracza zatrzymuje wszystkich
 - [ ] przyciski SPAWN MOB w panelu admina
@@ -35,9 +36,13 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] wychodzenie mobów z ziemi (wysuwanie, trzęsienie, pył) i przenoszenie dalekich mobów bliżej gracza zamiast znikania: sprawdzone w edytorze na symulacji serwera i gracza (czas, brak ciosów w trakcie, pakiety, pauza, 250 mobów) i na nieruchomym podglądzie wyglądu. Przesuw w bok zamiast przechyłu: sprawdzony w edytorze na symulacji gracza (przesuw, brak przechyłu, szkielet, mumia, wojownik i golem wtedy nie chodzą). Niesprawdzone: Play, wygląd w ruchu z kamery gracza, telefon i kilku graczy
 - [ ] panel balansu (przycisk BALANCE): sprawdzony w Play, ale na osobnej lokalnej kopii miejsca (wersja ze Studio, z HUD-em ze slotami), z kliknięciami i klawiszami wysyłanymi przez narzędzie: wpisywanie, 2 razy większe żywe moby i golemy, pauza, karty nad panelem, wszystkie liczby razy 1,3, RESET ALL i UNDO, więcej i mniej skrzyń, nowe życie ze zmienionymi liczbami. W edytorze, na symulacji serwera i gracza: przy domyślnych liczbach gra liczy to samo co przed zmianą (także 120 mobów krok po kroku), każda liczba coś zmienia i da się ją przywrócić, zwykły gracz niczego nie zmieni. Niesprawdzone: zapis w prawdziwym DataStore (tylko w sztucznym), zwykły gracz na prawdziwym serwerze, telefon i kilku graczy
 - [ ] przyciski NO SHOOTING i FREEZE MOBS w panelu admina oraz rozwijane kategorie w panelu BALANCE: sprawdzone w edytorze, na symulacji serwera i gracza. NO SHOOTING: po kliknięciu broń nie zaczyna nowych strzałów, drugi gracz strzela dalej, włącza się z powrotem. FREEZE MOBS: pojedyncze moby każdego rodzaju, tłum 300 mobów, skały, urwisko i rampa, zaczęty rzut i uderzenia golema, dotyk, popychanie, zabijanie podpory w kupie, dalekie moby. Przy wyłączonych przyciskach 120 mobów idzie krok po kroku tak samo jak przed zmianą. Zwykły gracz nie włączy żadnego z nich. Niesprawdzone: Play, telefon i kilku graczy
+- [ ] LOD mobów u gracza (za mgłą schowane, w pełnej mgle bez animacji i z ruchem co 8. klatkę): sprawdzony w edytorze na prawdziwym kodzie `MobyWidok` i `MobyAnimacje` z udawanymi pakietami serwera i 400 mobami (chowanie, powrót zza mgły na miejsce, czasy klatek). Niesprawdzone: Play, wygląd na granicy mgły z kamery gracza, telefon i kilku graczy
+- [ ] moby za mgłą: przenoszą się tylko te zza pełnej mgły (384 studsy) i dopiero, gdy jest ich tam 40%, a rysowane są, razem z golemami, najwyżej do 448. Sprawdzone w edytorze, na symulacji serwera i gracza: 39 ze 100 mobów za mgłą (żaden się nie przenosi) i 40 ze 100 (tylko najstarszy), ucieczka przed 120 mobami, powrót, drugi gracz obok nich, FREEZE MOBS, liczba w panelu BALANCE, golem wracający zza mgły. Na zdjęciach z mgłą z 10 miejsc golemów na granicy chowania nie widać. Skutek: gdy gracz szybko hopuje (30 studsów/s i więcej), ma blisko siebie około połowy mobów mniej niż wcześniej, a przy zwykłym biegu tyle samo. Niesprawdzone: Play, telefon i kilku prawdziwych graczy
 - [ ] telefon i pad
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.
+
+Zmierzone w edytorze 24.12.2026 na kodzie gracza (400 mobów, bez serwera): stojący mob prawie nic nie kosztuje, przesunięcie jednego moba to około 6 µs na klatkę, a nowa poza kości szkieletu, mumii albo wojownika około 15 µs. Najwięcej kosztują więc moby blisko gracza, które ruszają się i chodzą w każdej klatce. Dalekie już wcześniej były odświeżane rzadko, więc chowanie ich za mgłą oszczędza tylko około 0,15 ms na klatkę.
 
 ## Odłożone
 
@@ -53,7 +58,7 @@ Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 
 - **Panel balansu:** `ServerScriptService.Balance`, `StarterPlayerScripts.BalancePanel` i `BalanceSync`, linie z `Balance` w `Ataki` oraz `Moby.resize` i `Moby.refresh`. `BalanceConfig` i `StarterCharacterScripts.Health` zostają, bo z nich działa gra. Panel działa w Studio dla każdego, a w grze tylko dla właściciela.
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
 - **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Dźwięk przed OPEN i cztery dźwięki otwierania są już od właściciela. Tymczasowy jest jeszcze `itemLoop` (przy pokazanym przedmiocie).
-- **Wystawa modeli:** folder `workspace.WystawaBETA`, daleko za górami. Mapa go nie potrzebuje. Modele starych broni w `WEAPONS` też na razie zostają, choć broni nie ma już w grze.
+- **Wystawa modeli:** folder `workspace.WystawaBETA`, za górami, których najdalsze skały mogą zachodzić na jej początek (z gry go nie widać). Mapa go nie potrzebuje. Modele starych broni w `WEAPONS` też na razie zostają, choć broni nie ma już w grze.
 
 ## Cudza lub niedokończona praca w Studio
 
