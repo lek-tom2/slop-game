@@ -475,6 +475,11 @@ local function dlon(d, r, kierunek)
 	return Vector3.new(d.x, d.dol + 4 * r.skala, d.z) + kierunek * 1.6 * r.skala
 end
 
+-- BETA (panel admina, FREEZE MOBS): moby stoją tak, jak były w chwili kliknięcia (także w połowie ściany), i nie zaczynają
+-- ataków; zaczęty rzut albo uderzenie golema się kończy. Nowe dalej wychodzą z ziemi, a mob bez podpory spada. Da się je
+-- trafić i odepchnąć, a dotknięcie ich rani. Zatrzymane rozsuwa tylko mob, którego coś ruszyło (d.lagodnieDo).
+local frozen = false -- krok czyta to z atrybutu Workspace
+
 -- atak z dystansu; zwraca true, gdy mob właśnie rzuca (wtedy stoi w miejscu)
 local function walka(mob, d, r, cel, odl, kierunek, dt, teraz)
 	local a = d.akcja
@@ -497,7 +502,7 @@ local function walka(mob, d, r, cel, odl, kierunek, dt, teraz)
 		end
 		d.akcja = nil
 	end
-	if d.wspinaSie or (d.vy or 0) ~= 0 then
+	if frozen or d.wspinaSie or (d.vy or 0) ~= 0 then
 		return false -- w powietrzu albo na ścianie nie atakuje
 	end
 	local nowa
@@ -1013,6 +1018,15 @@ local function krok(dt)
 		return
 	end
 	local t = M.czas()
+	local freeze = workspace:GetAttribute("Admin_FreezeMobs") == true
+	if freeze and not frozen then
+		for _, d in moby do
+			if (d.lagodnieDo or 0) > os.clock() then
+				d.lagodnieDo, d.wasFar = nil, true -- dokończy rozsuwanie, gdy ruszy
+			end
+		end
+	end
+	frozen = freeze
 
 	-- 1) pojawianie się: coraz szybciej i coraz więcej naraz
 	doPojawienia -= dt
@@ -1063,7 +1077,7 @@ local function krok(dt)
 			table.insert(lista, e)
 			continue
 		end
-		if d.daleko and teraz < d.nastepnyKierunek then
+		if d.daleko and teraz < d.nastepnyKierunek and not frozen then
 			-- daleki mob: idzie w zapamiętanym kierunku, gracza szuka dopiero przy następnym sprawdzeniu
 			e.daleko = true
 			e.kierunek = d.kierunek
@@ -1082,6 +1096,9 @@ local function krok(dt)
 		end
 		local kierunek = odl > 0.01 and ((najblizszy.hrp.Position - poz) * Vector3.new(1, 0, 1)).Unit or Vector3.zero
 		e.kierunek = kierunek
+		if frozen then
+			e.kierunek, e.patrz = Vector3.zero, d.patrz -- nigdzie nie idzie i patrzy tam, gdzie ostatnio
+		end
 		if odl > M.ZASIEG_BLISKO then
 			-- daleko od wszystkich graczy: kierunek co ok. sekundę (każdy mob w innej chwili),
 			-- bez zderzeń z innymi mobami (mogą na siebie nachodzić); teren dalej normalnie
@@ -1093,23 +1110,29 @@ local function krok(dt)
 			d.szybko = odl > M.ZASIEG_SZYBKO -- bardzo daleko: szybciej, żeby dogonił gracza
 			e.daleko = true
 			e.predkosc = r.predkosc * (d.szybko and M.MNOZNIK_DALEKO or 1)
-			local dalej = poz + kierunek * e.predkosc * dt
+			local dalej = poz + e.kierunek * e.predkosc * dt
 			e.x, e.z = dalej.X, dalej.Z
 		else
 			if d.daleko then
+				d.daleko, d.wasFar = false, true
+			end
+			if d.wasFar and not frozen then
 				-- wrócił w zasięg: przez chwilę rozsuwa się z innymi łagodnie, żeby nałożone moby nie wystrzeliły na boki
-				d.daleko = false
+				d.wasFar = nil
 				d.lagodnieDo = teraz + 2
 			end
 			-- przy samym graczu mob przestaje się pchać do środka
-			local naprzod = odl > r.rozmiar * 0.5 + math.min(1.2, DOTYK.radius - 0.1) and kierunek or Vector3.zero
+			local naprzod = odl > r.rozmiar * 0.5 + math.min(1.2, DOTYK.radius - 0.1) and e.kierunek or Vector3.zero
 			if r.rzut and walka(mob, d, r, najblizszy, odl, kierunek, dt, teraz) then
 				naprzod = Vector3.zero
 				e.kierunek, e.patrz = Vector3.zero, kierunek -- stoi (nie wspina się i nie obchodzi), ale patrzy na gracza
 			end
-			if r.golem then
+			if r.golem and (not frozen or d.golem and d.golem.attack) then
 				naprzod, e.predkosc, e.patrz = GolemBrain.step(d, idMoba(d), najblizszy, odl, kierunek, dt, gracze, SWIAT_GOLEMA)
 				e.kierunek = naprzod
+				if frozen then
+					d.lagodnieDo = teraz + 1 -- kończy skok: rozsuwa te, na których wyląduje
+				end
 			end
 			local dalej = poz + naprzod * (e.predkosc or r.predkosc) * dt
 			e.x, e.z = dalej.X, dalej.Z
@@ -1163,8 +1186,8 @@ local function krok(dt)
 	local function moznaWejscNa(o)
 		return not o.r.bezWchodzenia and o.pietro < M.MAX_STOS and (o.pietro == 1 or o.podpory >= 2)
 	end
-	local function stoiNa(gora, dol, liczyc)
-		gora.nad = math.max(gora.nad, dol.gora)
+	local function stoiNa(gora, dol, liczyc, wysokosc)
+		gora.nad = math.max(gora.nad, wysokosc or dol.gora)
 		if liczyc then
 			gora.podNim = math.max(gora.podNim, dol.pietro)
 			gora.podporyTeraz += 1
@@ -1186,6 +1209,15 @@ local function krok(dt)
 		-- mob wyraźnie wyżej (piętro wyżej w stosie, na kamieniu) nie dotyka niższego: podporą jest tylko mob
 		-- tuż pod spodem, inaczej w ciasnym słupie każdy liczył wszystkich pod sobą i słup rósł bez końca
 		if eDol > oGora + 0.5 + (e.d.vy or 0) * dt or oDol > eGora + 0.5 + (o.d.vy or 0) * dt then
+			return
+		end
+		if frozen and not (e.lagodnie or o.lagodnie) then
+			-- oba zatrzymane: nie rozsuwają się, a wyższy trzyma się tam, gdzie był (także w połowie wchodzenia na drugiego)
+			if eDol > oDol + 0.5 then
+				stoiNa(e, o, liczyc, math.min(eDol, oGora))
+			elseif oDol > eDol + 0.5 then
+				stoiNa(o, e, liczyc, math.min(oDol, eGora))
+			end
 			return
 		end
 		-- stać na drugim może tylko wtedy, gdy ten stoi na ziemi albo na co najmniej dwóch (piramida, nie słup);
@@ -1218,7 +1250,8 @@ local function krok(dt)
 		local zachodzi = min - odl
 		if e.lagodnie or o.lagodnie then
 			-- wciąż mocno nałożone (np. cała kupka wspina się na ścianę): łagodnie dłużej, żeby po 2 s nie rozskoczyły się naraz
-			if zachodzi > 0.1 * min then
+			-- (zatrzymane nie: ściśnięty między golemem a skałą drżałby bez końca)
+			if zachodzi > 0.1 * min and not frozen then
 				if e.lagodnie then
 					e.d.lagodnieDo = math.max(e.d.lagodnieDo, teraz + 0.5)
 				end
@@ -1317,6 +1350,9 @@ local function krok(dt)
 				local side = if not slips then 0 elseif v.X * rz - v.Z * rx >= 0 then 1 else -1
 				e.x += (rx - rz * side) / odl * o
 				e.z += (rz + rx * side) / odl * o
+				if frozen and o > 0.02 then -- naprawdę go popchnął, a nie tylko dotyka
+					e.d.lagodnieDo = teraz + 0.5
+				end
 			end
 		end
 	end
@@ -1324,10 +1360,15 @@ local function krok(dt)
 	local czesci, ramki = {}, {}
 	for _, e in lista do
 		local d = e.d
-		if e.wychodzi then
-			-- wychodzi z ziemi: stoi tam, gdzie się pojawił (bez przeszkód, ścian i spadania)
+		if frozen and not e.wychodzi then -- zatrzymany: czy nic go nie ruszyło i nie zabrało mu podpory
+			e.still = math.abs(e.x - d.x) + math.abs(e.z - d.z) < 0.001 and e.patrz == d.patrz and (d.vy or 0) == 0
+				and (e.daleko or e.pietro == 1 or e.podNim > 0)
+		end
+		if e.wychodzi or e.still then
+			-- wychodzi z ziemi: stoi tam, gdzie się pojawił (bez przeszkód, ścian i spadania); zatrzymany tak samo
 			local pozycja = Vector3.new(d.x, d.dol, d.z)
-			local patrz = e.patrz
+			local patrz = e.patrz or e.kierunek
+			d.patrz = patrz
 			e.kat = if patrz.Magnitude > 0 then math.atan2(patrz.X, patrz.Z) else 0
 			table.insert(czesci, e.mob)
 			table.insert(ramki, if patrz.Magnitude > 0 then CFrame.lookAt(pozycja, pozycja - patrz) * e.r.srodek else CFrame.new(pozycja) * e.r.srodek)
@@ -1500,6 +1541,7 @@ local function krok(dt)
 		d.x, d.z = e.x, e.z
 		local pozycja = Vector3.new(e.x, h, e.z)
 		local patrz = e.patrz or e.kierunek
+		d.patrz = patrz
 		e.kat = if patrz.Magnitude > 0 then math.atan2(patrz.X, patrz.Z) else 0 -- obrót do wysłania graczom
 		table.insert(czesci, e.mob)
 		if patrz.Magnitude > 0 then
@@ -1525,7 +1567,7 @@ local function krok(dt)
 			end
 		end
 	end
-	if najstarszy and dalekich >= M.PROG_ZGUBIONYCH * #lista then
+	if najstarszy and dalekich >= M.PROG_ZGUBIONYCH * #lista and not frozen then
 		przenies(najstarszy.mob, najstarszy.d, gracze[math.random(1, #gracze)])
 	end
 

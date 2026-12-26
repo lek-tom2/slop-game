@@ -31,7 +31,9 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 ## Balans
 
 - Właściciel sam ustawia statystyki potworów i przedmiotów w trakcie gry (25.12.2026). Powód: chce balansować po swojemu, zamiast podawać komuś liczby na wyczucie. W panelu BALANCE mają być wszystkie statystyki, więc każda nowa też musi się w nim znaleźć.
+- W panelu BALANCE liczby są w rozwijanych kategoriach, na przykład moby i bronie, a po rozwinięciu widać wszystkie moby albo wszystkie bronie (właściciel, 26.12.2026). Które jeszcze kategorie są i co w nich leży, dobrało AI.
 - Wygląd panelu, jego zakresy i to, że zmiany zapisują się same, ale tylko w Studio, dobrało AI. Można to zmieniać.
+- W panelu admina można wyłączyć strzelanie broni i ruch przeciwników (właściciel, 26.12.2026). Szczegóły dobrało AI, można je zmieniać: zatrzymane moby nie atakują, ale dotknięcie ich rani, nowe dalej się pojawiają, a strzelanie wyłącza się tylko temu, kto kliknął.
 
 ## Exp i kryształki
 

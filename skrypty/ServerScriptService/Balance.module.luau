@@ -38,6 +38,7 @@ sharedValues.Parent = RS
 ---------------------------------------------------------------- the list
 export type Stat = {
 	id: string, -- where the number is, for example "Mobs/Kulak/hp"
+	category: string, -- its pages are together on the left of the panel, a click opens them
 	page: string,
 	section: string,
 	label: string,
@@ -49,6 +50,7 @@ export type Stat = {
 	options: { string }?, -- a choice instead of a number...
 	names: { string }?, -- ...and how the panel calls them
 	share: string?, -- the panel shows which part it is of all numbers with the same share
+	notInGame: boolean?, -- of a weapon that nobody can get now
 	default: any,
 	value: any, -- the one in the panel
 	write: (any) -> (), -- puts the number where the game reads it
@@ -59,12 +61,12 @@ export type Stat = {
 }
 local stats: { Stat } = {}
 local byId: { [string]: Stat } = {}
-local page, section = "", "" -- where add() puts the next one
+local category, page, section = "", "", "" -- where add() puts the next one
 
 local function add(id: string, label: string, unit: string?, min: number?, max: number?, value: any, write: (any) -> (), more: any?): Stat
 	assert(not byId[id], "Balance: two numbers called " .. id)
 	local stat: any = more or {}
-	stat.id, stat.page, stat.section, stat.label, stat.unit = id, page, section, label, unit
+	stat.id, stat.category, stat.page, stat.section, stat.label, stat.unit = id, category, page, section, label, unit
 	stat.min, stat.max, stat.default, stat.value, stat.write = min, max, value, value, write
 	stat.multiplies = {}
 	for _, other in stat.times or {} do
@@ -245,7 +247,7 @@ local function describeKind(kind: string, all: { [string]: Stat })
 end
 
 local function describeEnemies()
-	page, section = "ALL MONSTERS", "EVERY MONSTER, GOLEM TOO"
+	category, page, section = "MOBS", "ALL MONSTERS", "EVERY MONSTER, GOLEM TOO"
 	local nothing = function() end
 	local all = {
 		hp = add("Mobs/All/hp", "HEALTH", "X", 0.01, 1000, 1, nothing),
@@ -348,7 +350,7 @@ local function describeItems()
 	for _, rarity in BalanceConfig.RARITIES do
 		table.insert(rarities, rarity.name)
 	end
-	page = "CHEST ITEMS"
+	category, page = "ITEMS & CARDS", "CHEST ITEMS"
 	for _, item in BalanceConfig.ITEMS :: { any } do
 		section = string.upper(item.name)
 		add(`Items/{item.id}/rarity`, "RARITY", nil, nil, nil, item.rarity, function(value)
@@ -382,7 +384,7 @@ local function describeItems()
 	end
 end
 
----------------------------------------------------------------- weapons
+---------------------------------------------------------------- weapons, the player
 local WEAPON = {
 	{ "damage", "DAMAGE", "HP", 0, 1e5 },
 	{ "obrazenia", "DAMAGE", "HP", 0, 1e5 },
@@ -426,24 +428,50 @@ local WEAPON_SKIP = { samples = "how exactly the server looks for a crowd" }
 
 -- old = the three weapons that have their numbers in SSS.Ataki, inGame = ids of the weapons the player can get
 local function describeWeapons(old: { [string]: any }, inGame: { string })
-	local function weapon(id: string, c: any)
-		fields("Weapons/" .. id, c, WEAPON, WEAPON_SKIP, { after = "players" })
-	end
-	local names = {}
+	category = "WEAPONS"
 	for _, id in inGame do
 		local c = Weapons.Config[id] or old[id]
 		page, section = string.upper(c.name or c.nazwa), "NUMBERS ON LEVEL 1"
-		table.insert(names, page)
-		weapon(id, c)
+		fields("Weapons/" .. id, c, WEAPON, WEAPON_SKIP, { after = "players" })
 	end
 
-	local levels, player = BalanceConfig.LEVELS, BalanceConfig.PLAYER
+	local levels = BalanceConfig.LEVELS
 	page, section = "WEAPON LEVELS", "EVERY LEVEL OF A WEAPON"
 	field("Levels/weaponDamage", "MORE DAMAGE", "%", -0.9, 100, levels, "weaponDamage")
 	field("Levels/weaponCooldown", "LESS COOLDOWN", "%", -10, 0.95, levels, "weaponCooldown", { after = "players" })
 	field("Levels/maxWeaponLevel", "HIGHEST LEVEL", nil, 1, 100, levels, "maxWeaponLevel", { whole = true })
 
-	page, section = "PLAYER", "AT THE START OF A RUN"
+	section = "THIS WEAPON IS NOT IN THE GAME NOW"
+	local others = {}
+	for _, list in { old, Weapons.Config } do
+		for id, c in list do
+			if not table.find(inGame, id) and (list == old and c.obrazenia or c.damage) then
+				table.insert(others, { id = id, c = c, name = string.upper(c.name or c.nazwa) })
+			end
+		end
+	end
+	table.sort(others, function(a, b)
+		return a.name < b.name
+	end)
+	for _, other in others do
+		page = other.name
+		fields("Weapons/" .. other.id, other.c, WEAPON, WEAPON_SKIP, { after = "players", notInGame = true })
+		if other.c.spread then
+			for level = 1, 5 do
+				byId[`Weapons/{other.id}/count/{level}`].min = 2 -- the spread is divided between the first and the last one
+			end
+		end
+	end
+end
+
+local function describePlayer(old: { [string]: any }, inGame: { string })
+	local levels, player = BalanceConfig.LEVELS, BalanceConfig.PLAYER
+	local names = {}
+	for _, id in inGame do
+		local c = Weapons.Config[id] or old[id]
+		table.insert(names, string.upper(c.name or c.nazwa))
+	end
+	category, page, section = "PLAYER & EXP", "PLAYER", "AT THE START OF A RUN"
 	field("Player/health", "HEALTH", "HP", 1, 1e6, player, "health", { after = "players" })
 	field("Player/speed", "MOVE SPEED", "STUDS/S", 0, 200, player, "speed", { after = "players" })
 	add("Levels/startWeapon", "WEAPON, FROM THE NEXT RUN", nil, nil, nil, levels.startWeapon, function(value)
@@ -467,28 +495,6 @@ local function describeWeapons(old: { [string]: any }, inGame: { string })
 	field("Crystals/MAX", "MOST ON THE MAP", nil, 1, 5000, Kulki, "MAX", { whole = true })
 	field("Crystals/FIOLETOWY", "PURPLE FROM", "EXP", 0, 1e6, Kulki, "FIOLETOWY")
 	field("Crystals/CZERWONY", "RED FROM", "EXP", 0, 1e6, Kulki, "CZERWONY")
-
-	page = "NOT IN THE GAME"
-	local others = {}
-	for _, list in { old, Weapons.Config } do
-		for id, c in list do
-			if not table.find(inGame, id) and (list == old and c.obrazenia or c.damage) then
-				table.insert(others, { id = id, c = c, name = string.upper(c.name or c.nazwa) })
-			end
-		end
-	end
-	table.sort(others, function(a, b)
-		return a.name < b.name
-	end)
-	for _, other in others do
-		section = other.name
-		weapon(other.id, other.c)
-		if other.c.spread then
-			for level = 1, 5 do
-				byId[`Weapons/{other.id}/count/{level}`].min = 2 -- the spread is divided between the first and the last one
-			end
-		end
-	end
 end
 
 ---------------------------------------------------------------- changing
@@ -600,9 +606,11 @@ end
 
 ---------------------------------------------------------------- keeping the changes
 local SAVE_EVERY = 7 -- seconds, when there is something new
+local ASK_AGAIN = 60 -- seconds, when Studio may not use data stores: the engine writes a warning in Output for every try
 local developer: number? = nil -- UserId; whose numbers these are: the first player of a test in Studio
 local loaded = false -- the save of the developer has been read, so it can be replaced
 local version, savedVersion, printedVersion = 0, 0, 0 -- version grows with every change
+local refusedAt = -math.huge -- when Studio last said no
 local busy = false
 
 -- Studio may not use data stores at all (a setting of the experience, or a place that is only a file): trying again would not help
@@ -675,12 +683,21 @@ local function save()
 		setStatus(if version == savedVersion then "saved" else "waiting")
 	else
 		setStatus(if noAccess(result) then "no access" else "failed")
+		refusedAt = os.clock()
 		if now ~= printedVersion then
 			printedVersion = now
 			print(`[BALANCE] not saved, so here are the changed numbers: {HttpService:JSONEncode(notDefault())}`)
 		end
 	end
 	busy = false
+end
+
+-- without access it makes sense to try only when there is something new, and not often
+local function timeToSave(): boolean
+	if status == "no access" then
+		return version ~= printedVersion and os.clock() - refusedAt >= ASK_AGAIN
+	end
+	return not loaded or version ~= savedVersion
 end
 
 local function changedInPanel()
@@ -726,8 +743,9 @@ local function sendList(player: Player)
 		end
 		list[i] = {
 			times = if #times > 0 then times else nil,
-			id = stat.id, page = stat.page, section = stat.section, label = stat.label, unit = stat.unit, scale = stat.scale,
-			options = stat.options, names = stat.names, share = stat.share, default = stat.default, value = stat.value,
+			id = stat.id, category = stat.category, page = stat.page, section = stat.section, label = stat.label,
+			unit = stat.unit, scale = stat.scale, options = stat.options, names = stat.names, share = stat.share,
+			notInGame = stat.notInGame, default = stat.default, value = stat.value,
 		}
 	end
 	events:FireClient(player, "list", list)
@@ -741,8 +759,9 @@ function Balance.start(world: any)
 	refreshers.mobs, refreshers.players = Moby.refresh, world.players
 	refreshers.chests, refreshers.hitboxes = world.chests, world.hitboxes
 	describeEnemies()
-	describeItems()
 	describeWeapons(world.oldWeapons, world.weaponsInGame)
+	describeItems()
+	describePlayer(world.oldWeapons, world.weaponsInGame)
 
 	workspace:GetAttributeChangedSignal("Admin_MaxMobow"):Connect(function() -- MOB LIMIT in the admin panel
 		if change({ ["Waves/MAX_MOBOW"] = Moby.MAX_MOBOW }) then
@@ -793,7 +812,7 @@ function Balance.start(world: any)
 		task.spawn(function()
 			while true do
 				task.wait(SAVE_EVERY)
-				if not loaded or version ~= savedVersion then
+				if timeToSave() then
 					save()
 				end
 			end

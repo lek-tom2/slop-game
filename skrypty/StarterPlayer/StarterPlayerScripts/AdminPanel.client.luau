@@ -87,6 +87,8 @@ local PRZELACZNIKI = {
 	{ "JedenHit", "ONE HIT KILL", gracz },
 	{ "BezSpawnu", "NO SPAWN", workspace },
 	{ "Zloto", "FREE GOLD", gracz },
+	{ "NoShooting", "NO SHOOTING", gracz }, -- bronie tego gracza nie zaczynają nowych strzałów (Ataki)
+	{ "FreezeMobs", "FREEZE MOBS", workspace }, -- moby stoją i nie atakują (Moby)
 }
 local y = 8
 for _, p in PRZELACZNIKI do
@@ -234,22 +236,25 @@ pole.FocusLost:Connect(function()
 end)
 y += 40
 
-przycisk(panel, "+1 LEVEL", y).MouseButton1Click:Connect(function()
+-- dwa przyciski w jednym wierszu (wyższy panel nie zmieściłby się na ekranie)
+local function pair(left, leftClick, right, rightClick)
+	local a, b = przycisk(panel, left, y), przycisk(panel, right, y)
+	a.Size, b.Size = UDim2.new(0.5, -12, 0, 32), UDim2.new(0.5, -12, 0, 32)
+	b.Position = UDim2.new(0.5, 4, 0, y)
+	a.MouseButton1Click:Connect(leftClick)
+	b.MouseButton1Click:Connect(rightClick)
+	y += 40
+end
+pair("+1 LEVEL", function()
 	admin:FireServer("level", 1)
-end)
-y += 40
-przycisk(panel, "+5 LEVELS", y).MouseButton1Click:Connect(function()
+end, "+5 LEVELS", function()
 	admin:FireServer("level", 5)
 end)
-y += 40
-przycisk(panel, "+1000 GOLD", y).MouseButton1Click:Connect(function()
+pair("+1000 GOLD", function()
 	admin:FireServer("zloto", 1000)
-end)
-y += 40
-przycisk(panel, "+5 MIN TIME", y).MouseButton1Click:Connect(function()
+end, "+5 MIN TIME", function()
 	admin:FireServer("czas", 300)
 end)
-y += 40
 przycisk(panel, "SPAWN CHEST", y).MouseButton1Click:Connect(function()
 	admin:FireServer("skrzynka")
 end)
