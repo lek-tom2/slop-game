@@ -7,9 +7,9 @@ Opis powstał z kodu w `skrypty/` w wersji v0.1. Gdy opis i kod się różnią, 
 1. Serwer buduje losową mapę (`Mapa`) i stawia 50 skrzyń (`Ataki`).
 2. Gracz pojawia się na środku losowego płaskiego kafelka.
 3. Moby pojawiają się wokół graczy coraz szybciej i liczniej (`Moby`).
-4. Bronie atakują same (`Ataki`). Zabity mob daje od razu złoto i licznik zabitych, a exp zostaje w kryształku (`Kulki`).
-5. Level albo otwarta skrzynia **zatrzymuje grę wszystkim graczom**, aż gracz wybierze.
-6. Śmierć zeruje graczowi level, bronie, przedmioty, złoto i cenę skrzyni. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
+4. Broni na razie nie ma (powstaną od nowa), więc gracz nie zabija mobów. Zabity mob daje od razu złoto i licznik zabitych, a exp zostaje w kryształku (`Kulki`).
+5. Otwarta skrzynia **zatrzymuje grę wszystkim graczom**, aż gracz wybierze. Level robi to samo, gdy są karty do wyboru; na razie ich nie ma, więc nic nie staje.
+6. Śmierć zeruje graczowi level, karty, przedmioty, złoto i cenę skrzyni. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
 
 ## Serwer (`ServerScriptService`)
 
@@ -77,16 +77,25 @@ Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
 
 ### Ataki
 
-Bronie, levele, karty, przedmioty i skrzynie. Liczby i opisy są w `BalanceConfig`, a bronie w `Weapons.Config`. Na końcu pliku jest blok panelu admina i panelu balansu (beta).
+Levele, karty, złoto, przedmioty i skrzynie. Liczby i opisy są w `BalanceConfig`. Na końcu pliku jest blok panelu admina i panelu balansu (beta).
 
-- **Bronie w grze** (`WEAPONS_IN_GAME`): Spear (na start, `LEVELS.startWeapon`), Boomerang, Orbit Stones i Acid Flask. Ich działanie jest w module `Weapons`, opisanym niżej. Do 5 poziomu, każdy poziom to +30% obrażeń i 10% krótszy odstęp.
-- **Na razie wyjęte z gry:** `Pocisk` (Bolt, celuje w 3D w najbliższego widocznego moba), `Aura` i `Ciecie` (Slash). Ich kod został w `Ataki`, a dopisanie nazwy do `WEAPONS_IN_GAME` przywraca broń.
-- **Ulepszenia:** Boots, Heart, Power, Clock do 5 poziomu i Air Jump do 2 (pole `max`).
+- **Bronie:** nie ma żadnej. Wszystkie usunięto 26.12.2026, bo powstaną od nowa. Co musi zrobić nowa, jest niżej w „Nowa broń i nowa karta”.
+- **Karty za level** są w `BalanceConfig.UPGRADES`. Ta tabela jest teraz pusta, więc level tylko rośnie: okno kart się nie pokazuje i gra nie staje.
 - **Exp na kolejny level:** `5 + level * 5`.
 - **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
 - **Przedmioty:** 12 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
 - **Co daje karta albo przedmiot,** mówią pola wpisu w `BalanceConfig` (`damage`, `speed`, `gold`, `cooldown`, `armor`, `health`, `jumps`, `healPerKill`, `projectiles`). `Ataki` dodaje je do siebie (`fromAll`), więc nowy przedmiot z takich pól nie potrzebuje kodu.
-- Pociski zatrzymuje ziemia (`podZiemia`), a celowanie pomija moby zasłonięte ziemią (`czystyStrzal`). Użyj obu w każdej nowej broni strzelającej (w `Weapons` to samo robią `underground` i `clearShot`). Drzewa, skały i ruiny pocisków nie zatrzymują.
+- Przedmioty Lucky Pebble, Blade, Hourglass, Quiver i obrażenia z Crown działają tylko na bronie, więc na razie nic nie dają. Reszta działa jak dotąd.
+
+#### Nowa broń i nowa karta
+
+- **Karta:** jeden wpis w `BalanceConfig.UPGRADES`, na przykład `Id = { name = "Name", text = "+{speed} move speed", speed = 0.1, max = 5 }`. Wtedy po levelu znowu pokazuje się okno kart, a w panelu BALANCE strona LEVEL CARDS. Karta z polem `armor` potrzebuje jeszcze w `zastosuj` tej samej linii z `Pancerz`, którą ma `dajPrzedmiot`.
+- **Broń trafia** przez `Moby.wPromieniu` i `Moby.obrazenia(mob, ile, gracz)`. Wtedy działają złoto, exp i ONE HIT KILL z panelu admina.
+- **Liczy przedmioty gracza:** obrażenia razy `mnoznikObrazen(s)`, odstęp razy `mnoznikCzasu(s)`, a do liczby pocisków dodaje `dodatkowePociski(s)`.
+- **Stoi,** gdy `Moby.pauza`, i nie zaczyna strzału, gdy gracz ma atrybut `Admin_NoShooting`.
+- **Pociski zatrzymuje ziemia,** a celowanie pomija moby zasłonięte ziemią (wysokość ziemi daje `Mapa.wysokosc`). Drzewa, skały i ruiny pocisków nie zatrzymują.
+- **Panel BALANCE:** liczby broni trzeba dopisać w `Balance`, w kategorii `WEAPONS`.
+- Stare bronie (`Weapons`, `Weapons.Config`, `WeaponsView`, testy) i stare karty są w commicie 680ae4e i w wersji 275 z historii miejsca.
 
 ### BalanceConfig
 
@@ -96,38 +105,15 @@ Liczby gracza, leveli, kart, przedmiotów, skrzyń, expa, złota i fal mobów. O
 
 Panel balansu: przycisk BALANCE obok ADMIN, dla tych samych osób co panel admina. Każdą liczbę balansu można zmienić w trakcie gry i od razu widać skutek, także na żywych mobach, stojących skrzyniach i zdobytych już przedmiotach.
 
-- **Liczby zostają na swoich miejscach** (`BalanceConfig`, `Weapons.Config`, `GolemConfig`, `Moby`, `Kulki`, `MovementConfig`). `Balance` ma tylko ich listę: gdzie liczba leży, jaki ma zakres i co po zmianie odświeżyć (`Moby.refresh`, `Moby.resize` i funkcje podane w `Balance.start` na końcu `Ataki`).
-- **Nowy rodzaj moba, przedmiot, karta albo broń** wchodzi na listę sam, tak samo nowe pole w istniejącym wpisie. Nową liczbę spoza tych tabel dopisz w `describeEnemies`, `describeWeapons`, `describeItems` albo `describePlayer`.
-- **Kategorie:** po lewej stronie okna są MOBS, WEAPONS, ITEMS & CARDS i PLAYER & EXP. Kliknięcie rozwija albo zwija strony kategorii, a na początku otwarta jest tylko pierwsza. Kategorię i stronę liczby ustala to, co przed `add` wpisano do `category` i `page`. Każda broń ma swoją stronę; tych, których nie ma w `WEAPONS_IN_GAME`, nazwy są szare. Żółta nazwa znaczy, że coś w środku jest zmienione.
+- **Liczby zostają na swoich miejscach** (`BalanceConfig`, `GolemConfig`, `Moby`, `Kulki`, `MovementConfig`). `Balance` ma tylko ich listę: gdzie liczba leży, jaki ma zakres i co po zmianie odświeżyć (`Moby.refresh`, `Moby.resize` i funkcje podane w `Balance.start` na końcu `Ataki`).
+- **Nowy rodzaj moba, przedmiot albo karta** wchodzi na listę sam, tak samo nowe pole w istniejącym wpisie. Nową liczbę spoza tych tabel, w tym liczby nowej broni, dopisz w `describeEnemies`, `describeItems`, `describePlayer` albo w nowej funkcji obok nich.
+- **Kategorie:** po lewej stronie okna są MOBS, ITEMS & CARDS i PLAYER & EXP. Kliknięcie rozwija albo zwija strony kategorii, a na początku otwarta jest tylko pierwsza. Kategorię i stronę liczby ustala to, co przed `add` wpisano do `category` i `page`. Pusta strona i pusta kategoria się nie pokazują, dlatego nie ma teraz WEAPONS ani LEVEL CARDS. Żółta nazwa znaczy, że coś w środku jest zmienione.
 - **Serwer nie ufa panelowi:** sprawdza, czy to admin, czy zna liczbę, jej typ i zakres, i przyjmuje najwyżej 30 wiadomości na sekundę. Graczom bez uprawnień nie odpowiada, więc nie widzą nawet przycisku.
 - **Liczby, które czytają też skrypty graczy,** idą do nich przez atrybuty `ReplicatedStorage.BalanceShared`, a `BalanceSync` wpisuje je do tych samych modułów u gracza.
 - **Zapis:** tylko w Studio. Zmiany z testu zapisują się same co 7 s i na koniec Play w DataStore `BalancePanel`, dla każdego twórcy osobno, a następny test od nich zaczyna. Wymaga to włączenia Studio Access to API Services (File > Experience Settings > Security). Bez tego panel pokazuje NOT SAVED i wypisuje zmienione liczby w Output, najwyżej raz na minutę i tylko po zmianie, bo silnik przy każdej próbie zapisu dopisuje tam swój błąd. Gdy ktoś wpisze w pliki nową wartość domyślną, wygrywa ona ze starym zapisem. Na prawdziwym serwerze nic się samo nie wczytuje ani nie zapisuje.
 - **Zmiana na stałe, dla wszystkich,** to wpisanie liczby do pliku. Panel sam tego nie robi.
 - **Czego w nim nie ma:** czucia ruchu gracza i kamery (`MovementConfig`), chwil w animacjach (na przykład `lock` i `hit` golema) i wyglądu.
-- PAUSE w panelu zatrzymuje moby i bronie (`Balance.paused`), a gracz może chodzić.
-
-### Weapons
-
-Działanie nowych broni. `Ataki` decyduje, kto ma którą broń i kiedy strzela, a `Weapons` liczy loty i trafienia. Liczby, nazwy i opisy na karty są w `Weapons.Config`. Kod jest po angielsku.
-
-| Id | Nazwa | Co robi | Odstęp | Obrażenia | W grze |
-| --- | --- | --- | --- | --- | --- |
-| `Spear` | Spear | przebija kilka mobów w linii | 1,8 s | 18 | tak, na start |
-| `Boomerang` | Boomerang | przecina moby w locie i drugi raz, gdy wraca | 1,6 s | 7 | tak |
-| `OrbitStones` | Orbit Stones | kamienie krążą wokół gracza przez 3 s | 5 s | 7 za trafienie | tak |
-| `AcidFlask` | Acid Flask | kałuża kwasu rani przez 3 s | 4 s | 4 co 0,5 s | tak |
-| `ScatterShot` | Scatter Shot | wachlarz 5 pocisków na krótki dystans | 1,4 s | 5 za pocisk | nie |
-| `Seeker` | Seeker | goni najdalszego moba, bliższe omija | 1,2 s | 14 | nie |
-| `SparkChain` | Spark Chain | piorun skacze po 4 mobach, coraz słabszy | 1,6 s | 10 | nie |
-| `SpikeMine` | Spike Mine | zostawia miny, które wybuchają pod mobami | 2,5 s | 20 | nie |
-| `Meteor` | Meteor | po 1 s spada na największy tłum | 5 s | 30 | nie |
-| `Turret` | Turret | wieżyczka stoi 6 s i strzela sama | 8 s | 8 za strzał | nie |
-
-- `weapons:fire(id, gracz, hrp, obrażenia, poziom, dodatkowe)`: jeden atak. `false` oznacza brak celu, wtedy `Ataki` próbuje znowu po 0,2 s. `dodatkowe` to liczba przedmiotów Quiver: każdy dokłada włócznię, bumerang i butelkę kwasu.
-- `weapons:update(dt)` co klatkę, ale nie w pauzie. `weapons:clear(gracz)` na początku biegu i gdy gracz wychodzi z gry.
-- **Rysowanie:** serwer nie tworzy żadnych części. Mówi tylko, co się pojawiło, zmieniło albo zniknęło (`show` i `hide`, dalej przez `WeaponEvents`), a lot rysuje u siebie każdy gracz w `WeaponsView`. Na razie są to proste klocki.
-- **Kolejna broń z tabeli do gry:** dodaj jej kształt w `LOOKS` w `WeaponsView`, w `Weapons` wywołaj dla niej `show` (pociski `Shot` już to robią) i dopisz jej id do `WEAPONS_IN_GAME` w `Ataki`.
-- **Testy bez Robloksa:** `testy/run.sh` (potrzebny program `luau`).
+- PAUSE w panelu zatrzymuje moby i bronie (`Balance.paused`, dalej przez `Moby.pauza`), a gracz może chodzić.
 
 ### Kulki (kryształki expa)
 
@@ -147,7 +133,6 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | --- | --- |
 | `MobyWidok` | Rysuje moby z pakietów serwera, 0,1 s za serwerem, i ich wychodzenie z ziemi. Przesunięcie w dół i w bok dostaje główna część moba, więc wszystko, co jedzie za nią, wychodzi razem z nią. Trzęsienie to przesuw całego moba w lewo i w prawo, bez przechyłu. Póki mob wychodzi, kopia ma atrybut `Wychodzi`, a `MobyAnimacje` i `GolemView` nie biorą wtedy przesuwu za chód. Pył: jedna niewidoczna część `workspace.PylWychodzenia`, najwyżej `PYL_NA_SEKUNDE` cząstek na sekundę. Moba, na którego napiera gracz, rysuje odsuniętego o `pushed` z `MobCollision`. Kopia moba ma w atrybucie `Id` jego numer. |
 | `GolemView` | Dokłada golemom model, animacje, pył, iskry i biały błysk po trafieniu. Tempo chodu wynika z prawdziwej prędkości golema, a atak rusza 0,1 s po serwerze, tak jak cały widok mobów. Pył i iskry wychodzą przy znaczniku `Uderzenie` w animacji. |
-| `WeaponsView` | Rysuje bronie z modułu `Weapons`: włócznie, bumerangi, kamienie i kwas. |
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii. Wszystkie moby jednego rodzaju są w tej samej chwili kroku. Kopia z atrybutem `Wychodzi` (wychodzi z ziemi) nie chodzi. Tempo kroku liczy się samo z atrybutów wzoru `Predkosc` i `Scale` oraz z długości kroku (`KROK`), więc zmiana prędkości albo rozmiaru moba niczego tu nie wymaga. |
 | `KulkiWidok` | Rysuje kryształki i ich łączenie (`CrystalMerge`). Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop na wyczucie, lot, dodatkowe skoki, własna grawitacja gracza. Opis niżej. |
@@ -157,7 +142,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `Fog` | Mgła wokół gracza, na testach. Do 3 kafelków jest czysto, od 4 (`TILES`) nic nie widać. Kafelek dalej ozdoby i skrzynki nie są rysowane i nie rzucają cienia, a kolizje zostają. Włącza ją i wyłącza atrybut `Fog` na `workspace` (przycisk FOG w panelu admina), a stan na start ustawia `ON` w skrypcie. Inne skrypty czytają z `FogHideFrom`, ile studsów od gracza nic już nie widać (brak atrybutu: mgły nie ma). Oba atrybuty są tylko u klienta. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
-| `AdminPanel` | Panel admina, część bety. NO SHOOTING (atrybut gracza `Admin_NoShooting`) wstrzymuje nowe strzały broni tylko tego gracza, a to, co już leci albo leży, działa do końca. FREEZE MOBS zatrzymuje wszystkie moby (opis przy Moby). |
+| `AdminPanel` | Panel admina, część bety. NO SHOOTING (atrybut gracza `Admin_NoShooting`) jest dla nowych broni: na razie nic nie robi, bo broni nie ma. FREEZE MOBS zatrzymuje wszystkie moby (opis przy Moby). |
 | `AdminHitboxes` | Przycisk HITBOXES w panelu admina, część bety. Pokazuje liczby, którymi liczy serwer, a nie wygląd modeli. Zielona kula: tu trafiają bronie. Żółty walec: ciało moba, którego dotyk rani. Czerwone: ataki, czyli koło uderzenia golema w chwili, gdy serwer sprawdza, kto w nim stoi, i lecące żebro. Biały walec: gracz. Rani to, co żółte albo czerwone styka się z białym. Mob wychodzący z ziemi ma tylko zieloną kulę, tam, gdzie stanie. Niebieskie obręcze: tu gracz nie przejdzie, zatrzymuje się tam, gdzie jego obręcze stykają się z obręczami moba (`MobCollision`). Kształty stoją na kopiach mobów, czyli 0,1 s za serwerem. Rysowanych jest najwyżej 80 najbliższych mobów, do 60 studsów od gracza. Wyłączony przycisk niczego nie rysuje i nie liczy. |
 | `BalancePanel` | Przycisk BALANCE i okno panelu balansu z rozwijanymi kategoriami, część bety. Listę liczb dostaje z serwera. Gdy gracz wybiera kartę, okno chowa się pod karty. |
 | `BalanceSync` | Wpisuje liczby zmienione w panelu balansu do modułów u gracza, część bety. Działa u każdego, nie tylko u admina. |
@@ -181,7 +166,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - Granica prędkości: 7 prędkości biegu i 122 studsy/s.
 - Stan `Landed`: Humanoid ląduje za wcześnie, jeszcze nad ziemią, i zmienia wtedy prędkość. Dlatego `Movement` wyłącza ten stan tuż nad ziemią i sam go ustawia w chwili lądowania.
 - `JumpHeight` to 0,01. Prędkość w górę wpisuje skrypt, a przy zerze Roblox chowa przycisk skoku na telefonie.
-- Dodatkowe skoki: karta Air Jump (najwyżej 2 poziomy) i przedmiot Spring Socks (bez limitu). Tuż przed lądowaniem spacja jest bunnyhopem i nie zużywa dodatkowego skoku.
+- Dodatkowe skoki: przedmiot Spring Socks (bez limitu) i każda karta z polem `jumps` (na razie kart nie ma). Tuż przed lądowaniem spacja jest bunnyhopem i nie zużywa dodatkowego skoku.
 - Ślizg ma własną animację (`SLIDE_ANIMATION`, robi ją `budowanie/SlideAnimation.build.luau`), tylko dla postaci R15. Widzą ją wszyscy. Nie ma przejścia: postać od razu leży i od razu stoi. Pochylenie ciała razem ze zboczem dokłada skrypt i widzi je tylko sam gracz.
 - Prędkość liczy klient, jak przy zwykłym chodzeniu. Serwer jej nie sprawdza.
 
@@ -210,7 +195,6 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | `GolemAttacks` | serwer do klienta | który golem zaczął który atak, tworzone przy starcie gry |
 | `Knockback` | serwer do klienta | cios moba: punkt, od którego odepchnąć gracza, tworzone przy starcie gry |
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
-| `WeaponEvents` | serwer do klienta | co rysuje `WeaponsView`, tworzone przy starcie gry |
 | `BalanceEvents` | w obie strony | panel balansu (beta): lista liczb i zmiany, tworzone przy starcie gry |
 
 Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina. `ReplicatedStorage.BalanceShared` (Configuration, tworzona przy starcie gry) ma po jednym atrybucie na każdą zmienioną liczbę, którą czytają też skrypty graczy.

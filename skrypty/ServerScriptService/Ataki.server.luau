@@ -1,6 +1,7 @@
--- ServerScriptService.Ataki: automatyczne bronie, exp, levele i karty do wyboru (wersja testowa).
--- Gracz zaczyna z jedną bronią (LEVELS.startWeapon). Zabity mob zostawia kulkę z expem (Kulki), którą trzeba zebrać; po levelu gra staje
--- i gracz wybiera 1 z 3 kart: nową broń, ulepszenie broni albo ulepszenie postaci.
+-- ServerScriptService.Ataki: exp, levele, karty do wyboru, złoto, skrzynie i przedmioty (wersja testowa).
+-- Broni i kart na razie nie ma: wszystkie usunięto 26.12.2026, bo powstaną od nowa. Co musi zrobić nowa broń: szukaj niżej "bronie".
+-- Zabity mob zostawia kulkę z expem (Kulki), którą trzeba zebrać. Po levelu gra staje i gracz wybiera 1 z 3 kart
+-- z BalanceConfig.UPGRADES; dopóki ta tabela jest pusta, level tylko rośnie i nic nie staje.
 -- Moby dają też złoto, za które otwiera się skrzynie (model z otwieranym wiekiem) z losowymi przedmiotami.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -9,7 +10,6 @@ local RS = game:GetService("ReplicatedStorage")
 local Moby = require(script.Parent:WaitForChild("Moby"))
 local Mapa = require(script.Parent:WaitForChild("Mapa"))
 local Kulki = require(script.Parent:WaitForChild("Kulki"))
-local Weapons = require(script.Parent:WaitForChild("Weapons")) -- nowe bronie: co robią i ich liczby (Weapons.Config)
 
 -- liczby gracza, leveli, kart, przedmiotów i skrzyń; czytane na bieżąco, bo panel balansu (SSS.Balance) zmienia je w trakcie gry
 local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig"))
@@ -23,18 +23,6 @@ local function expNaLevel(level)
 	return math.max(1, LEVELS.exp + level * LEVELS.expPerLevel)
 end
 
--- bronie, które są teraz w grze (karty po levelu). Bolt, Aura i Slash są na razie wyjęte:
--- żeby wróciły, dopisz tu "Pocisk", "Aura" albo "Ciecie".
-local WEAPONS_IN_GAME = { "Spear", "Boomerang", "OrbitStones", "AcidFlask" }
--- statystyki broni na poziomie 1; każdy kolejny poziom: +30% obrażeń, -10% czasu między atakami (BalanceConfig.LEVELS)
-local BRONIE = {
-	Pocisk = { nazwa = "Bolt", opis = "Flies at the nearest enemy", co = 0.8, obrazenia = 10, predkosc = 60, zasieg = 60, promien = 1, coIlePoziomow = 2 },
-	Aura = { nazwa = "Aura", opis = "Hurts everything around you", co = 0.5, obrazenia = 4, promien = 8, promienCoPoziom = 1.5 },
-	Ciecie = { nazwa = "Slash", opis = "Cuts enemies in front of you", co = 1.5, obrazenia = 15, dlugosc = 12, dlugoscCoPoziom = 2, szerokosc = 5 },
-}
-for id, c in Weapons.Config do
-	BRONIE[id] = { nazwa = c.name, opis = c.description } -- obrażenia i odstęp czyta statBroni prosto z Weapons.Config
-end
 local ULEPSZENIA = BalanceConfig.UPGRADES
 
 -- złoto za moby i przedmioty ze skrzynek
@@ -49,34 +37,18 @@ local folder = workspace:FindFirstChild("Ataki") or Instance.new("Folder")
 folder.Name = "Ataki"
 folder.Parent = workspace
 
--- nowe bronie: serwer liczy trafienia (SSS.Weapons), a gracze rysują je u siebie (StarterPlayerScripts.WeaponsView)
-local weaponEvents = Instance.new("RemoteEvent") -- (id, wygląd) = pokaż albo zmień, samo (id) = usuń
-weaponEvents.Name = "WeaponEvents"
-weaponEvents.Parent = RS
-local weapons = Weapons.new({
-	enemiesInRadius = Moby.wPromieniu,
-	damage = Moby.obrazenia,
-	groundHeight = Mapa.wysokosc,
-	show = function(id, look)
-		weaponEvents:FireAllClients(id, look)
-	end,
-	hide = function(id)
-		weaponEvents:FireAllClients(id)
-	end,
-})
-
 ---------------------------------------------------------------- stan graczy
-local stan = {} -- [Player] = { bronie = {nazwa = poziom}, ulepszenia = {nazwa = poziom}, nastepny = {}, karty = nil, doWyboru = 0 }
+local stan = {} -- [Player] = { ulepszenia = {nazwa = poziom}, przedmioty = {id = ile}, karty = nil, doWyboru = 0 }
 
 local function nowyStan()
-	return { bronie = { [LEVELS.startWeapon] = 1 }, ulepszenia = {}, przedmioty = {}, otwarte = 0, nastepny = {}, karty = nil, doWyboru = 0 }
+	return { ulepszenia = {}, przedmioty = {}, otwarte = 0, karty = nil, doWyboru = 0 }
 end
 
 local function ile(s, id)
 	return s.przedmioty[id] or 0
 end
 
--- pauza: moby i bronie stoją, dopóki ktoś wybiera kartę albo ma otwarte okno skrzynki
+-- pauza: moby stoją, dopóki ktoś wybiera kartę albo ma otwarte okno skrzynki
 local function odswiezPauze()
 	local pauza = Balance.paused -- BETA: PAUSE w panelu balansu
 	for g, s in stan do
@@ -162,7 +134,6 @@ end
 
 local function reset(g)
 	stan[g] = nowyStan()
-	weapons:clear(g) -- to, co jeszcze leci albo leży z poprzedniego biegu
 	ustawExp(g, 0, 1)
 	g:SetAttribute("Zabite", 0)
 	g:SetAttribute("Zloto", 0)
@@ -190,34 +161,11 @@ for _, g in Players:GetPlayers() do
 end
 Players.PlayerRemoving:Connect(function(g)
 	stan[g] = nil
-	weapons:clear(g)
 	odswiezPauze()
 end)
 
-local function statBroni(s, nazwa)
-	local b, c = BRONIE[nazwa], Weapons.Config[nazwa]
-	local poz = s.bronie[nazwa]
-	local obrazenia, co = if c then c.damage else b.obrazenia, if c then c.cooldown else b.co
-	return obrazenia * (1 + LEVELS.weaponDamage) ^ (poz - 1) * mnoznikObrazen(s),
-		co * (1 - LEVELS.weaponCooldown) ^ (poz - 1) * mnoznikCzasu(s),
-		poz
-end
-
 local function losujKarty(s)
 	local pula = {}
-	for _, nazwa in WEAPONS_IN_GAME do
-		local b = BRONIE[nazwa]
-		local poz = s.bronie[nazwa]
-		if not poz then
-			table.insert(pula, { typ = "bron", id = nazwa, tytul = b.nazwa, opis = "NEW WEAPON: " .. b.opis })
-		elseif poz < LEVELS.maxWeaponLevel then
-			local opis = BalanceConfig.describe({
-				text = "+{damage} damage" .. (if LEVELS.weaponCooldown > 0 then ", faster attacks" else ""),
-				damage = LEVELS.weaponDamage,
-			})
-			table.insert(pula, { typ = "bron", id = nazwa, tytul = b.nazwa .. " " .. (poz + 1), opis = opis })
-		end
-	end
 	for nazwa, u in ULEPSZENIA do
 		local poz = s.ulepszenia[nazwa] or 0
 		if poz < u.max then
@@ -238,7 +186,7 @@ local function pokazKarty(g)
 	end
 	local karty = losujKarty(s)
 	if #karty == 0 then
-		s.doWyboru = 0 -- wszystko wymaksowane
+		s.doWyboru = 0 -- nie ma żadnych kart albo wszystko wymaksowane
 		return
 	end
 	s.doWyboru -= 1
@@ -253,16 +201,8 @@ end
 
 local function zastosuj(g, karta)
 	local s = stan[g]
-	if karta.typ == "bron" then
-		s.bronie[karta.id] = (s.bronie[karta.id] or 0) + 1
-	else
-		s.ulepszenia[karta.id] = (s.ulepszenia[karta.id] or 0) + 1
-		ustawZdrowie(g)
-		local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
-		if hum and karta.id == "Serce" then
-			hum.Health = hum.MaxHealth
-		end
-	end
+	s.ulepszenia[karta.id] = (s.ulepszenia[karta.id] or 0) + 1
+	ustawZdrowie(g)
 end
 
 levelUp.OnServerEvent:Connect(function(g, numer)
@@ -342,161 +282,12 @@ local function efekt(rozmiar, cf, kolor, ksztalt)
 	return p
 end
 
-local function zniknij(p, czas)
-	TweenService:Create(p, TweenInfo.new(czas), { Transparency = 1 }):Play()
-	task.delay(czas, function()
-		p:Destroy()
-	end)
-end
-
 ---------------------------------------------------------------- bronie
-local pociski = {} -- { czesc, kierunek, przelecial, obrazenia, gracz }
-
--- ziemia zatrzymuje wszystko, co rzucone albo wystrzelone (ta sama wysokość podłogi, po której chodzą moby)
-local function podZiemia(p)
-	return p.Y < Mapa.wysokosc(p.X, p.Z)
-end
-
--- czy na prostej od a do b nie ma ziemi (sprawdza punkt co ok. 1 studsa)
-local function czystyStrzal(a, b)
-	local n = math.ceil((b - a).Magnitude)
-	for i = 1, n do
-		if podZiemia(a:Lerp(b, i / n)) then
-			return false
-		end
-	end
-	return true
-end
-
--- najbliższe moby, w które da się trafić z punktu start (nie zasłania ich ziemia)
-local function najblizszeMoby(poz, zasieg, ile, start)
-	local lista = Moby.wPromieniu(poz, zasieg)
-	table.sort(lista, function(a, b)
-		return (a.Position - poz).Magnitude < (b.Position - poz).Magnitude
-	end)
-	local wynik = {}
-	for _, mob in lista do
-		if #wynik >= ile then
-			break
-		end
-		if czystyStrzal(start, mob.Position) then
-			table.insert(wynik, mob)
-		end
-	end
-	return wynik
-end
-
-local function pocisk(g, hrp, obr, poz)
-	local b = BRONIE.Pocisk
-	-- poziom 2: 2 pociski, poziom 4: 3 pociski (coIlePoziomow), każdy Kołczan +1
-	local liczba = 1 + math.floor(poz / b.coIlePoziomow) + dodatkowePociski(stan[g])
-	local start = hrp.Position - Vector3.new(0, 1.5, 0) -- ok. 1.5 nad stopami (mapa ma różne wysokości)
-	for _, cel in najblizszeMoby(hrp.Position, b.zasieg, liczba, start) do
-		local kier = cel.Position - start -- prosto w środek moba, także w górę i w dół
-		if kier.Magnitude > 0.01 then
-			local p = efekt(Vector3.one, CFrame.new(start), Color3.fromRGB(90, 200, 255), Enum.PartType.Ball)
-			table.insert(pociski, { czesc = p, kierunek = kier.Unit, przelecial = 0, obrazenia = obr, gracz = g })
-		end
-	end
-end
-
-local function aura(g, hrp, obr, poz)
-	local promien = BRONIE.Aura.promien + (poz - 1) * BRONIE.Aura.promienCoPoziom
-	local srodek = hrp.Position
-	for _, mob in Moby.wPromieniu(srodek, promien) do
-		Moby.obrazenia(mob, obr, g)
-	end
-	local k = efekt(
-		Vector3.new(0.2, promien * 2, promien * 2),
-		CFrame.new(srodek.X, srodek.Y - 2.85, srodek.Z) * CFrame.Angles(0, 0, math.rad(90)),
-		Color3.fromRGB(255, 220, 80),
-		Enum.PartType.Cylinder
-	)
-	k.Transparency = 0.6
-	zniknij(k, 0.3)
-end
-
-local function ciecie(g, hrp, obr, poz)
-	local b = BRONIE.Ciecie
-	local dlugosc = b.dlugosc + (poz - 1) * b.dlugoscCoPoziom
-	local przod = hrp.CFrame.LookVector * Vector3.new(1, 0, 1)
-	if przod.Magnitude < 0.01 then
-		return
-	end
-	-- od poziomu 3 tnie też do tyłu
-	local kierunki = poz >= 3 and { przod.Unit, -przod.Unit } or { przod.Unit }
-	for _, kier in kierunki do
-		local srodek = hrp.Position + kier * (dlugosc / 2)
-		local cf = CFrame.lookAt(srodek, srodek + kier)
-		for _, mob in Moby.wPromieniu(srodek, dlugosc / 2 + b.szerokosc) do
-			local lok = cf:PointToObjectSpace(mob.Position)
-			local r = mob.Size.X / 2
-			if math.abs(lok.X) <= b.szerokosc / 2 + r and math.abs(lok.Z) <= dlugosc / 2 + r then
-				Moby.obrazenia(mob, obr, g)
-			end
-		end
-		local e = efekt(Vector3.new(b.szerokosc, 0.3, dlugosc), cf, Color3.new(1, 1, 1))
-		e.Transparency = 0.3
-		zniknij(e, 0.2)
-	end
-end
-
--- broń może zwrócić false: nie było w co strzelić
-local FUNKCJE = { Pocisk = pocisk, Aura = aura, Ciecie = ciecie }
-for id in Weapons.Config do
-	FUNKCJE[id] = function(g, hrp, obr, poz)
-		return weapons:fire(id, g, hrp, obr, poz, dodatkowePociski(stan[g]))
-	end
-end
-
----------------------------------------------------------------- pętle
-RunService.Heartbeat:Connect(function(dt)
-	if Moby.pauza then
-		return
-	end
-	weapons:update(dt)
-	local b = BRONIE.Pocisk
-	for i = #pociski, 1, -1 do
-		local pc = pociski[i]
-		local krok = b.predkosc * dt
-		local nowa = pc.czesc.Position + pc.kierunek * krok
-		pc.przelecial += krok
-		pc.czesc.CFrame = CFrame.new(nowa)
-		local wZiemi = podZiemia(nowa)
-		local trafiony = not wZiemi and Moby.wPromieniu(nowa, b.promien)[1]
-		if trafiony or wZiemi or pc.przelecial >= b.zasieg then
-			if trafiony then
-				Moby.obrazenia(trafiony, pc.obrazenia, pc.gracz)
-			end
-			pc.czesc:Destroy()
-			table.remove(pociski, i)
-		end
-	end
-end)
-
-RunService.Heartbeat:Connect(function()
-	if Moby.pauza then
-		return
-	end
-	local teraz = os.clock()
-	for g, s in stan do
-		local postac = g.Character
-		local hum = postac and postac:FindFirstChildOfClass("Humanoid")
-		local hrp = postac and postac:FindFirstChild("HumanoidRootPart")
-		-- BETA: NO SHOOTING w panelu admina wstrzymuje tylko nowe strzały, to, co już leci, leci dalej
-		if hum and hrp and hum.Health > 0 and not g:GetAttribute("Admin_NoShooting") then
-			for nazwa in s.bronie do
-				if teraz >= (s.nastepny[nazwa] or 0) then
-					local obr, co, poz = statBroni(s, nazwa)
-					s.nastepny[nazwa] = teraz + co
-					if FUNKCJE[nazwa](g, hrp, obr, poz) == false then
-						s.nastepny[nazwa] = teraz + 0.2 -- bez celu nie czeka całego odstępu, tylko zaraz próbuje znowu
-					end
-				end
-			end
-		end
-	end
-end)
+-- Na razie nie ma żadnej, stare są w wersji 275 miejsca. Nowa broń:
+--   - trafia przez Moby.wPromieniu i Moby.obrazenia(mob, ile, gracz); wtedy działają złoto, exp i ONE HIT KILL z panelu admina
+--   - liczy przedmioty gracza: obrażenia * mnoznikObrazen(s), odstęp * mnoznikCzasu(s), pociski + dodatkowePociski(s)
+--   - stoi, gdy Moby.pauza, i nie zaczyna strzału, gdy gracz ma atrybut Admin_NoShooting (NO SHOOTING w panelu admina)
+--   - pokazuje się w panelu BALANCE po dopisaniu jej w SSS.Balance
 
 ---------------------------------------------------------------- skrzynki z przedmiotami
 local lup = RS:WaitForChild("Lup") -- serwer -> klient: okienko z łupem albo komunikat
@@ -864,11 +655,8 @@ end)
 -- bieżąco; niżej jest tylko to, co po zmianie trzeba odświeżyć u tych, którzy już grają
 Balance.start({
 	isAdmin = jestAdminem,
-	oldWeapons = BRONIE,
-	weaponsInGame = WEAPONS_IN_GAME,
 	pause = odswiezPauze,
 	players = function()
-		local teraz = os.clock()
 		for g, s in stan do
 			ustawZdrowie(g)
 			updateMovement(g)
@@ -877,10 +665,6 @@ Balance.start({
 			local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 			if hum and not s.karty and not s.lup then
 				hum.WalkSpeed = predkoscBiegu(s)
-			end
-			for nazwa, kiedy in s.nastepny do -- broń z krótszym odstępem nie czeka do końca starego
-				local _, co = statBroni(s, nazwa)
-				s.nastepny[nazwa] = math.min(kiedy, teraz + co)
 			end
 			dodajExp(g, 0) -- pasek expa; gdy próg spadł, od razu level
 		end
