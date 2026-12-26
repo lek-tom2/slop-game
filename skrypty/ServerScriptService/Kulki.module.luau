@@ -2,8 +2,9 @@
 -- Serwer pamięta tylko pozycję i exp każdego (bez części w świecie) i sprawdza, kto do niego podszedł.
 -- Wygląd rysuje gracz: StarterPlayerScripts.KulkiWidok. Exp dostaje ten, kto kryształek zebrał,
 -- ale dopiero gdy kryształek do niego doleci (M.LOT sekund; w pauzie lot stoi).
--- Jeden mob zostawia jeden kryształek z całym swoim expem, a kolor wynika z tego, ile expa jest w środku.
---   Kulki.upusc(pozycjaMoba, exp)       -- kryształek spada na ziemię pod mobem
+-- Jeden mob zostawia jeden kryształek z całym swoim expem, a kolor wynika z tego, ile expa jest w środku. Więcej kryształków
+-- z jednego moba daje tylko pismo expa (SSS.Ataki).
+--   Kulki.upusc(pozycjaMoba, exp, ile)  -- kryształek spada na ziemię pod mobem; ile = kilka takich samych obok siebie
 --   Kulki.start(function(gracz, exp) end) -- co zrobić z zebranym expem
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -23,6 +24,7 @@ M.CZERWONY = 25 -- a od tylu czerwony
 M.LACZ_PO = 180 -- po tylu sekundach gry kryształek wlatuje w najbliższy i oddaje mu exp, a tamten liczy czas od nowa
 
 local NAD_ZIEMIA = 1.1 -- środek kryształka nad podłożem
+local OBOK = 2 -- studsów od pierwszego kryształka leżą następne z tego samego moba
 local SKALA = 32 -- pozycje wysyłane w 1/32 studsa, jak przy mobach
 
 local zdalne = RS:FindFirstChild("KulkiZdarzenia") or Instance.new("RemoteEvent")
@@ -116,13 +118,26 @@ local function podloze(p)
 	return grunt
 end
 
-function M.upusc(pozycja, exp)
+function M.upusc(pozycja, exp, ile)
 	if exp <= 0 then
 		return
 	end
-	dodaj(pozycja.X, podloze(pozycja) + NAD_ZIEMIA, pozycja.Z, exp, czasGry)
-	if liczba > M.MAX then
-		polacz(0)
+	local y = podloze(pozycja)
+	local kat = math.random() * 2 * math.pi
+	for i = 1, ile or 1 do
+		local p, h = pozycja, y
+		if i > 1 then
+			kat += 2.4 -- kolejne dookoła, nigdy dwa w tym samym miejscu
+			p = pozycja + Vector3.new(math.cos(kat), 0, math.sin(kat)) * OBOK
+			h = podloze(p)
+			if math.abs(h - y) > 3 then
+				p, h = pozycja, y -- za krawędzią albo na ścianie: zostaje pod mobem
+			end
+		end
+		dodaj(p.X, h + NAD_ZIEMIA, p.Z, exp, czasGry)
+		if liczba > M.MAX then
+			polacz(0)
+		end
 	end
 end
 

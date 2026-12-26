@@ -14,13 +14,17 @@ local event = (RS:FindFirstChild("DamageNumbers") or Instance.new("UnreliableRem
 event.Name = "DamageNumbers"
 event.Parent = RS
 
-type Batch = { taken: number, dealt: { [number]: number }, enemies: number } -- dealt[enemy id] = damage, enemies = how many ids
+type Batch = {
+	taken: number, blocked: number, -- what the HP of the player lost and what the shield took instead
+	dealt: { [number]: number }, enemies: number, -- dealt[enemy id] = damage, enemies = how many ids
+	crits: { [number]: boolean }, -- [enemy id] = one of these hits was a crit
+}
 local batches: { [Player]: Batch } = {}
 
 local function batchOf(player: Player): Batch
 	local batch = batches[player]
 	if not batch then
-		batch = { taken = 0, dealt = {}, enemies = 0 }
+		batch = { taken = 0, blocked = 0, dealt = {}, enemies = 0, crits = {} }
 		batches[player] = batch
 	end
 	return batch
@@ -29,7 +33,7 @@ end
 local DamageNumbers = {}
 
 -- enemyId = the id under which the players know this enemy (idMoba in Moby)
-function DamageNumbers.dealt(player: Player?, enemyId: number, amount: number)
+function DamageNumbers.dealt(player: Player?, enemyId: number, amount: number, crit: boolean?)
 	if not player then
 		return
 	end
@@ -40,11 +44,18 @@ function DamageNumbers.dealt(player: Player?, enemyId: number, amount: number)
 	elseif batch.enemies < MAX_ENEMIES then
 		batch.enemies += 1
 		batch.dealt[enemyId] = amount
+	else
+		return
+	end
+	if crit then
+		batch.crits[enemyId] = true
 	end
 end
 
-function DamageNumbers.taken(player: Player, amount: number)
-	batchOf(player).taken += amount
+function DamageNumbers.taken(player: Player, amount: number, blocked: number)
+	local batch = batchOf(player)
+	batch.taken += amount
+	batch.blocked += blocked
 end
 
 local untilSend = 0
@@ -65,12 +76,12 @@ RunService.Heartbeat:Connect(function(dt)
 			local b, o = buffer.create(batch.enemies * 6), 0
 			for id, amount in batch.dealt do
 				buffer.writeu16(b, o, id)
-				buffer.writef32(b, o + 2, amount)
+				buffer.writef32(b, o + 2, if batch.crits[id] then -amount else amount) -- below zero = a crit
 				o += 6
 			end
 			dealt = b
 		end
-		event:FireClient(player, batch.taken, dealt)
+		event:FireClient(player, batch.taken, dealt, batch.blocked)
 	end
 end)
 

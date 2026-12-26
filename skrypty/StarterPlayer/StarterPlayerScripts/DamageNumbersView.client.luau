@@ -1,6 +1,6 @@
 --!strict
 -- StarterPlayerScripts.DamageNumbersView: the numbers that pop up above an enemy this player hurts and above the player when
--- something hurts them. SSS.DamageNumbers says who lost how much, the look is in ReplicatedStorage.DamageNumbersConfig.
+-- something hits them. SSS.DamageNumbers says who lost how much, the look is in ReplicatedStorage.DamageNumbersConfig.
 -- All numbers are labels in one ScreenGui: a label stands on whole pixels, so the pixel font stays sharp, and after use it
 -- waits for the next hit. A number follows the body that MobyWidok draws; when the body is gone, it stays where the body was.
 local GuiService = game:GetService("GuiService")
@@ -55,7 +55,8 @@ type Number = {
 	label: TextLabel,
 	outline: UIStroke,
 	textSize: number, fade: number, -- what the label shows now
-	look: any, -- C.ENEMY or C.PLAYER
+	look: any, -- one of the looks in the config
+	ofEnemy: boolean, -- above an enemy, not above the player
 	body: BasePart,
 	height: number, -- studs from the middle of the body up to the number
 	place: Vector3, -- in the world
@@ -87,7 +88,7 @@ end
 local function release(number: Number)
 	number.label.Visible = false
 	table.insert(spare, number)
-	if number.look == C.ENEMY then
+	if number.ofEnemy then
 		aboveEnemies -= 1
 	end
 end
@@ -98,7 +99,7 @@ local function makeRoom(): boolean
 		return true
 	end
 	local oldest = 1
-	while numbers[oldest].look ~= C.ENEMY do
+	while not numbers[oldest].ofEnemy do
 		oldest += 1
 	end
 	if numbers[oldest].age < C.MIN_TIME then
@@ -115,6 +116,7 @@ local function barHeight(): number
 end
 
 local function popUp(body: BasePart, amount: number, look: any)
+	local ofEnemy = look == C.ENEMY or look == C.CRIT
 	local camera = workspace.CurrentCamera
 	local view = camera.ViewportSize
 	-- the visible golem is taller than its body
@@ -123,7 +125,7 @@ local function popUp(body: BasePart, amount: number, look: any)
 	local p = camera:WorldToViewportPoint(place)
 	local steps = math.clamp(math.round(view.Y / C.SCREEN_PER_STEP), C.MIN_STEPS, C.MAX_STEPS) + look.BIGGER
 	local bar = barHeight()
-	if look == C.ENEMY then
+	if ofEnemy then
 		if p.Z < 1 or p.X < 0 or p.X > view.X or p.Y > view.Y then
 			return -- this enemy is not on the screen
 		end
@@ -149,29 +151,33 @@ local function popUp(body: BasePart, amount: number, look: any)
 
 	local number = table.remove(spare) or newNumber()
 	local size = steps * STEP
-	number.look, number.body, number.height, number.place = look, body, height, place
+	number.look, number.ofEnemy, number.body, number.height, number.place = look, ofEnemy, body, height, place
 	number.size, number.lane, number.age = size, lane, 0
 	number.top = if p.Y < bar then bar + math.ceil((1 + C.RISE) * size) else -math.huge
-	number.label.Text = tostring(math.max(1, math.round(amount)))
+	number.label.Text = math.max(1, math.round(amount)) .. (look.END or "")
 	number.label.TextColor3 = look.COLOR
-	number.label.ZIndex = if look == C.PLAYER then 1000 else math.max(1, 999 - math.round(p.Z)) -- the nearest one on top
+	number.label.ZIndex = if ofEnemy then math.max(1, 999 - math.round(p.Z)) else 1000 -- the nearest one on top
 	number.outline.Thickness = math.max(2, math.round(size / 14))
 	table.insert(numbers, number)
 end
 
-damageEvent.OnClientEvent:Connect(function(taken: number, dealt: buffer?)
+damageEvent.OnClientEvent:Connect(function(taken: number, dealt: buffer?, blocked: number)
 	if dealt then
 		for o = 0, buffer.len(dealt) - 6, 6 do
 			local body = bodies[buffer.readu16(dealt, o)]
 			if body then
-				popUp(body, buffer.readf32(dealt, o + 2), C.ENEMY)
+				local amount = buffer.readf32(dealt, o + 2) -- below zero = a crit
+				popUp(body, math.abs(amount), if amount < 0 then C.CRIT else C.ENEMY)
 			end
 		end
 	end
 	local character = player.Character
-	if taken > 0 and character then
-		local head = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
-		if head and head:IsA("BasePart") then
+	local head = character and (character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart"))
+	if head and head:IsA("BasePart") then
+		if blocked > 0 then
+			popUp(head, blocked, C.SHIELD)
+		end
+		if taken > 0 then
 			popUp(head, taken, C.PLAYER)
 		end
 	end
@@ -185,7 +191,7 @@ local function draw(number: Number, camera: Camera)
 	local p = camera:WorldToViewportPoint(number.place)
 	local x, y = p.X, p.Y
 	if p.Z < 1 then
-		if number.look == C.ENEMY then
+		if number.ofEnemy then
 			label.Visible = false -- behind the camera
 			return
 		end

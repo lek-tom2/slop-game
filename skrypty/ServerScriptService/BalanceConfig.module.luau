@@ -12,7 +12,12 @@ B.PLAYER = {
 	health = 100, -- max HP at the start of a run
 	regen = 0.01, -- part of the max HP that comes back every second (StarterCharacterScripts.Health)
 	speed = 16, -- MoveSpeed; he runs RUN_SPEED (RS.MovementConfig) times this
-	maxArmor = 0.8, -- armor takes away at most this part of the damage; LoadoutHUD has the same number
+	critChance = 0.05, -- how often a hit of a weapon is a crit...
+	critDamage = 2, -- ...and how many times more damage it does then; cards add to both
+	lifestealHeal = 1, -- HP that comes back when lifesteal works; lifesteal itself is the chance for it with every hit
+	shieldDelay = 5, -- the shield starts to come back when nothing has hit him for so many seconds...
+	shieldTime = 4, -- ...and an empty one is full again after so many more
+	maxArmor = 0.8, -- armor takes away at most this part of the damage
 	immunity = 0.3, -- after a hit nothing hurts him this long, except a slam of a golem
 }
 
@@ -20,20 +25,75 @@ B.LEVELS = {
 	exp = 5, -- the next level needs exp + expPerLevel x level
 	expPerLevel = 5,
 	cards = 3, -- to choose from after a level; the window has room for 3
-	slots = 4, -- kinds of upgrades one player can have; the HUD has room for 4
+	slots = 4, -- a player can have so many different scrolls and as many weapons; the HUD has room for 4 of each
 }
 
----------------------------------------------------------------- cards and items
--- What they can change: damage, speed, gold, cooldown (time between attacks) and armor are parts (0.1 = 10%); health, jumps,
--- healPerKill and projectiles are numbers. Two of the same item count twice.
--- text: {damage} is replaced by the number, {jumps|jump} by the number with the word in the singular or plural.
+---------------------------------------------------------------- what cards and items can change
+-- Both use the same names, and SSS.PlayerStats adds everything up. Parts, 0.1 = 10%:
+--   damage, attackSpeed, critChance, critDamage, speed, lifesteal, gold, luck (better cards and chest items come more often),
+--   exp (more crystals), difficulty (more enemies, and they come faster); armor and cooldown (time between attacks) take their
+--   part of what is left each time, so they never reach 100%
+-- Numbers: health, shield, regen (HP per second), projectiles, jumps, healPerKill
+local PERCENT = {
+	damage = true, attackSpeed = true, critChance = true, critDamage = true, speed = true, lifesteal = true, armor = true,
+	gold = true, exp = true, difficulty = true, luck = true, cooldown = true,
+}
 
--- cards after a level. There are none now: all were removed on 2026-12-26 and will be made again. While this is empty,
--- a new level shows no cards and does not stop the game. One entry is enough for a new card:
---   Id = { name = "Name", text = "+{speed} move speed", speed = 0.1, max = 5 }, -- max = how many levels
-B.UPGRADES = {} :: { [string]: any }
+---------------------------------------------------------------- cards after a new level
+-- Every card has a quality, like items from chests: a better one gives bigger numbers, and a card of a weapon also more
+-- different stats at once (stats). chance = how often it comes, out of the sum of all; luck moves it to the better ones.
+B.CARD_RARITIES = {
+	{ name = "Uncommon", chance = 60, stats = 1, color = Color3.fromRGB(86, 227, 162) },
+	{ name = "Rare", chance = 28, stats = 2, color = Color3.fromRGB(70, 140, 255) },
+	{ name = "Epic", chance = 10, stats = 2, color = Color3.fromRGB(170, 70, 255) },
+	{ name = "Legendary", chance = 2, stats = 3, color = Color3.fromRGB(255, 170, 0) },
+}
 
--- items from chests. icon = picture in the chest window ("rbxassetid://..."); without it there is an emoji from RS.ItemIcons (beta)
+-- how a card writes what it gives. {damage} is replaced by the number, {projectiles|projectile} by the number with the word in
+-- the singular or plural
+B.CARD_TEXT = {
+	damage = "+{damage} damage",
+	attackSpeed = "+{attackSpeed} attack speed",
+	critChance = "+{critChance} crit chance",
+	critDamage = "+{critDamage} crit damage",
+	speed = "+{speed} move speed",
+	projectiles = "+{projectiles|projectile}",
+	lifesteal = "+{lifesteal} chance to heal with a hit",
+	shield = "+{shield} shield",
+	armor = "-{armor} damage taken",
+	health = "+{health} max HP",
+	regen = "+{regen} HP per second",
+	gold = "+{gold} gold from enemies",
+	exp = "+{exp} crystals from enemies",
+	difficulty = "+{difficulty} enemies, coming {difficulty} faster",
+	luck = "+{luck} luck: better cards and items",
+}
+
+-- The cards themselves. stats = what they give, one number for each quality; 0 = the card never comes in this quality.
+-- max = how many times a player can take it; icon = its picture (RS.GameIcons).
+-- These are the scrolls: each one gives a player a single stat, for all his weapons.
+-- weapon = true is a card of a weapon: the first one gives the weapon, the next ones make only this weapon better.
+B.UPGRADES = {
+	Damage = { name = "Damage", icon = "Damage", max = 99, stats = { damage = { 0.1, 0.15, 0.2, 0.3 } } },
+	AttackSpeed = { name = "Attack Speed", icon = "AttackSpeed", max = 99, stats = { attackSpeed = { 0.08, 0.12, 0.16, 0.24 } } },
+	CritChance = { name = "Crit Chance", icon = "CritChance", max = 99, stats = { critChance = { 0.05, 0.07, 0.1, 0.15 } } },
+	CritDamage = { name = "Crit Damage", icon = "CritDamage", max = 99, stats = { critDamage = { 0.2, 0.3, 0.4, 0.6 } } },
+	MoveSpeed = { name = "Move Speed", icon = "MoveSpeed", max = 99, stats = { speed = { 0.05, 0.07, 0.1, 0.15 } } },
+	Projectiles = { name = "Projectiles", icon = "Projectiles", max = 5, stats = { projectiles = { 0, 1, 2, 3 } } },
+	Lifesteal = { name = "Lifesteal", icon = "Lifesteal", max = 99, stats = { lifesteal = { 0.05, 0.07, 0.1, 0.15 } } },
+	Shield = { name = "Shield", icon = "Shield", max = 99, stats = { shield = { 10, 15, 20, 30 } } },
+	Armor = { name = "Armor", icon = "Armor", max = 99, stats = { armor = { 0.05, 0.07, 0.1, 0.15 } } },
+	MaxHP = { name = "Max HP", icon = "MaxHP", max = 99, stats = { health = { 20, 30, 40, 60 } } },
+	Regeneration = { name = "Regeneration", icon = "Regeneration", max = 99, stats = { regen = { 0.5, 0.75, 1, 1.5 } } },
+	Gold = { name = "Gold", icon = "Gold", max = 99, stats = { gold = { 0.15, 0.2, 0.3, 0.45 } } },
+	Exp = { name = "Exp", icon = "Exp", max = 99, stats = { exp = { 0.1, 0.15, 0.2, 0.3 } } },
+	Difficulty = { name = "Difficulty", icon = "Difficulty", max = 99, stats = { difficulty = { 0.1, 0.15, 0.2, 0.3 } } },
+	Luck = { name = "Luck", icon = "Luck", max = 99, stats = { luck = { 0.1, 0.15, 0.2, 0.3 } } },
+} :: { [string]: any }
+
+---------------------------------------------------------------- chests
+-- What is inside. Two of the same item count twice. text works like in CARD_TEXT.
+-- icon = picture in the chest window ("rbxassetid://..."); without it there is an emoji from RS.ItemIcons (beta)
 B.ITEMS = {
 	{ id = "Kamyk", name = "Lucky Pebble", rarity = "Common", text = "+{damage} damage", damage = 0.1 },
 	{ id = "Sandaly", name = "Light Sandals", rarity = "Common", text = "+{speed} move speed", speed = 0.1 },
@@ -50,9 +110,7 @@ B.ITEMS = {
 	{ id = "SerceSmoka", name = "Dragon Heart", rarity = "Legendary", text = "+{health} max HP, +{speed} speed", health = 50, speed = 0.1 },
 }
 
-local PERCENT = { damage = true, speed = true, gold = true, cooldown = true, armor = true }
-
--- the text of a card or an item with its numbers
+-- the text of an item with its numbers
 function B.describe(entry)
 	local text = string.gsub(entry.text, "{(%a+)|?(%a*)}", function(stat, noun)
 		local value = entry[stat]
@@ -62,15 +120,22 @@ function B.describe(entry)
 	-- a number below zero turns the sign around: "+-10%" is "-10%" and "--8%" is "+8%"
 	return (string.gsub(string.gsub(text, "%+%-", "-"), "%-%-", "+"))
 end
+-- the text of a level card: one line for every stat it gives in this quality
+function B.describeCard(entry, quality: number, stats: { string }): string
+	local lines = {}
+	for _, stat in stats do
+		table.insert(lines, B.describe({ text = B.CARD_TEXT[stat], [stat] = entry.stats[stat][quality] }))
+	end
+	return table.concat(lines, "\n")
+end
 
----------------------------------------------------------------- chests
 B.CHESTS = {
 	cost = 10, -- gold for the first chest...
 	growth = 2, -- ...and each next one costs this many times more (10, 20, 40...)
 	count = 50, -- on the map from the start; opened ones are not replaced
 	openDistance = 10,
 }
--- how often an item of this rarity comes out: chance out of the sum of all chances
+-- how often an item of this rarity comes out: chance out of the sum of all chances; luck moves it to the better ones
 B.RARITIES = {
 	{ name = "Common", chance = 60, color = Color3.fromRGB(86, 227, 162) },
 	{ name = "Rare", chance = 28, color = Color3.fromRGB(70, 140, 255) },
@@ -90,6 +155,7 @@ B.WAVES = {
 	first = 1, -- enemies in a wave at the start; one more every moreEvery seconds
 	moreEvery = 45,
 	healthEvery = 180, -- a new enemy has 100% more HP for every healthEvery seconds of the run
+	mostWithDifficulty = 400, -- the difficulty scroll raises the limit of living enemies (Moby.MAX_MOBOW) at most to this
 }
 
 return B
