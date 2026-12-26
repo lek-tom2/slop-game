@@ -1,9 +1,9 @@
 -- ServerScriptService.Ataki: exp, levele, karty do wyboru, złoto, skrzynie i przedmioty (wersja testowa).
 -- Zabity mob zostawia kulkę z expem (Kulki), którą trzeba zebrać. Po levelu gra staje i gracz wybiera 1 z 3 kart
--- z BalanceConfig.UPGRADES: na razie to pisma, z których każde daje jedną statystykę. Co wypada, losuje SSS.Loot,
+-- z BalanceConfig.UPGRADES: pismo daje jedną statystykę, a karta broni broń albo ulepszenie tylko do niej. Co wypada, losuje SSS.Loot,
 -- a co gracz ma i co mu to razem daje, liczy SSS.PlayerStats.
 -- Moby dają też złoto, za które otwiera się skrzynie (model z otwieranym wiekiem) z losowymi przedmiotami.
--- Broni na razie nie ma: stare usunięto 26.12.2026, bo powstaną od nowa. Co musi zrobić nowa: szukaj niżej "bronie".
+-- Bronie strzelają same: co robi która, liczy SSS.Weapons, a rysuje ją gracz (StarterPlayerScripts.WeaponsView).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
@@ -15,6 +15,7 @@ local Kulki = require(script.Parent:WaitForChild("Kulki"))
 local PlayerStats = require(script.Parent:WaitForChild("PlayerStats"))
 local PlayerShield = require(script.Parent:WaitForChild("PlayerShield"))
 local Loot = require(script.Parent:WaitForChild("Loot"))
+local Weapons = require(script.Parent:WaitForChild("Weapons"))
 
 -- liczby gracza, leveli, kart, przedmiotów i skrzyń; czytane na bieżąco, bo panel balansu (SSS.Balance) zmienia je w trakcie gry
 local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig"))
@@ -41,6 +42,23 @@ end
 local folder = workspace:FindFirstChild("Ataki") or Instance.new("Folder")
 folder.Name = "Ataki"
 folder.Parent = workspace
+
+---------------------------------------------------------------- bronie: skąd wiedzą o mobach, ziemi i graczu
+local weaponEvents = Instance.new("RemoteEvent") -- serwer -> klient: zaczął się atak, który trzeba narysować
+weaponEvents.Name = "WeaponEvents"
+weaponEvents.Parent = RS
+local weapons = Weapons.new({
+	enemiesInRadius = Moby.wPromieniu,
+	groundHeight = Mapa.wysokosc,
+	level = PlayerStats.cardLevel,
+	card = PlayerStats.card,
+	cooldown = PlayerStats.cooldown,
+	projectiles = PlayerStats.projectiles,
+	hit = PlayerStats.hit,
+	show = function(look)
+		weaponEvents:FireAllClients(look)
+	end,
+})
 
 ---------------------------------------------------------------- stan graczy
 -- [Player] = { otwarte = ile skrzyń, zlotoDokladne = z ułamkami, karty = z czego teraz wybiera, doWyboru = ile razy jeszcze
@@ -152,7 +170,11 @@ end
 
 local function reset(g)
 	stan[g] = nowyStan()
+	weapons:clear(g)
 	PlayerStats.reset(g)
+	if ULEPSZENIA[LEVELS.startWeapon] then
+		PlayerStats.addCard(g, LEVELS.startWeapon, 1, {})
+	end
 	PlayerShield.reset(g)
 	ustawExp(g, 0, 1)
 	g:SetAttribute("Zabite", 0)
@@ -179,6 +201,7 @@ for _, g in Players:GetPlayers() do
 end
 Players.PlayerRemoving:Connect(function(g)
 	stan[g] = nil
+	weapons:clear(g)
 	PlayerStats.forget(g)
 	odswiezPauze()
 end)
@@ -295,13 +318,21 @@ local function efekt(rozmiar, cf, kolor, ksztalt)
 end
 
 ---------------------------------------------------------------- bronie
--- Na razie nie ma żadnej, stare są w wersji 275 miejsca. Nowa broń:
---   - daje ją karta z weapon = true w BalanceConfig.UPGRADES; gracz ma ją, gdy PlayerStats.cardLevel(gracz, id) > 0
---   - trafia przez PlayerStats.hit(gracz, mob, obrażenia): są w tym obrażenia gracza, kryty i wampiryzm, a także złoto, exp
---     i ONE HIT KILL z panelu admina
---   - czeka PlayerStats.cooldown(gracz, sekundy) i strzela o PlayerStats.projectiles(gracz) pocisków więcej
---   - stoi, gdy Moby.pauza, i nie zaczyna strzału, gdy gracz ma atrybut Admin_NoShooting (NO SHOOTING w panelu admina)
---   - liczby dopisuje w SSS.Balance, żeby były w panelu BALANCE; do slotu na HUD i do okna kart wchodzi sama
+-- Gracz ma broń, gdy wziął jej kartę; pierwszą, LEVELS.startWeapon, dostaje na początku biegu (reset). Pauza zatrzymuje
+-- bronie, a NO SHOOTING z panelu admina tylko nowe ataki. Jak dodać następną broń, jest na górze SSS.Weapons.
+RunService.Heartbeat:Connect(function(dt)
+	if Moby.pauza then
+		return
+	end
+	weapons:update(dt)
+	for g in stan do
+		local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
+		local root = hum and hum.Health > 0 and g.Character:FindFirstChild("HumanoidRootPart")
+		if root and not g:GetAttribute("Admin_NoShooting") then
+			weapons:fire(g, root)
+		end
+	end
+end)
 
 ---------------------------------------------------------------- skrzynki z przedmiotami
 local lup = RS:WaitForChild("Lup") -- serwer -> klient: okienko z łupem albo komunikat

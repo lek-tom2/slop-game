@@ -26,6 +26,7 @@ B.LEVELS = {
 	expPerLevel = 5,
 	cards = 3, -- to choose from after a level; the window has room for 3
 	slots = 4, -- a player can have so many different scrolls and as many weapons; the HUD has room for 4 of each
+	startWeapon = "Scythe", -- the weapon a run begins with (an id from UPGRADES); without one nobody could kill the first enemy
 }
 
 ---------------------------------------------------------------- what cards and items can change
@@ -34,9 +35,10 @@ B.LEVELS = {
 --   exp (more crystals), difficulty (more enemies, and they come faster); armor and cooldown (time between attacks) take their
 --   part of what is left each time, so they never reach 100%
 -- Numbers: health, shield, regen (HP per second), projectiles, jumps, healPerKill
+-- Only from the cards of a weapon, for this weapon: size, a part too
 local PERCENT = {
 	damage = true, attackSpeed = true, critChance = true, critDamage = true, speed = true, lifesteal = true, armor = true,
-	gold = true, exp = true, difficulty = true, luck = true, cooldown = true,
+	gold = true, exp = true, difficulty = true, luck = true, cooldown = true, size = true,
 }
 
 ---------------------------------------------------------------- cards after a new level
@@ -58,6 +60,7 @@ B.CARD_TEXT = {
 	critDamage = "+{critDamage} crit damage",
 	speed = "+{speed} move speed",
 	projectiles = "+{projectiles|projectile}",
+	size = "+{size} size",
 	lifesteal = "+{lifesteal} chance to heal with a hit",
 	shield = "+{shield} shield",
 	armor = "-{armor} damage taken",
@@ -73,6 +76,7 @@ B.CARD_TEXT = {
 -- max = how many times a player can take it; icon = its picture (RS.GameIcons).
 -- These are the scrolls: each one gives a player a single stat, for all his weapons.
 -- weapon = true is a card of a weapon: the first one gives the weapon, the next ones make only this weapon better.
+-- text = what the weapon does, for the first card; words = its own way to write a stat, instead of the one in CARD_TEXT.
 B.UPGRADES = {
 	Damage = { name = "Damage", icon = "Damage", max = 99, stats = { damage = { 0.1, 0.15, 0.2, 0.3 } } },
 	AttackSpeed = { name = "Attack Speed", icon = "AttackSpeed", max = 99, stats = { attackSpeed = { 0.08, 0.12, 0.16, 0.24 } } },
@@ -89,6 +93,25 @@ B.UPGRADES = {
 	Exp = { name = "Exp", icon = "Exp", max = 99, stats = { exp = { 0.1, 0.15, 0.2, 0.3 } } },
 	Difficulty = { name = "Difficulty", icon = "Difficulty", max = 99, stats = { difficulty = { 0.1, 0.15, 0.2, 0.3 } } },
 	Luck = { name = "Luck", icon = "Luck", max = 99, stats = { luck = { 0.1, 0.15, 0.2, 0.3 } } },
+
+	-- weapons; what they do is in SSS.Weapons, their numbers without cards in SSS.Weapons.Config
+	Scythe = {
+		name = "Scythe", icon = "Scythe", weapon = true, max = 10,
+		text = "One fast cut through everyone in front of you",
+		stats = {
+			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
+			critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.25, 0.4, 0.5, 0.75 },
+		},
+	},
+	Clock = {
+		name = "Clock", icon = "Clock", weapon = true, max = 10,
+		text = "Opens among the enemies, its hand cuts everyone inside once",
+		words = { projectiles = "+{projectiles|clock}" },
+		stats = {
+			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
+			projectiles = { 0, 1, 1, 2 },
+		},
+	},
 } :: { [string]: any }
 
 ---------------------------------------------------------------- chests
@@ -124,7 +147,8 @@ end
 function B.describeCard(entry, quality: number, stats: { string }): string
 	local lines = {}
 	for _, stat in stats do
-		table.insert(lines, B.describe({ text = B.CARD_TEXT[stat], [stat] = entry.stats[stat][quality] }))
+		local text = entry.words and entry.words[stat] or B.CARD_TEXT[stat]
+		table.insert(lines, B.describe({ text = text, [stat] = entry.stats[stat][quality] }))
 	end
 	return table.concat(lines, "\n")
 end
