@@ -483,7 +483,8 @@ RunService.Heartbeat:Connect(function()
 		local postac = g.Character
 		local hum = postac and postac:FindFirstChildOfClass("Humanoid")
 		local hrp = postac and postac:FindFirstChild("HumanoidRootPart")
-		if hum and hrp and hum.Health > 0 then
+		-- BETA: NO SHOOTING w panelu admina wstrzymuje tylko nowe strzały, to, co już leci, leci dalej
+		if hum and hrp and hum.Health > 0 and not g:GetAttribute("Admin_NoShooting") then
 			for nazwa in s.bronie do
 				if teraz >= (s.nastepny[nazwa] or 0) then
 					local obr, co, poz = statBroni(s, nazwa)
@@ -772,7 +773,10 @@ local function jestAdminem(g)
 	local ok, ranga = pcall(g.GetRankInGroup, g, game.CreatorId)
 	return ok and ranga == 255
 end
-local PRZELACZNIKI = { Niesmiertelny = "gracz", JedenHit = "gracz", Zloto = "gracz", Hitboxes = "gracz", BezSpawnu = "swiat" }
+local PRZELACZNIKI = {
+	Niesmiertelny = "gracz", JedenHit = "gracz", Zloto = "gracz", Hitboxes = "gracz", NoShooting = "gracz",
+	BezSpawnu = "swiat", FreezeMobs = "swiat",
+}
 
 -- HITBOXES, drawn by StarterPlayerScripts.AdminHitboxes: the numbers that Moby counts hits and touches with
 local function hitboxShapes()

@@ -12,6 +12,7 @@ local events = RS:WaitForChild("BalanceEvents")
 
 local PX = 2 -- thickness of the frames, like in AdminPanel
 local BUTTON = Color3.fromRGB(45, 48, 90)
+local CATEGORY = Color3.fromRGB(78, 84, 140)
 local ON = Color3.fromRGB(40, 140, 70)
 local BLUE = Color3.fromRGB(45, 90, 190)
 local LINE = Color3.fromRGB(90, 96, 150)
@@ -20,8 +21,9 @@ local GREY = Color3.fromRGB(150, 156, 195)
 local YELLOW = Color3.fromRGB(255, 220, 90)
 
 local CHANGED = "CHANGED" -- the first page: all numbers that are not the default
-local PAGES_WIDTH = 160
+local PAGES_WIDTH = 168
 local PAGE_HEIGHT = 25
+local INDENT = 8 -- the pages of a category are this much to the right of its name
 local ROW_HEIGHT = 34
 -- columns of a row: { left edge, width }
 local LABEL, DEFAULT, BOX, UNIT, RESET = { 8, 280 }, { 290, 68 }, { 368, 88 }, { 464, 68 }, { 534, 52 }
@@ -30,8 +32,8 @@ local WIDTH = 8 + PAGES_WIDTH + 8 + ROWS_WIDTH + 8
 
 local stats = {} -- the list from the server; value = the current one
 local byId = {}
-local pages = {} -- names in order
-local current = CHANGED
+local categories = {} -- in order: { name, pages = their names, open, button }
+local current = CHANGED -- the page on the right
 local rows = {} -- [stat] = function that shows its value
 local undo = nil -- values from before the last RESET
 local paused = false
@@ -252,9 +254,70 @@ local function addRow(stat, y)
 	rows[stat]()
 end
 
----------------------------------------------------------------- pages
+---------------------------------------------------------------- the left side: CHANGED and the categories with their pages
 local pageButtons = {}
+local notInGame = {} -- [page] = true: a weapon that nobody can get now
 
+-- colors: the open page is blue (or its category, when that one is closed), yellow words = something in it is changed
+local function paint()
+	local count = {}
+	for _, stat in stats do
+		if isChanged(stat) then
+			count[stat.page] = (count[stat.page] or 0) + 1
+			count[CHANGED] = (count[CHANGED] or 0) + 1
+		end
+	end
+	for page, b in pageButtons do
+		b.BackgroundColor3 = if page == current then BLUE else BUTTON
+		b.TextColor3 = if count[page] then YELLOW elseif notInGame[page] then GREY else WHITE
+	end
+	pageButtons[CHANGED].Text = `{CHANGED} ({count[CHANGED] or 0})`
+	for _, category in categories do
+		local changed, inside = false, false
+		for _, page in category.pages do
+			changed = changed or count[page] ~= nil
+			inside = inside or page == current
+		end
+		local b = category.button
+		b.Text = (if category.open then " - " else " + ") .. category.name
+		b.BackgroundColor3 = if inside and not category.open then BLUE else CATEGORY
+		b.TextColor3 = if changed then YELLOW else WHITE
+	end
+end
+
+-- puts everything one under another; the pages of a closed category are hidden
+local function arrange()
+	local width, height = PAGES_WIDTH - 14, PAGE_HEIGHT - 4
+	place(pageButtons[CHANGED], 2, 2, width, height)
+	local y = 2 + PAGE_HEIGHT
+	for _, category in categories do
+		place(category.button, 2, y, width, height)
+		y += PAGE_HEIGHT
+		for _, page in category.pages do
+			pageButtons[page].Visible = category.open
+			if category.open then
+				place(pageButtons[page], 2 + INDENT, y, width - INDENT, height)
+				y += PAGE_HEIGHT
+			end
+		end
+	end
+	pageList.CanvasSize = UDim2.fromOffset(0, y)
+end
+
+local function openOrClose(category)
+	category.open = not category.open
+	arrange()
+	paint()
+	if category.open then -- its pages may be under the edge of the list: scrolls to them, but not past the name
+		local scale = windowScale.Scale
+		local top = (category.button.Position.Y.Offset - 2) * scale
+		local bottom = top + (1 + #category.pages) * PAGE_HEIGHT * scale
+		local y = math.max(pageList.CanvasPosition.Y, bottom - pageList.AbsoluteWindowSize.Y)
+		pageList.CanvasPosition = Vector2.new(0, math.min(y, top))
+	end
+end
+
+---------------------------------------------------------------- pages
 local function onPage(stat, page)
 	return if page == CHANGED then isChanged(stat) else stat.page == page
 end
@@ -279,7 +342,7 @@ local function showPage(page)
 		end
 	end
 	if y == 0 then
-		local nothing = place(text("TextLabel", list, "NOTHING IS CHANGED YET. CHOOSE A PAGE ON THE LEFT, CLICK A NUMBER, TYPE A NEW ONE.", GREY), 8, 8, ROWS_WIDTH - 40, 60)
+		local nothing = place(text("TextLabel", list, "NOTHING IS CHANGED YET. OPEN A CATEGORY ON THE LEFT, CHOOSE A PAGE, CLICK A NUMBER, TYPE A NEW ONE.", GREY), 8, 8, ROWS_WIDTH - 40, 60)
 		nothing.TextWrapped = true
 		nothing.TextYAlignment = Enum.TextYAlignment.Top
 	end
@@ -287,25 +350,13 @@ local function showPage(page)
 	if not sameAsBefore then
 		list.CanvasPosition = Vector2.zero
 	end
-	for name, b in pageButtons do
-		b.BackgroundColor3 = if name == current then BLUE else BUTTON
-	end
+	paint()
 end
 
 local undoButton
--- after new values: colors, the number of changed ones, UNDO
+-- after new values
 local function refresh()
-	local count = {}
-	for _, stat in stats do
-		if isChanged(stat) then
-			count[stat.page] = (count[stat.page] or 0) + 1
-			count[CHANGED] = (count[CHANGED] or 0) + 1
-		end
-	end
-	for name, b in pageButtons do
-		b.TextColor3 = if count[name] then YELLOW else WHITE
-		b.Text = if name == CHANGED then `{name} ({count[name] or 0})` else name
-	end
+	paint()
 	undoButton.Visible = undo ~= nil
 	for _, update in rows do
 		update()
@@ -375,25 +426,38 @@ local STATUS = {
 }
 local NOTE = "TO KEEP CHANGES AFTER PLAY, IN STUDIO: FILE > EXPERIENCE SETTINGS > SECURITY > ENABLE STUDIO ACCESS TO API SERVICES"
 
+local function addPage(page)
+	pageButtons[page] = button(pageList, page, function()
+		showPage(page)
+	end)
+end
+
 local function start(fromServer)
 	stats = fromServer
+	addPage(CHANGED)
+	local byName = {}
 	for _, stat in stats do
 		byId[stat.id] = stat
-		if not table.find(pages, stat.page) then
-			table.insert(pages, stat.page)
+		local category = byName[stat.category]
+		if not category then
+			category = { name = stat.category, pages = {}, open = #categories == 0 } -- at the start only the first one is open
+			category.button = button(pageList, "", function()
+				openOrClose(category)
+			end)
+			category.button.TextXAlignment = Enum.TextXAlignment.Left
+			byName[stat.category] = category
+			table.insert(categories, category)
+		end
+		if not pageButtons[stat.page] then
+			addPage(stat.page)
+			table.insert(category.pages, stat.page)
+			notInGame[stat.page] = stat.notInGame
 		end
 	end
-	table.insert(pages, 1, CHANGED)
-	for i, name in pages do
-		local b = place(button(pageList, name, function()
-			showPage(name)
-		end), 2, 2 + (i - 1) * PAGE_HEIGHT, PAGES_WIDTH - 14, PAGE_HEIGHT - 4)
-		pageButtons[name] = b
-	end
-	pageList.CanvasSize = UDim2.fromOffset(0, #pages * PAGE_HEIGHT + 2)
+	arrange()
 	layout()
 	fit()
-	showPage(pages[2])
+	showPage(categories[1].pages[1])
 	refresh()
 	gui.Parent = player:WaitForChild("PlayerGui")
 	fit()
