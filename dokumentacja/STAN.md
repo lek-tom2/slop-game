@@ -10,6 +10,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] mapa, przyciski i okno skrzyni po usunięciu nieużywanego kodu (skrypty się wczytują, nic nie używa usuniętych nazw)
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
 - [ ] moby 2 razy większe i szybsze: czy chód pasuje do animacji, czy duże moby mieszczą się między drzewami i ruinami, ucieczka przed slime i wojownikiem (szybsze od gracza), zasięgi golema, FPS serwera przy 400 mobach
+- [ ] liczby obrażeń nad mobami i nad graczem (`DamageNumbers`, `DamageNumbersView`): sprawdzone w edytorze na symulacji serwera i gracza (właściwa liczba nad właściwym mobem, zabijający cios, pancerz, pauza, limit na ekranie, koszt) i na nieruchomych zdjęciach. Niesprawdzone: Play, wygląd w ruchu, prawdziwa sieć, telefon i kilku graczy
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
 - [ ] gra bez broni i bez kart za level: w edytorze, na symulacji serwera i gracza, działają levele, złoto, skrzynie, przedmioty, nowe życie, drugi gracz, wszystkie przyciski ADMIN i wszystkie liczby BALANCE, a moby chodzą tak samo jak przed zmianą. Niesprawdzone: Play, telefon i kilku prawdziwych graczy
 - [ ] trzy kolory kryształków, łączenie po 3 minutach i znikanie od 576 studsów

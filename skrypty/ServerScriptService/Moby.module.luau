@@ -21,6 +21,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local DamageNumbers = require(script.Parent:WaitForChild("DamageNumbers")) -- liczby obrażeń u graczy (StarterPlayerScripts.DamageNumbersView)
 local Mapa = require(script.Parent:WaitForChild("Mapa")) -- wysokość podłogi (losowe kwadraty)
 local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig")) -- fale mobów, nietykalność gracza i limit pancerza
 local GolemConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("GolemConfig")) -- wszystkie liczby golema
@@ -348,6 +349,7 @@ function M.obrazenia(mob, ile, zabojca)
 	if zabojca and zabojca:GetAttribute("Admin_JedenHit") then
 		ile = math.huge -- panel admina: zabijanie na 1 hita
 	end
+	DamageNumbers.dealt(zabojca, idMoba(d), if ile == math.huge then d.hp else ile)
 	d.hp -= ile
 	if d.hp <= 0 then
 		local poz = mob.Position
@@ -457,7 +459,11 @@ local function zran(cel, ile, skad, zawsze)
 		return -- cios odpycha, ale nie rani
 	end
 	local pancerz = math.min(g:GetAttribute("Pancerz") or 0, BalanceConfig.PLAYER.maxArmor)
+	local przed = cel.hum.Health
 	cel.hum:TakeDamage(ile * (1 - pancerz))
+	if cel.hum.Health < przed then -- ForceField chroni po odrodzeniu, wtedy nie ma liczby
+		DamageNumbers.taken(g, ile * (1 - pancerz))
+	end
 end
 
 -- czy na prostej od a do b nie ma ziemi (sprawdza punkt co ok. 1 studsa)

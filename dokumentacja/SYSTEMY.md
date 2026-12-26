@@ -129,6 +129,14 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 - Wczytywanie: od 576 studsów w poziomie od gracza (`MapConfig.CRYSTALS_FROM`) kryształek nie ma u niego modelu. Klient pamięta tylko miejsce i kolor, a model tworzy, gdy gracz podejdzie. Każdy gracz ma to osobno.
 - Exp dostaje ten, kto zebrał, a nie ten, kto zabił.
 
+### DamageNumbers (liczby obrażeń)
+
+Liczba wyskakuje nad trafionym mobem i nad graczem, którego coś zraniło. Moduł sam nic nie liczy. Mówi mu o tym `Moby` w dwóch miejscach, przez które przechodzą wszystkie obrażenia: w `Moby.obrazenia` i w `zran`. Nowa broń ani nowy atak moba nie potrzebują więc nic dodatkowego.
+
+- **Nad mobem** pokazuje się całe trafienie, także gdy mob miał mniej HP. Przy zabijaniu na 1 hita z panelu admina pokazuje się HP, które mu zostało.
+- **Nad graczem** pokazują się obrażenia po odjęciu pancerza i tylko wtedy, gdy zdrowie naprawdę spadło, czyli nie przy nieśmiertelności i nie przy ochronie po odrodzeniu.
+- Serwer zbiera obrażenia przez 0,05 s (`SEND_EVERY`) i wysyła je tylko temu graczowi, którego dotyczą, po 6 bajtów na moba. Kilka trafień w jednego moba w tym czasie daje jedną liczbę. Zgubiony pakiet to tylko kilka liczb, których nie widać.
+
 ## Klient (`StarterPlayerScripts`)
 
 | Skrypt | Rola |
@@ -144,6 +152,7 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `Fog` | Mgła wokół gracza, na testach. Do około 200 studsów jest czysto, potem błękitna mgła stopniowo gęstnieje, a od 384 (`FOG_FULL`) nic nie widać. Od 480 (`HIDE_FROM`) ozdoby i skrzynki nie są rysowane i nie rzucają cienia, a kolizje zostają. Włącza ją i wyłącza atrybut `Fog` na `workspace` (przycisk FOG w panelu admina), a stan na start ustawia `ON` w skrypcie. Inne skrypty czytają z `FogHideFrom`, ile studsów od gracza nic już nie widać (brak atrybutu: mgły nie ma). Oba atrybuty są tylko u klienta. Odległości są w `MapConfig`. Lekka mgła zaczyna się `FADE` studsów przed pełną; `FADE` pasuje do gęstości (`LOOK.Density`), więc zmieniaj je razem. Rzadka mgła na długim odcinku daje miękkie przejście, a gęsta na krótkim (0,82 i 90) robi na ziemi i klifach ciemną, ostrą krawędź. `LOOK.Offset` większy od 0 zostawia góry jako blade kształty na tle nieba. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
+| `DamageNumbersView` | Rysuje liczby obrażeń: białe nad mobami, czerwone nad graczem. Moba znajduje po atrybucie `Id` na kopii z `MobyWidok`, a liczba zabijającego ciosu zostaje tam, gdzie mob zginął. Napisy są w jednym ScreenGui, stoją na całych pikselach i wracają do użycia. Naraz jest ich nad mobami najwyżej 60 (`MAX`), na dotyku 30. |
 | `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
 | `AdminPanel` | Panel admina, część bety. NO SHOOTING (atrybut gracza `Admin_NoShooting`) jest dla nowych broni: na razie nic nie robi, bo broni nie ma. FREEZE MOBS zatrzymuje wszystkie moby (opis przy Moby). |
 | `AdminHitboxes` | Przycisk HITBOXES w panelu admina, część bety. Pokazuje liczby, którymi liczy serwer, a nie wygląd modeli. Zielona kula: tu trafiają bronie. Żółty walec: ciało moba, którego dotyk rani. Czerwone: ataki, czyli koło uderzenia golema w chwili, gdy serwer sprawdza, kto w nim stoi, i lecące żebro. Biały walec: gracz. Rani to, co żółte albo czerwone styka się z białym. Mob wychodzący z ziemi ma tylko zieloną kulę, tam, gdzie stanie. Niebieskie obręcze: tu gracz nie przejdzie, zatrzymuje się tam, gdzie jego obręcze stykają się z obręczami moba (`MobCollision`). Kształty stoją na kopiach mobów, czyli 0,1 s za serwerem. Rysowanych jest najwyżej 80 najbliższych mobów, do 60 studsów od gracza. Wyłączony przycisk niczego nie rysuje i nie liczy. |
@@ -178,6 +187,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - `MapConfig`: bok kafelka w studsach (`TILE`), liczba kafelków wzdłuż mapy (`TILES`) i odległości od gracza w studsach (`FOG_FULL`, `HIDE_FROM` dla ozdób i skrzynek, `MOBS_FROM` dla mobów, `HURRY_FROM`, `CRYSTALS_FROM`), jedyne miejsce, w którym się je zmienia. Czytają go `Mapa`, `Moby` i `Kulki` na serwerze oraz `Fog`, `MobyWidok` i `MobyAnimacje` u gracza. `TILE * TILES` najwyżej 2046, bo w pakietach pozycje mobów i kryształków mieszczą się do 1023 studsów od środka mapy.
 - `Piksele`: klocki pikselowego UI i czcionka Arcade (najostrzejsza w rozmiarach 8, 16, 24, 32).
 - `PasekHUD`: wygląd górnego paska.
+- `DamageNumbersConfig`: kolory, wielkość, czas, ruch i limity liczb obrażeń.
 - `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
 - `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz są w tabeli `TIMES` na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inne), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `beforeOpen` od pokazania okna do OPEN (raz w całości, potem w pętli od `loopFrom`), `open1`-`open4` od OPEN, `itemLoop` w pętli, dopóki widać przedmiot. Po DROP / TAKE wszystko milknie w `CLOSE_FADE`, a same przyciski nie mają dźwięku. `beforeOpen` i `open1`-`open4` to fragmenty jednego wgranego pliku (`region`, w sekundach), bo Roblox ogranicza liczbę wgrań. Fragment musi mieć ustawione `TimePosition` na swój początek, inaczej dźwięk, który się jeszcze wczytuje, rusza od początku pliku. `M.preload()` zostawia w `SoundService` po jednym dźwięku z każdego pliku, bez tego każdy nowy spóźnia się o około 0,4 s.
 - `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawionym `icon` w `BalanceConfig.ITEMS` pokazuje obrazek po wylosowaniu, bez obwódki.
@@ -200,6 +210,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | `Knockback` | serwer do klienta | cios moba: punkt, od którego odepchnąć gracza, tworzone przy starcie gry |
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
 | `BalanceEvents` | w obie strony | panel balansu (beta): lista liczb i zmiany, tworzone przy starcie gry |
+| `DamageNumbers` (Unreliable) | serwer do klienta | ile obrażeń zadał i dostał ten gracz, tworzone przy starcie gry |
 
 Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Loadout`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina. `ReplicatedStorage.BalanceShared` (Configuration, tworzona przy starcie gry) ma po jednym atrybucie na każdą zmienioną liczbę, którą czytają też skrypty graczy.
 
