@@ -11,7 +11,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
 - [ ] moby 2 razy większe i szybsze: czy chód pasuje do animacji, czy duże moby mieszczą się między drzewami i ruinami, ucieczka przed slime i wojownikiem (szybsze od gracza), zasięgi golema, FPS serwera przy 400 mobach
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
-- [ ] gra bez broni i bez kart za level: na symulacji w edytorze zgadzają się start, exp przez 30 leveli, wszystkie przedmioty, skrzynie i nowe życie. Niesprawdzone: Play, panele ADMIN i BALANCE, kilku graczy
+- [ ] gra bez broni i bez kart za level: w edytorze, na symulacji serwera i gracza, działają levele, złoto, skrzynie, przedmioty, nowe życie, drugi gracz, wszystkie przyciski ADMIN i wszystkie liczby BALANCE, a moby chodzą tak samo jak przed zmianą. Niesprawdzone: Play, telefon i kilku prawdziwych graczy
 - [ ] trzy kolory kryształków, łączenie po 3 minutach i znikanie od 6. kafelka
 - [ ] animacja łączenia kryształków: losowo skok albo magnes
 - [ ] zasięg zbierania 15 studsów
