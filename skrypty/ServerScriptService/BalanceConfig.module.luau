@@ -12,7 +12,7 @@ B.PLAYER = {
 	health = 100, -- max HP at the start of a run
 	regen = 0.01, -- part of the max HP that comes back every second (StarterCharacterScripts.Health)
 	speed = 16, -- MoveSpeed; he runs RUN_SPEED (RS.MovementConfig) times this
-	maxArmor = 0.8, -- armor takes away at most this part of the damage
+	maxArmor = 0.8, -- armor takes away at most this part of the damage; LoadoutHUD has the same number
 	immunity = 0.3, -- after a hit nothing hurts him this long, except a slam of a golem
 }
 
@@ -20,6 +20,7 @@ B.LEVELS = {
 	exp = 5, -- the next level needs exp + expPerLevel x level
 	expPerLevel = 5,
 	cards = 3, -- to choose from after a level; the window has room for 3
+	slots = 4, -- kinds of upgrades one player can have; the HUD has room for 4
 }
 
 ---------------------------------------------------------------- cards and items

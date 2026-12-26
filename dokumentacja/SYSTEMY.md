@@ -81,6 +81,8 @@ Levele, karty, złoto, przedmioty i skrzynie. Liczby i opisy są w `BalanceConfi
 
 - **Bronie:** nie ma żadnej. Wszystkie usunięto 26.12.2026, bo powstaną od nowa. Co musi zrobić nowa, jest niżej w „Nowa broń i nowa karta”.
 - **Karty za level** są w `BalanceConfig.UPGRADES`. Ta tabela jest teraz pusta, więc level tylko rośnie: okno kart się nie pokazuje i gra nie staje.
+- **Sloty:** 4 na bronie i 4 na ulepszenia z leveli (`LEVELS.slots`). Gdy sloty są pełne, karty nie proponują nowej broni ani nowego ulepszenia. Przedmioty ze skrzyń nie mają limitu.
+- **Ekwipunek u gracza:** serwer wysyła go atrybutem `Loadout` (JSON: bronie, przedmioty, ulepszenia, statystyki) z `publishLoadout`. Wywołaj ją po każdej zmianie ekwipunku.
 - **Exp na kolejny level:** `5 + level * 5`.
 - **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
 - **Przedmioty:** 12 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
@@ -137,7 +139,8 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 | `KulkiWidok` | Rysuje kryształki i ich łączenie (`CrystalMerge`). Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop na wyczucie, lot, dodatkowe skoki, własna grawitacja gracza. Opis niżej. |
 | `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`), podczas pisania na czacie oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Ustawia też widok z Megabonka: pole widzenia 85°, 21 studsów odległości na start, punkt patrzenia 7,5 studsa nad stopami i krótkie ugięcie przy lądowaniu. Obrót jest bardzo lekko wygładzony: widok jest za myszą o `CAMERA_DELAY` (0,03 s), tak samo przy każdej liczbie klatek. Wymaga ustawień miejsca, których skrypt nie może zmienić: w `StarterPlayer` wyłączone `EnableMouseLockOption`, a `DevTouchCameraMovementMode` i `DevComputerCameraMovementMode` na `Classic` (tryb Follow sam obraca kamerę, a to dawałoby prędkość za darmo; wygładzanie też jest zrobione pod Classic). |
-| `MobyHUD` | Górny pasek, lista przedmiotów i wybór kart (mysz albo klawisze 1, 2, 3). |
+| `MobyHUD` | Górny pasek i wybór kart (mysz albo klawisze 1, 2, 3). |
+| `LoadoutHUD` | Lewy górny róg: 4 sloty broni, 4 sloty ulepszeń, pod nimi HP i tarcza. Na dole przedmioty ze skrzyń bez limitu (kolejne rzędy rosną w górę). Statystyki są w wysuwanej zakładce przy prawej krawędzi: otwiera ją najechanie myszką (na dotyku tapnięcie, na padzie krzyżak w górę), bez przycisku i bez pauzy. Wyłącza domyślny pasek życia Robloksa. Pasek SHIELD to redukcja obrażeń z atrybutu `Pancerz`, nie osobne punkty. Ikony są w tabelach `WEAPON_ICONS` i `UPGRADE_ICONS`: nowa broń albo ulepszenie wymaga tam wpisu. |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `Fog` | Mgła wokół gracza, na testach. Do około 200 studsów jest czysto, potem błękitna mgła stopniowo gęstnieje, a od 384 (`FOG_FULL`) nic nie widać. Od 480 (`HIDE_FROM`) ozdoby i skrzynki nie są rysowane i nie rzucają cienia, a kolizje zostają. Włącza ją i wyłącza atrybut `Fog` na `workspace` (przycisk FOG w panelu admina), a stan na start ustawia `ON` w skrypcie. Inne skrypty czytają z `FogHideFrom`, ile studsów od gracza nic już nie widać (brak atrybutu: mgły nie ma). Oba atrybuty są tylko u klienta. Odległości są w `MapConfig`. Lekka mgła zaczyna się `FADE` studsów przed pełną; `FADE` pasuje do gęstości (`LOOK.Density`), więc zmieniaj je razem. Rzadka mgła na długim odcinku daje miękkie przejście, a gęsta na krótkim (0,82 i 90) robi na ziemi i klifach ciemną, ostrą krawędź. `LOOK.Offset` większy od 0 zostawia góry jako blade kształty na tle nieba. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
@@ -198,7 +201,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
 | `BalanceEvents` | w obie strony | panel balansu (beta): lista liczb i zmiany, tworzone przy starcie gry |
 
-Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Przedmioty`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina. `ReplicatedStorage.BalanceShared` (Configuration, tworzona przy starcie gry) ma po jednym atrybucie na każdą zmienioną liczbę, którą czytają też skrypty graczy.
+Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Loadout`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina. `ReplicatedStorage.BalanceShared` (Configuration, tworzona przy starcie gry) ma po jednym atrybucie na każdą zmienioną liczbę, którą czytają też skrypty graczy.
 
 ## Czego nie ma w repozytorium
 

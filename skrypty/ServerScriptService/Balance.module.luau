@@ -381,6 +381,7 @@ local function describeItems()
 	end
 	page, section = "LEVEL CARDS", "CARDS"
 	field("Levels/cards", "TO CHOOSE FROM", nil, 1, 3, BalanceConfig.LEVELS, "cards", { whole = true })
+	field("Levels/slots", "KINDS ONE PLAYER CAN HAVE", nil, 1, 4, BalanceConfig.LEVELS, "slots", { whole = true, after = "players" })
 	for _, id in ids do
 		local upgrade = (BalanceConfig.UPGRADES :: any)[id]
 		section = string.upper(upgrade.name)

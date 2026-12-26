@@ -94,6 +94,18 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 - Cienki pasek expa, pod nim z lewej czas, złoto i zabici, z prawej cena skrzyni i level. Środek ma zostać pusty.
 
+## Ekwipunek na ekranie
+
+- Właściciel wybrał z 5 makiet wariant C: duże sloty broni, pod nimi mniejsze sloty ulepszeń, pod nimi grube paski HP i tarczy.
+- Po 4 sloty na bronie i na ulepszenia statystyk z leveli.
+- Przedmioty ze skrzyń są na samym dole i nie mają limitu.
+- Statystyki są w menu, a na początek mogą być rozwijanym panelem w grze.
+- Czcionka zostaje Arcade, wszędzie (wybrana z 6 propozycji). W HUD-ie napisy są odrobinę większe (18).
+- HUD ma być mniejszy niż w pierwszej wersji wariantu C.
+- Bez dużego serca przy pasku HP i bez procentu na pasku tarczy. Liczby HP zostają, procent tarczy jest w zakładce STATS.
+- Ramki w lewym górnym rogu: „kryształy” (nr 4 z 5 makiet) z poziomem w tabliczce pod ramką (opcja B z 5). Zastępują płaskie ramki z wariantu C, układ zostaje.
+- Przycisk „[C] STATS” usunięty. Statystyki otwiera zakładka przy prawej krawędzi po najechaniu myszką.
+
 ## Mapa
 
 - Od 25.12.2026 mapa ma 20 na 20 kafelków po 64 studsy. Przez jeden dzień było 16 na 16 po 96. Mgła, chowanie i kryształki zostały w tych samych odległościach w studsach co przy kafelku 96. Poziom ma dalej 40 studsów, a skrzyń jest dalej 50.
