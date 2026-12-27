@@ -1,6 +1,6 @@
 # slop-game: kontekst dla AI
 
-Roblox, język Luau. Gra typu survivors z zasadami roguelike: gracz biega po losowej mapie, bronie strzelają same, moby zostawiają kryształki expa, po levelu wybiera się 1 z 3 kart, a za złoto otwiera skrzynie z przedmiotami. Śmierć kończy bieg. Broni i kart na razie nie ma w grze: stare usunięto 26.12.2026, a nowe powstaną od zera.
+Roblox, język Luau. Gra typu survivors z zasadami roguelike: gracz biega po losowej mapie, bronie strzelają same, moby zostawiają kryształki expa, po levelu wybiera się 1 z 3 kart, a za złoto otwiera skrzynie z przedmiotami. Śmierć kończy bieg. Karty za level to pisma, czyli czyste statystyki. Broni na razie nie ma w grze: stare usunięto 26.12.2026, a nowe powstaną od zera.
 
 Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, a szczegóły w miarę potrzeby:
 
@@ -18,7 +18,7 @@ Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, 
 2. **Styl 8-bit / pikselowy.** UI składaj z `ReplicatedStorage.Piksele`, tekstury mają duże piksele i spokojne kolory.
 3. **Wrogowie to tylko:** zielony slime, klasyczny szkielet, mumia, wojownik i golem (modele 1 i 5, losowane przy każdym pojawieniu).
 4. **Atak wręcz nie ma animacji.** Rani od razu, ale tylko przy prawdziwym dotknięciu, i mob się przy nim nie zatrzymuje. Dotyczy też przyszłych wrogów. Animację mają tylko atak z dystansu i uderzenia golema w ziemię.
-5. **Jeden mob zostawia jeden kryształek** z całym swoim expem.
+5. **Jeden mob zostawia jeden kryształek** z całym swoim expem. Więcej daje tylko pismo expa.
 6. **Ruiny stoją tylko w grupach**, nigdy samotny filar ani mur.
 7. **Pociski nie przechodzą przez ziemię.**
 8. **Gra startuje od razu na mapie.** Lobby z teleportem zostało usunięte i nie ma wracać.

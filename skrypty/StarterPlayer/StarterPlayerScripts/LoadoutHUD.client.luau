@@ -1,7 +1,10 @@
--- StarterPlayerScripts.LoadoutHUD: 4 weapon slots, 4 upgrade slots, HP and shield (top left),
+-- StarterPlayerScripts.LoadoutHUD: 4 weapon slots, 4 scroll slots (upgrades), HP and shield (top left),
 -- chest items without a limit (bottom) and a stats drawer on the right edge. The drawer opens
 -- while the mouse is over its tab (tap on touch screens, D-pad up on a gamepad), without pausing.
--- Data: player attributes "Loadout" (JSON) and "Pancerz", both set by the server.
+-- Data: attributes of the player set by the server, "Loadout" (JSON, from SSS.Ataki), "Shield" and "MaxShield"
+-- (SSS.PlayerShield). A new weapon or scroll comes here by itself; its picture is in RS.GameIcons.
+-- For the window with cards: the slots are LoadoutHUD.Left.Weapon1 to Weapon4 and Upgrade1 to Upgrade4, their attribute Card is
+-- the id of what is inside, and an empty one does not have it.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
@@ -12,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Piksele = require(RS:WaitForChild("Piksele"))
+local GameIcons = require(RS:WaitForChild("GameIcons"))
 local ItemIcons = require(RS:WaitForChild("ItemIcons"))
 
 local player = Players.LocalPlayer
@@ -19,12 +23,11 @@ local player = Players.LocalPlayer
 StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) -- we draw our own HP bar
 
 local SLOTS = 4
-local WEAPON_SIZE, WEAPON_GAP = 58, 10
-local UPGRADE_SIZE, UPGRADE_GAP = 36, 11
+local WEAPON_SIZE, WEAPON_GAP, WEAPON_PICTURE = 58, 10, 48
+local UPGRADE_SIZE, UPGRADE_GAP, UPGRADE_PICTURE = 36, 11, 32
 local ITEM_WIDTH, ITEM_HEIGHT, ITEM_GAP = 40, 44, 5
 local TEXT_SIZE = 18
 local WIDTH = SLOTS * WEAPON_SIZE + (SLOTS - 1) * WEAPON_GAP
-local MAX_ARMOR = 0.8 -- the same cap as in SSS.Moby
 
 local GOLD = Color3.fromRGB(255, 220, 90)
 
@@ -42,25 +45,6 @@ local SLOT_DEEP = rgb(16, 15, 34)
 local WEAPON_INNER = { { 0, rgb(56, 30, 46) }, { 0.4, rgb(90, 42, 58) }, { 1, SLOT_DEEP } }
 local UPGRADE_INNER = { { 0, rgb(30, 36, 78) }, { 0.4, rgb(43, 53, 112) }, { 1, SLOT_DEEP } }
 local EMPTY_INNER = { { 0, rgb(22, 22, 40) }, { 0.4, rgb(28, 29, 48) }, { 1, SLOT_DEEP } }
-
--- own 12x12 pixel art: 12 rows of 12 letters from PALETTE, any other sign is empty
-local PALETTE = {
-	B = Color3.fromRGB(50, 150, 255),
-	L = Color3.fromRGB(150, 220, 255),
-	W = Color3.fromRGB(245, 245, 245),
-	Y = Color3.fromRGB(255, 205, 50),
-	G = Color3.fromRGB(130, 135, 150),
-	R = Color3.fromRGB(225, 55, 75),
-	P = Color3.fromRGB(255, 150, 160),
-	N = Color3.fromRGB(150, 95, 55),
-	D = Color3.fromRGB(95, 60, 40),
-	K = Color3.fromRGB(25, 25, 35),
-	A = Color3.fromRGB(110, 200, 70),
-}
--- There are no weapons and no upgrades now (removed on 2026-12-26, to be made again), so all slots stay empty.
--- A new one needs its picture here; without it the slot shows only the level.
-local WEAPON_ICONS = {} :: { [string]: { string } } -- [id of the weapon] = pixel art
-local UPGRADE_ICONS = {} :: { [string]: { string } } -- [id in BalanceConfig.UPGRADES] = pixel art
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "LoadoutHUD"
@@ -151,27 +135,6 @@ local function crystal(parent, position, size, c, colors, horizontal)
 	return holder
 end
 
-local function pixelArt(parent, rows, position, pixel, shadow)
-	local holder = box(parent, position, UDim2.fromOffset(12 * pixel, 12 * pixel))
-	holder.BackgroundTransparency = 1
-	for y, row in rows do
-		local x = 1
-		while x <= #row do
-			local char = row:sub(x, x)
-			local last = x
-			while last < #row and row:sub(last + 1, last + 1) == char do
-				last += 1
-			end
-			if PALETTE[char] then
-				local part = box(holder, UDim2.fromOffset((x - 1) * pixel, (y - 1) * pixel), UDim2.fromOffset((last - x + 1) * pixel, pixel), shadow and Color3.new(0, 0, 0) or PALETTE[char])
-				part.BackgroundTransparency = shadow and 0.45 or 0
-			end
-			x = last + 1
-		end
-	end
-	return holder
-end
-
 ---------------------------------------------------------------- HP and shield
 local left = group("Left", Vector2.zero, UDim2.fromOffset(WIDTH, 172))
 
@@ -195,34 +158,49 @@ local hpText = label(left, UDim2.fromOffset(0, 128), UDim2.fromOffset(HP_WIDTH, 
 hpText.ZIndex = 3
 local shieldFill = bar(156, HP_WIDTH - 40, 14, { { 0, rgb(29, 95, 208) }, { 1, rgb(111, 227, 255) } })
 
+-- how much of the shield is left; the owner wants no number on this bar, it is in the stats drawer
 local function updateShield()
-	local armor = player:GetAttribute("Pancerz") or 0
-	shieldFill.Size = UDim2.fromScale(math.clamp(armor / MAX_ARMOR, 0, 1), 1)
+	local points, max = player:GetAttribute("Shield") or 0, player:GetAttribute("MaxShield") or 0
+	shieldFill.Size = UDim2.fromScale(math.clamp(points / math.max(max, 1), 0, 1), 1)
 end
 
 ---------------------------------------------------------------- weapon and upgrade slots
-local function slot(x, y, size, edge, inner)
+local function slot(name, x, y, size, picture, edge, inner)
 	local f = box(left, UDim2.fromOffset(x, y), UDim2.fromOffset(size, size))
+	f.Name = name
 	f.BackgroundTransparency = 1
-	return { frame = f, size = size, edge = edge, inner = inner }
+	return { frame = f, size = size, picture = picture, edge = edge, inner = inner }
 end
 
--- draws the frame again; icon and level are nil for an empty slot
-local function drawSlot(s, icon, pixel, level)
+-- two letters instead of a picture that does not exist yet: Attack Speed is AS, Armor is AR
+local function short(name)
+	local first, second = string.match(name, "^(%a)%a*%s+(%a)")
+	return string.upper(if first then first .. second else string.sub(name, 1, 2))
+end
+
+-- draws the slot again; card = { id, name, icon, level } or nil for an empty one
+local function drawSlot(s, card)
 	s.frame:ClearAllChildren()
+	s.frame:SetAttribute("Card", card and card.id)
 	local size = s.size
 	local big = size == WEAPON_SIZE
 	local c = big and 8 or 6
-	local filled = icon ~= nil
+	local filled = card ~= nil
 	crystal(s.frame, UDim2.fromOffset(-2, -2), UDim2.fromOffset(size + 4, size + 4), c, DARK)
 	crystal(s.frame, UDim2.new(), UDim2.fromOffset(size, size), c, filled and s.edge or EMPTY_EDGE)
 	crystal(s.frame, UDim2.fromOffset(3, 3), UDim2.fromOffset(size - 6, size - 6), c - 2, filled and s.inner or EMPTY_INNER)
 	if not filled then
 		return
 	end
-	local offset = (size - 12 * pixel) // 2
-	pixelArt(s.frame, icon, UDim2.fromOffset(offset, offset + 1), pixel, true)
-	pixelArt(s.frame, icon, UDim2.fromOffset(offset, offset - 2), pixel)
+	local offset = (size - s.picture) // 2
+	local picture = Instance.new("ImageLabel")
+	picture.BackgroundTransparency = 1
+	picture.Position = UDim2.fromOffset(offset, offset - 2)
+	picture.Size = UDim2.fromOffset(s.picture, s.picture)
+	picture.Parent = s.frame
+	if not GameIcons.apply(picture, card.icon) then
+		label(s.frame, UDim2.fromOffset(1, -4), UDim2.fromScale(1, 1), big and 24 or 16, short(card.name))
+	end
 
 	-- level plate hanging from the bottom edge
 	local width, height = big and 30 or 22, big and 15 or 14
@@ -231,7 +209,7 @@ local function drawSlot(s, icon, pixel, level)
 	crystal(plate, UDim2.fromOffset(-2, -2), UDim2.fromOffset(width + 4, height + 4), 6, DARK)
 	crystal(plate, UDim2.new(), UDim2.fromOffset(width, height), 5, s.edge)
 	crystal(plate, UDim2.fromOffset(2, 2), UDim2.fromOffset(width - 4, height - 4), 4, PLATE_BACK)
-	local number = label(plate, UDim2.fromOffset(1, big and -2 or -1), UDim2.fromScale(1, 1), big and TEXT_SIZE or 16, tostring(level))
+	local number = label(plate, UDim2.fromOffset(1, big and -2 or -1), UDim2.fromScale(1, 1), big and TEXT_SIZE or 16, tostring(card.level))
 	number.ZIndex = 2
 end
 
@@ -243,8 +221,8 @@ end
 
 local weaponSlots, upgradeSlots = {}, {}
 for i = 1, SLOTS do
-	weaponSlots[i] = slot((i - 1) * (WEAPON_SIZE + WEAPON_GAP), 0, WEAPON_SIZE, WEAPON_EDGE, WEAPON_INNER)
-	upgradeSlots[i] = slot((i - 1) * (UPGRADE_SIZE + UPGRADE_GAP), 74, UPGRADE_SIZE, UPGRADE_EDGE, UPGRADE_INNER)
+	weaponSlots[i] = slot("Weapon" .. i, (i - 1) * (WEAPON_SIZE + WEAPON_GAP), 0, WEAPON_SIZE, WEAPON_PICTURE, WEAPON_EDGE, WEAPON_INNER)
+	upgradeSlots[i] = slot("Upgrade" .. i, (i - 1) * (UPGRADE_SIZE + UPGRADE_GAP), 74, UPGRADE_SIZE, UPGRADE_PICTURE, UPGRADE_EDGE, UPGRADE_INNER)
 end
 
 ---------------------------------------------------------------- items: no limit, rows grow upwards
@@ -384,22 +362,35 @@ local function updatePanel()
 	local function times(x)
 		return string.format("x%.2f", x)
 	end
+	local function percent(x)
+		return string.format("%d%%", math.round(x * 100))
+	end
 	header("STATS")
 	row("Max HP", math.floor(maxHealth))
-	row("Shield", string.format("%d%%", math.round((player:GetAttribute("Pancerz") or 0) * 100)))
+	row("HP per second", math.round(stats.regen * 100) / 100)
 	row("HP per kill", stats.hpPerKill)
+	row("Lifesteal", percent(stats.lifesteal))
+	row("Shield", stats.shield)
+	row("Armor", percent(stats.armor))
 	row("Damage", times(stats.damage))
-	row("Attack speed", string.format("%d%%", math.round(stats.attackSpeed * 100)))
-	row("Extra shots", stats.extraBolts)
+	row("Attack speed", percent(stats.attackSpeed))
+	row("Crit chance", percent(stats.critChance))
+	row("Crit damage", times(stats.critDamage))
+	row("Extra projectiles", stats.extraBolts)
 	row("Move speed", times(stats.moveSpeed))
-	row("Extra jumps", stats.extraJumps or 0)
-	row("Gold bonus", times(stats.gold))
+	row("Extra jumps", stats.extraJumps)
+	row("Gold", times(stats.gold))
+	row("Exp", times(stats.exp))
+	row("Difficulty", times(stats.difficulty))
+	row("Luck", percent(stats.luck))
 	row("Pickup range", stats.pickupRange)
 	row("Chests opened", stats.chests)
-	if #loadout.upgrades > 0 then
-		header("UPGRADES")
-		for _, u in loadout.upgrades do
-			row(u.name, u.level)
+	for _, cards in { { "WEAPONS", loadout.weapons }, { "SCROLLS", loadout.upgrades } } do
+		if #cards[2] > 0 then
+			header(cards[1])
+			for _, card in cards[2] do
+				row(card.name, "LVL " .. card.level)
+			end
 		end
 	end
 	if #loadout.items > 0 then
@@ -494,11 +485,8 @@ local function updateLoadout()
 	end
 	loadout = HttpService:JSONDecode(json)
 	for i = 1, SLOTS do
-		local weapon, s = loadout.weapons[i], weaponSlots[i]
-		drawSlot(s, weapon and (WEAPON_ICONS[weapon.id] or {}), 3, weapon and weapon.level)
-
-		local upgrade, u = loadout.upgrades[i], upgradeSlots[i]
-		drawSlot(u, upgrade and (UPGRADE_ICONS[upgrade.id] or {}), 2, upgrade and upgrade.level)
+		drawSlot(weaponSlots[i], loadout.weapons[i])
+		drawSlot(upgradeSlots[i], loadout.upgrades[i])
 	end
 	itemList = loadout.items
 	layoutItems()
@@ -553,10 +541,8 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layoutScreen
 layoutScreen()
 
 player:GetAttributeChangedSignal("Loadout"):Connect(updateLoadout)
-player:GetAttributeChangedSignal("Pancerz"):Connect(function()
-	updateShield()
-	updatePanel()
-end)
+player:GetAttributeChangedSignal("Shield"):Connect(updateShield)
+player:GetAttributeChangedSignal("MaxShield"):Connect(updateShield)
 player.CharacterAdded:Connect(bindCharacter)
 updateShield()
 updateLoadout()
