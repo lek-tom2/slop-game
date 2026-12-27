@@ -14,29 +14,29 @@ local MODELS: { [string]: any } = {
 	ShortHand = { mesh = 75367917869956, picture = 88881039748020, glow = 136731915862885, middle = Vector3.new(0, 0.285, -1.9) },
 	ClockFace = { mesh = 103199800759884, picture = 95284533492551, glow = 98516936050747, middle = Vector3.new(0, 0.275, 0) },
 	Spear = {
-		mesh = 0, picture = 0, glow = 0, middle = Vector3.new(-0.0219, 2.7, 0),
-		trail = { picture = 0, from = Vector3.new(-1.75, 8.6, 0), to = Vector3.new(1.75, 8.6, 0), time = 0.17 },
+		mesh = 84542478385900, picture = 84345904692037, glow = 106613485148430, middle = Vector3.new(-0.0219, 2.7, 0),
+		trail = { picture = 137822089450625, from = Vector3.new(-1.75, 8.6, 0), to = Vector3.new(1.75, 8.6, 0), time = 0.17 },
 	},
 	-- these two spin, so the sides of their light are on the axis
 	Shuriken = {
-		mesh = 0, picture = 0, glow = 0, middle = Vector3.zero,
-		trail = { picture = 0, from = Vector3.new(0, 1.1, 0), to = Vector3.new(0, -1.1, 0), time = 0.13 },
+		mesh = 137232133056908, picture = 84345904692037, glow = 106613485148430, middle = Vector3.zero,
+		trail = { picture = 110477490476507, from = Vector3.new(0, 1.1, 0), to = Vector3.new(0, -1.1, 0), time = 0.13 },
 	},
 	Card = {
-		mesh = 0, picture = 0, glow = 0, middle = Vector3.zero,
-		trail = { picture = 0, from = Vector3.new(0, 0, 1.4), to = Vector3.new(0, 0, -1.4), time = 0.13 },
+		mesh = 87635163099296, picture = 94208638849653, glow = 129522175019962, middle = Vector3.zero,
+		trail = { picture = 125807422690847, from = Vector3.new(0, 0, 1.4), to = Vector3.new(0, 0, -1.4), time = 0.13 },
 	},
 	-- halves of killed enemies: they get the picture of the living one. whole = height of the mesh before it was cut
 	SlimeTop = { mesh = 122843747679513, middle = Vector3.new(-0.0036, 0.3459, 0.0172), whole = 1.7767 },
 	SlimeBottom = { mesh = 139081527225834, middle = Vector3.new(0, -0.349, 0), whole = 1.7767 },
-	SlimeLeft = { mesh = 0, middle = Vector3.new(0.6318, 0, 0), whole = 1.7767 },
-	SlimeRight = { mesh = 0, middle = Vector3.new(-0.6181, 0, 0), whole = 1.7767 },
-	SkeletonLeft = { mesh = 0, middle = Vector3.new(0.9069, -0.0068, 0), whole = 5.588 },
-	SkeletonRight = { mesh = 0, middle = Vector3.new(-0.8932, 0.0193, -0.0089), whole = 5.588 },
-	MummyLeft = { mesh = 0, middle = Vector3.new(0.6489, 0, 0), whole = 4.032 },
-	MummyRight = { mesh = 0, middle = Vector3.new(-0.6352, -0.1431, 0.8025), whole = 4.032 },
-	WarriorLeft = { mesh = 0, middle = Vector3.new(0.9291, -0.0382, -0.7311), whole = 6.0442 },
-	WarriorRight = { mesh = 0, middle = Vector3.new(-0.9154, 0, 0.0778), whole = 6.0442 },
+	SlimeLeft = { mesh = 75436475617875, middle = Vector3.new(0.6318, 0, 0), whole = 1.7767 },
+	SlimeRight = { mesh = 124886894742556, middle = Vector3.new(-0.6181, 0, 0), whole = 1.7767 },
+	SkeletonLeft = { mesh = 122846288244632, middle = Vector3.new(0.9069, -0.0068, 0), whole = 5.588 },
+	SkeletonRight = { mesh = 88911195517060, middle = Vector3.new(-0.8932, 0.0193, -0.0089), whole = 5.588 },
+	MummyLeft = { mesh = 94953725642799, middle = Vector3.new(0.6489, 0, 0), whole = 4.032 },
+	MummyRight = { mesh = 108776875701649, middle = Vector3.new(-0.6352, -0.1431, 0.8025), whole = 4.032 },
+	WarriorLeft = { mesh = 139522817129385, middle = Vector3.new(0.9291, -0.0382, -0.7311), whole = 6.0442 },
+	WarriorRight = { mesh = 125211430976202, middle = Vector3.new(-0.9154, 0, 0.0778), whole = 6.0442 },
 }
 -- size = studs of one frame, cell = its pixels, columns = how many frames are next to each other in the picture
 local PICTURES = {
