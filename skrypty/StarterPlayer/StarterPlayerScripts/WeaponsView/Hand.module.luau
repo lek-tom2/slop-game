@@ -40,7 +40,7 @@ function Hand.new(folder: Instance, weapon: string)
 		folder = folder, kind = KINDS[weapon],
 		models = {} :: { any },
 		size = 1,
-		at = Vector3.zero, frames = {} :: { CFrame }, -- where the player was and where they were drawn, from the middle of the player
+		places = {} :: { Vector3 }, -- where they were drawn last
 		age = 1, cooldown = 1, -- since the last throw, and to the next one
 	}, Hand)
 	self:count(1)
@@ -54,32 +54,26 @@ function Hand.count(self: Hand, count: number)
 		local model = Art.model(self.kind.model)
 		model.part.Parent = self.folder
 		self.models[i] = model
-		self.frames[i] = self.kind.place(i, count, 0)
 	end
 	for i = #self.models, count + 1, -1 do
 		self.models[i].part:Destroy()
-		self.models[i], self.frames[i] = nil, nil
+		self.models[i], self.places[i] = nil, nil
 	end
 end
 
 function Hand.attack(self: Hand, look: any)
+	Flying.throw(look, self.places)
 	self:count(#look.thrown)
-	local starts = {}
-	for i, frame in self.frames do
-		starts[i] = self.at + frame.Position
-	end
-	Flying.throw(look, starts)
 	self.size, self.age, self.cooldown = look.size or 1, 0, look.cooldown
 end
 
 function Hand.update(self: Hand, dt: number, stand: any, _: any, move: (BasePart, CFrame) -> ())
 	self.age += dt
-	self.at = stand.at
 	local scale = self.size * SCALE * math.max(0.02, WeaponMotion.part(self.age / self.cooldown, EMPTY, FULL))
 	for i, model in self.models do
-		local frame = stand.turn * self.kind.place(i, #self.models, stand.clock)
-		self.frames[i] = frame
-		move(model.part, Art.place(model, frame + stand.at, scale))
+		local frame = stand.turn * self.kind.place(i, #self.models, stand.clock) + stand.at
+		self.places[i] = frame.Position
+		move(model.part, Art.place(model, frame, scale))
 	end
 end
 

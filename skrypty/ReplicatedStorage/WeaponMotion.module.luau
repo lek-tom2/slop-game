@@ -1,7 +1,7 @@
 --!strict
 -- ReplicatedStorage.WeaponMotion: how the weapons move. The server (SSS.Weapons) counts hits with it and the players
 -- (StarterPlayerScripts.WeaponsView) draw with it, so an enemy is hit exactly when the blade is seen passing it.
--- cut, turn and stab take the part of the movement that is over (0-1) and return the part of the way that is done (0-1).
+-- cut, turn and stab take the part of the movement that is over (0-1) and return where the weapon is then.
 local WeaponMotion = {}
 
 -- which part of the time between from and to is over at x (0-1)
@@ -15,22 +15,22 @@ local function easeInOut(u: number): number
 end
 WeaponMotion.easeInOut = easeInOut
 
--- blade of the scythe: from one end of the cut to the other
+-- blade of the scythe: from one end of the cut (0) to the other (1)
 function WeaponMotion.cut(u: number): number
 	u = math.clamp(u, 0, 1)
 	return 0.3 * u + 0.7 * easeInOut(u)
 end
 
--- hand of the clock: one whole turn
+-- hand of the clock: 1 = one whole turn
 function WeaponMotion.turn(u: number): number
 	u = math.clamp(u, 0, 1)
 	return 0.6 * u + 0.4 * easeInOut(u)
 end
 
--- point of the spear: from the player to the end of its reach
+-- point of the spear: 0 = in the middle of the player, 1 = at the end of its reach. It is already in front when a stab begins.
 function WeaponMotion.stab(u: number): number
 	u = math.clamp(u, 0, 1)
-	return 0.45 * u + 0.55 * u * u
+	return 0.25 + 0.75 * (0.45 * u + 0.55 * u * u)
 end
 
 -- What flies goes along a few points (over a ramp it is not a straight line) with a steady speed. Returns the place this many

@@ -9,6 +9,7 @@ local Effects = {}
 local PIXEL = "rbxasset://textures/particles/SquareParticle.png" -- white square, every player has it with Roblox itself
 local DUST = "rbxassetid://136726216905675" -- four beige clouds, the same as under the golems
 local STAR, GREEN_STAR = "rbxassetid://115785621509642", "rbxassetid://118181819500630" -- sparks of the golems
+local VIOLET_STAR, RED_STAR = "rbxassetid://0", "rbxassetid://0"
 local PER_SECOND = 700 -- not more particles than that...
 local AT_ONCE = 350 -- ...and in one moment
 local MOST_BOXES = 16 -- of one kind; with more places in one frame some particles would come out in a wrong one
@@ -29,6 +30,13 @@ type Kind = {
 }
 local SOUL = { "eafff0", "a8ffc4", "5cf09a", "28c877", "159058" }
 local GOLD = { "fffbe0", "ffe88e", "ffcf4a", "f2a928", "c47a18" }
+local VIOLET = { "ffffff", "e4c4ff", "b97aff", "8a42ee", "5a20b0" }
+local RED = { "ffffff", "ffd9c2", "ff8a6a", "ff3b35", "c8141f" }
+local STEEL = { "ffffff", "d5dce2", "a4aeb8" }
+-- sparks from an enemy that was hit
+local function sparks(texture: string): Kind
+	return { texture = texture, size = { 0.9, 1.6, 0.3 }, life = { 0.25, 0.55 }, speed = { 9, 26 }, spread = 80, gravity = -40, drag = 1.5 }
+end
 -- an enemy falls apart into pixels of its own colours
 local function remains(colors: { string }): Kind
 	return { texture = PIXEL, colors = colors, size = { 0.35, 0.8, 0.4 }, life = { 0.35, 0.8 }, speed = { 6, 20 }, spread = 45, gravity = -55, drag = 0.8 }
@@ -43,8 +51,20 @@ local KINDS: { [string]: Kind } = {
 	GoldUp = { texture = PIXEL, ages = GOLD, size = { 0.35, 0.8, 0.25 }, life = { 0.25, 0.6 }, speed = { 4, 13 }, spread = 0, gravity = 8, drag = 0 },
 	Gold = { texture = PIXEL, ages = GOLD, size = { 0.35, 0.85, 0.25 }, life = { 0.18, 0.42 }, speed = { 1, 8 }, spread = 70, gravity = -14, drag = 2 },
 	Dust = { texture = DUST, clouds = true, size = { 0.9, 1.9, 0.35 }, life = { 0.4, 0.85 }, speed = { 3, 9 }, spread = 70, gravity = 0, drag = 3 },
-	GreenStar = { texture = GREEN_STAR, size = { 0.9, 1.6, 0.3 }, life = { 0.25, 0.55 }, speed = { 9, 24 }, spread = 80, gravity = -40, drag = 1.5 },
-	Star = { texture = STAR, size = { 0.9, 1.6, 0.3 }, life = { 0.25, 0.55 }, speed = { 10, 27 }, spread = 80, gravity = -40, drag = 1.5 },
+	-- along a stab of the spear, at its end, and from an enemy it has killed
+	Violet = { texture = PIXEL, ages = VIOLET, size = { 0.35, 0.8, 0.25 }, life = { 0.2, 0.5 }, speed = { 8, 26 }, side = Enum.NormalId.Front, spread = 20, gravity = -6, drag = 3 },
+	VioletFlash = { texture = VIOLET_STAR, size = { 3.2, 3.4, 0.5 }, life = { 0.13, 0.13 }, speed = { 0, 0 }, spread = 0, gravity = 0, drag = 0 },
+	VioletUp = { texture = PIXEL, ages = VIOLET, size = { 0.35, 0.8, 0.25 }, life = { 0.3, 0.65 }, speed = { 6, 16 }, spread = 40, gravity = -20, drag = 1.5 },
+	-- off a flying shuriken, and chips from an enemy it has hit
+	SteelBits = { texture = PIXEL, ages = STEEL, size = { 0.25, 0.5, 0.25 }, life = { 0.12, 0.3 }, speed = { 0, 3 }, spread = 180, gravity = -6, drag = 2 },
+	Steel = { texture = PIXEL, colors = STEEL, size = { 0.35, 0.8, 0.4 }, life = { 0.25, 0.55 }, speed = { 8, 22 }, spread = 60, gravity = -46, drag = 0 },
+	-- off a flying card, what is left of one that has stopped, and the wound and the pixels of an enemy it has killed
+	RedBits = { texture = PIXEL, ages = RED, size = { 0.3, 0.65, 0.25 }, life = { 0.18, 0.42 }, speed = { 0, 3 }, spread = 180, gravity = -8, drag = 2 },
+	Paper = { texture = PIXEL, colors = { "ffffff", "f4ecd8", "e2d5ba", "c8141f" }, size = { 0.4, 1, 0.5 }, life = { 0.25, 0.6 }, speed = { 5, 18 }, side = Enum.NormalId.Front, spread = 55, gravity = -30, drag = 2 },
+	RedLine = { texture = PIXEL, ages = RED, size = { 0.5, 0.8, 0.4 }, life = { 0.12, 0.24 }, speed = { 0, 0 }, spread = 0, gravity = 0, drag = 0 },
+	RedUp = { texture = PIXEL, ages = RED, size = { 0.35, 0.85, 0.25 }, life = { 0.25, 0.6 }, speed = { 6, 18 }, spread = 50, gravity = -34, drag = 1 },
+	-- from every enemy that was hit; the big ones mean a critical hit
+	GreenStar = sparks(GREEN_STAR), Star = sparks(STAR), VioletStar = sparks(VIOLET_STAR), RedStar = sparks(RED_STAR),
 	Crit = { texture = STAR, size = { 1.3, 2.4, 0.3 }, life = { 0.3, 0.6 }, speed = { 14, 37 }, spread = 80, gravity = -40, drag = 1.5 },
 	Kulak = remains({ "8fe070", "4faa48", "b6f59a", "3a8a3c" }),
 	Szkielet = remains({ "d8ccaa", "968b6a", "efe6cb" }),

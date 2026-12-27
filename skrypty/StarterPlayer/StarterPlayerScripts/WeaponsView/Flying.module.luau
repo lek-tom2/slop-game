@@ -14,6 +14,7 @@ local TAIL, LONG_TAIL = 0.13, 0.22 -- seconds, how long its light stays: after a
 local FADE = 5 -- studs: one that hits nobody gets small at the end of its way
 local LOST = 0.4 -- seconds: it does not wait longer for news after a jump
 local PIECE = 3.5 -- studs, it loses pixels every time it has flown so far
+local NEAR = 7 -- studs: which one could have hit an enemy
 local MOST = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then 12 else 24 -- drawn at once; the others hurt too
 
 type Kind = {
@@ -59,7 +60,7 @@ function Flying.load(folder: Instance)
 	home = folder
 end
 
--- starts = where they are seen right now
+-- starts = where they are seen right now, if they are
 function Flying.throw(look: any, starts: { Vector3 })
 	for i, thrown in look.thrown do
 		if #flights >= MOST then
@@ -75,9 +76,10 @@ function Flying.throw(look: any, starts: { Vector3 })
 		for k = 2, #points do
 			length += ((points[k] - points[k - 1]) * Vector3.new(1, 0, 1)).Magnitude
 		end
-		local start = starts[i]
+		local start = starts[i] or points[1]
 		local _, direction = WeaponMotion.along(points, 0)
-		model.part.CFrame = CFrame.new(start) -- its light must not begin where it was the last time
+		model.part.CFrame = CFrame.new(start)
+		model.trail:Clear() -- its light must not begin where it was the last time
 		model.trail.Lifetime = TAIL
 		Art.show(model, true)
 		Art.shine(model, true)
@@ -121,6 +123,18 @@ function Flying.news(look: any)
 			end
 		end
 	end
+end
+
+-- which way the nearest one flies here
+function Flying.direction(weapon: string, at: Vector3): Vector3?
+	local best, nearest = nil, NEAR
+	for _, flight in flights do
+		local distance = (flight.at - at).Magnitude
+		if flight.weapon == weapon and distance < nearest then
+			best, nearest = flight.direction, distance
+		end
+	end
+	return if best then (best * Vector3.new(1, 0, 1)).Unit else nil
 end
 
 local function finish(flight: Flight)

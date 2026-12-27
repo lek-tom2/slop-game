@@ -48,7 +48,6 @@ local CUT_HEIGHT = 2.9 -- studs above the ground: here the blade passes through 
 local MAX_TILT = math.rad(40) -- a cut leans down or up at most this much
 local BODY = 0.7 -- this part of the width of an enemy counts when a blade passes it
 local HAND = 0.85 -- the hand of the clock reaches this part of its radius
-local STAB_FROM = 0.25 -- a stab begins with the point of the spear at this part of its reach
 local THROW_FROM = 2.2 -- studs from the middle of the player, here a shuriken or a card begins to fly
 local FLY_HEIGHT = 3.2 -- studs above the ground, behind the enemy it was thrown at
 local STEP, CLIMB, FALL = 4, 6, 3 -- the ground counts every STEP studs; what climbs more on one step is a wall, down it goes at most FALL
@@ -398,7 +397,7 @@ function FIRE.Spear(self, shot)
 		})
 	end
 	self.world.show({
-		weapon = shot.weapon, owner = shot.owner, cooldown = stats.cooldown, size = stats.size, time = time, spears = spears,
+		weapon = shot.weapon, owner = shot.owner, cooldown = stats.cooldown, reach = reach, time = time, spears = spears,
 	})
 	return true
 end
@@ -507,7 +506,7 @@ end
 function UPDATE.Spear(self, spear)
 	local from = spear.root.Position
 	local u = spear.age / spear.time
-	local point = spear.reach * (STAB_FROM + (1 - STAB_FROM) * WeaponMotion.stab(u))
+	local point = spear.reach * WeaponMotion.stab(u)
 	local flat = spear.flat
 	for _, enemy in self.world.enemiesInRadius(from, spear.reach) do
 		if not spear.hit[enemy] then

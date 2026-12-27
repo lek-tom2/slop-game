@@ -414,7 +414,7 @@ function tests.spear_goes_with_the_player_and_with_size_and_speed()
 	t = setup({ around(0, 8), far }, { level = { Spear = 1 }, cards = { Spear = { size = 0.3, attackSpeed = 3 } } })
 	t.once()
 	assert(far.hits == 1)
-	near(t.shown[1].size, 1.3)
+	near(t.shown[1].reach, Config.Spear.reach * 1.3)
 	near(t.shown[1].time, math.max(0.06, Config.Spear.stabTime / 2))
 	near(t.shown[1].cooldown, Config.Spear.cooldown / 4)
 	-- the player runs away from the enemy during the stab, the spear goes with him
