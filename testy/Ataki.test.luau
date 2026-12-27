@@ -265,6 +265,29 @@ function tests.scrolls_help_every_weapon()
 	end
 end
 
+function tests.the_size_scroll_makes_every_weapon_bigger()
+	freshWorld()
+	local player = join()
+	local PlayerStats = require("PlayerStats")
+	PlayerStats.addCard(player, "Clock", 1, {})
+	PlayerStats.addCard(player, "Clock", 4, { "size" })
+	PlayerStats.addCard(player, "Size", 4, { "size" })
+	PlayerStats.addCard(player, "Size", 1, { "size" })
+	near(PlayerStats.size(player), 1.32)
+	enemy(9, 0)
+	run(0.3)
+	local scythe = require("Weapons").Config.Scythe
+	for _, message in find.WeaponEvents.sent do
+		local look = message[2]
+		if look.weapon == "Clock" then
+			near(look.radius, 9 * 1.3 * 1.32)
+		elseif look.weapon == "Scythe" then
+			near(look.reach or scythe.reach * look.size, scythe.reach * 1.32)
+		end
+	end
+	assert(looks("Scythe") >= 1 and looks("Clock") >= 1)
+end
+
 function tests.every_text_of_the_weapon_cards_can_be_read()
 	freshWorld()
 	local config = require("BalanceConfig")

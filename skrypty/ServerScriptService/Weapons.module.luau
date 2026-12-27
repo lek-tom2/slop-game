@@ -23,6 +23,7 @@ export type World = {
 	level: (owner: any, weapon: string) -> number, -- how many cards of this weapon, 0 = the player does not have it
 	card: (owner: any, weapon: string, stat: string) -> number, -- sum of one stat from the cards of this weapon
 	cooldown: (owner: any, seconds: number) -> number,
+	size: (owner: any) -> number, -- how many times bigger every weapon is
 	projectiles: (owner: any) -> number, -- additional ones for every weapon that counts them
 	hit: (owner: any, enemy: any, damage: number, bonus: Bonus) -> (),
 	show: (look: { [string]: any }) -> (), -- tells the players to draw an attack
@@ -76,7 +77,7 @@ local function statsOf(self: System, owner: any, weapon: string, c: any): Stats
 	local cooldown = math.max(MIN_COOLDOWN, world.cooldown(owner, c.cooldown / faster))
 	return {
 		damage = c.damage * math.max(0, 1 + world.card(owner, weapon, "damage")),
-		size = math.max(0.1, 1 + world.card(owner, weapon, "size")),
+		size = math.max(0.1, 1 + world.card(owner, weapon, "size")) * world.size(owner),
 		speed = c.cooldown / cooldown,
 		cooldown = cooldown,
 		bonus = {

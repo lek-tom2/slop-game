@@ -19,7 +19,7 @@ local function around(degrees, distance, more)
 end
 
 -- The same rules as Moby.wPromieniu and Moby.obrazenia. more: ground = height of the ground, cards = { [weapon] = { [stat] = sum } },
--- level = { [weapon] = number of cards } (only the scythe when it is missing), projectiles, cooldown
+-- level = { [weapon] = number of cards } (only the scythe when it is missing), size, projectiles, cooldown
 local function setup(enemies, more)
 	more = more or {}
 	local test = { time = 0, shown = {}, hits = {}, enemies = enemies }
@@ -46,6 +46,9 @@ local function setup(enemies, more)
 		end,
 		cooldown = more.cooldown or function(_, seconds)
 			return seconds
+		end,
+		size = function()
+			return more.size or 1
 		end,
 		projectiles = function()
 			return more.projectiles or 0

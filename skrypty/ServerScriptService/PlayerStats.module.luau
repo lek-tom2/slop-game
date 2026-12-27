@@ -3,6 +3,7 @@
 --   PlayerStats.hit(player, mob, 10, bonus)     -- hits an enemy with everything he has; returns the damage and whether it was a crit
 --   PlayerStats.cooldown(player, 1.2)           -- seconds between attacks with his attack speed
 --   PlayerStats.projectiles(player)             -- how many more projectiles than the weapon has by itself
+--   PlayerStats.size(player)                    -- how many times bigger all his weapons are
 --   PlayerStats.card(player, "Scythe", "size")  -- what the cards of this weapon give, only to it
 --   PlayerStats.cardLevel(player, "Scythe")     -- how many of them he took, 0 = he does not have this weapon
 -- Here is only what he has, never a ready sum: every question counts it again from BalanceConfig. This way a number changed in
@@ -146,6 +147,9 @@ end
 function PlayerStats.attackSpeed(player: Player): number
 	local run = PlayerStats.run(player)
 	return math.max(0.01, 1 + fromScrolls(run, "attackSpeed") + fromItems(run, "attackSpeed")) / (leftByScrolls(run, "cooldown") * leftByItems(run, "cooldown"))
+end
+function PlayerStats.size(player: Player): number -- of everything that his weapons do and throw
+	return math.max(0.1, 1 + PlayerStats.total(player, "size"))
 end
 function PlayerStats.moveSpeed(player: Player): number
 	return math.max(0, 1 + PlayerStats.total(player, "speed"))
