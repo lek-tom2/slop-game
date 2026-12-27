@@ -1,0 +1,494 @@
+-- Tests of ServerScriptService.Weapons. How to run them: testy/studio.sh Weapons (it puts the modules in front of this file).
+local Weapons = require("Weapons")
+local OWNER = "player"
+local DT = 1 / 60
+local Config = Weapons.Config
+local NO_CRIT = { critChance = 0, critDamage = 0 }
+
+-- a slime unless other numbers are given: 5 studs wide, its middle 2.5 studs above the ground
+local function enemy(x, z, more)
+	local e = { Position = Vector3.new(x, 2.5, z), Size = Vector3.new(5, 5, 5), hp = 1e9, hits = 0, taken = 0, times = {} }
+	for key, value in more or {} do
+		e[key] = value
+	end
+	return e
+end
+
+-- enemy at an angle (degrees, 0 = +X, 90 = +Z) and a distance from the player
+local function around(degrees, distance, more)
+	return enemy(math.cos(math.rad(degrees)) * distance, math.sin(math.rad(degrees)) * distance, more)
+end
+
+-- The same rules as Moby.wPromieniu and Moby.obrazenia. more: ground = height of the ground, cards = { [weapon] = { [stat] = sum } },
+-- level = { [weapon] = number of cards } (only the scythe when it is missing), projectiles, cooldown
+local function setup(enemies, more)
+	more = more or {}
+	local test = { time = 0, shown = {}, hits = {}, enemies = enemies }
+	local level = more.level or { Scythe = 1 }
+	local cards = more.cards or {}
+	test.world = {
+		enemiesInRadius = function(p, radius)
+			local result = {}
+			for _, e in enemies do
+				if not e.dead and (e.Position - p).Magnitude <= radius + e.Size.X / 2 then
+					table.insert(result, e)
+				end
+			end
+			return result
+		end,
+		groundHeight = more.ground or function()
+			return 0
+		end,
+		level = function(_, weapon)
+			return level[weapon] or 0
+		end,
+		card = function(_, weapon, stat)
+			return cards[weapon] and cards[weapon][stat] or 0
+		end,
+		cooldown = more.cooldown or function(_, seconds)
+			return seconds
+		end,
+		projectiles = function()
+			return more.projectiles or 0
+		end,
+		hit = function(owner, e, damage, crit)
+			assert(not e.dead, "hit a dead enemy")
+			e.hits += 1
+			e.taken += damage
+			e.hp -= damage
+			e.owner = owner
+			table.insert(e.times, test.time)
+			table.insert(test.hits, { enemy = e, damage = damage, crit = crit, time = test.time })
+			e.dead = e.hp <= 0
+		end,
+		show = function(look)
+			look.at = test.time
+			table.insert(test.shown, look)
+		end,
+	}
+	test.root = { Position = Vector3.new(0, 3, 0), Parent = "character" }
+	test.system = Weapons.new(test.world)
+	-- one frame like in SSS.Ataki
+	function test.step(dt, noNewAttacks)
+		test.time += dt
+		test.system:update(dt)
+		if not noNewAttacks then
+			test.system:fire(OWNER, test.root)
+		end
+	end
+	function test.run(seconds, noNewAttacks)
+		for _ = 1, math.round(seconds / DT) do
+			test.step(DT, noNewAttacks)
+		end
+	end
+	-- one attack from beginning to end
+	function test.once(seconds)
+		test.step(DT)
+		test.run(seconds or 1, true)
+	end
+	return test
+end
+
+local function near(a, b, tolerance)
+	assert(math.abs(a - b) <= (tolerance or 1e-6), `expected {b}, got {a}`)
+end
+
+local tests = {}
+
+function tests.config_is_complete()
+	for id, c in Config do
+		assert(#c.name > 0 and c.damage > 0 and c.cooldown > 0, id)
+	end
+	assert(Config.Scythe and Config.Clock)
+end
+
+---------------------------------------------------------------- scythe
+function tests.scythe_hits_everyone_in_front_once_and_nobody_else()
+	local front = { around(0, 9), around(40, 14), around(-40, 14), around(70, 8), around(-70, 8), around(10, 16.5) }
+	local others = { around(180, 9.5), around(120, 9.5), around(-120, 9.5), around(5, 19) }
+	local all = table.clone(front)
+	table.move(others, 1, #others, #all + 1, all)
+	local t = setup(all)
+	-- the nearest one, and with it the direction of the cut
+	front[1].Position = Vector3.new(6, 2.5, 0)
+	t.once()
+	for i, e in front do
+		assert(e.hits == 1, `in front {i}: {e.hits} hits`)
+	end
+	for i, e in others do
+		assert(e.hits == 0, `not in front {i}: {e.hits} hits`)
+	end
+	assert(#t.shown == 1 and #t.system.attacks == 0)
+end
+
+function tests.scythe_goes_from_one_side_to_the_other_and_changes_the_side()
+	local left, middle, right = around(60, 10), around(0, 8), around(-60, 10)
+	local t = setup({ left, middle, right })
+	t.run(Config.Scythe.cooldown + 0.5)
+	assert(#t.shown == 2 and t.shown[1].side == -t.shown[2].side)
+	for cut = 1, 2 do
+		local side = t.shown[cut].side -- 1 = begins at the angles above 0
+		local first, last = (if side == 1 then left else right), (if side == 1 then right else left)
+		assert(first.times[cut] < middle.times[cut] and middle.times[cut] < last.times[cut], "cut " .. cut)
+	end
+end
+
+function tests.scythe_hits_when_the_blade_is_there()
+	-- the blade as the players see it
+	local Motion = require("WeaponMotion")
+	for _, degrees in { -70, -35, 20, 50, 75 } do
+		local target, e = around(0, 6), around(degrees, 13)
+		local t = setup({ target, e })
+		t.once()
+		local look = t.shown[1]
+		local age = e.times[1] - look.at
+		local function blade(seconds)
+			return look.side * (0.5 - Motion.cut(seconds / look.time)) * look.arc
+		end
+		local now, before = blade(age), blade(age - DT)
+		assert(math.min(now, before) - 1e-6 <= math.rad(degrees) and math.rad(degrees) <= math.max(now, before) + 1e-6, `at {degrees}`)
+	end
+end
+
+function tests.scythe_goes_with_the_player()
+	local target, later = enemy(6, 0), enemy(19, 0)
+	local t = setup({ target, later })
+	t.step(DT)
+	for _ = 1, 20 do
+		t.root.Position += Vector3.new(0.5, 0, 0) -- 30 studs per second
+		t.step(DT, true)
+	end
+	assert(target.hits == 1 and later.hits == 1)
+end
+
+function tests.scythe_does_not_count_projectiles()
+	local e = enemy(8, 0)
+	local t = setup({ e }, { projectiles = 5 })
+	t.once()
+	assert(e.hits == 1 and #t.shown == 1)
+end
+
+function tests.scythe_upgrades()
+	local close, far = around(0, 8), around(10, 21)
+	local cards = { Scythe = { damage = 0.75, size = 0.35, critChance = 0.3, critDamage = 0.5 } }
+	local t = setup({ close, far }, { cards = cards })
+	t.once()
+	near(close.taken, Config.Scythe.damage * 1.75)
+	assert(far.hits == 1, "a bigger scythe reaches further")
+	near(t.shown[1].size, 1.35)
+	near(t.hits[1].crit.critChance, 0.3)
+	near(t.hits[1].crit.critDamage, 0.5)
+
+	-- the attack speed shortens the time between the cuts and, less, the cut itself
+	local slow, fast = setup({ enemy(8, 0) }), setup({ enemy(8, 0) }, { cards = { Scythe = { attackSpeed = 1 } } })
+	slow.run(12)
+	fast.run(12)
+	near(#slow.shown, 10, 1)
+	near(#fast.shown, 20, 1)
+	near(fast.shown[1].time, Config.Scythe.cutTime / math.sqrt(2))
+end
+
+---------------------------------------------------------------- clock
+local CLOCK = { Clock = 1 }
+
+function tests.clock_opens_on_an_enemy_and_hits_everyone_inside_once()
+	for seed = 1, 20 do
+		local crowd = {}
+		for i = 0, 11 do
+			table.insert(crowd, enemy(16 + math.cos(i) * (i / 2), math.sin(i) * (i / 2)))
+		end
+		local t = setup(crowd, { level = CLOCK })
+		t.system.random = Random.new(seed)
+		t.once()
+		local look = t.shown[1]
+		assert(#t.shown == 1 and #look.clocks == 1 and #t.system.attacks == 0)
+		local middle = look.clocks[1].position
+		local hit = 0
+		for _, e in crowd do
+			local distance = ((e.Position - middle) * Vector3.new(1, 0, 1)).Magnitude
+			if distance <= look.radius then
+				assert(e.hits == 1, `{distance} from the middle: {e.hits} hits`)
+			elseif distance >= look.radius + 2.5 then
+				assert(e.hits == 0, `{distance} from the middle, outside: {e.hits} hits`)
+			end
+			hit += e.hits
+		end
+		assert(hit >= 1)
+	end
+end
+
+function tests.clock_hand_goes_clockwise_from_twelve()
+	-- the player is at 0, the only enemy in range is at the middle of the clock, so twelve o'clock is further along +X
+	local config = table.clone(Config.Clock)
+	Config.Clock.lead = 0
+	local middle = enemy(20, 0)
+	local at3, at6, at9 = enemy(20, 7), enemy(13, 0, { Size = Vector3.new(1, 5, 1) }), enemy(20, -7)
+	local t = setup({ middle }, { level = CLOCK })
+	t.step(DT)
+	for _, e in { at3, at6, at9 } do
+		table.insert(t.enemies, e)
+	end
+	t.run(1, true)
+	Config.Clock.lead = config.lead
+	near(t.shown[1].clocks[1].north.X, 1)
+	assert(middle.times[1] < at3.times[1] and at3.times[1] < at6.times[1] and at6.times[1] < at9.times[1])
+	-- a quarter of the turn on the right, a half at six, three quarters on the left
+	local Motion = require("WeaponMotion")
+	for _, q in { { at3, 0.25 }, { at6, 0.5 }, { at9, 0.75 } } do
+		local e = q[1]
+		local u = (e.times[1] - t.shown[1].at - Config.Clock.openTime) / Config.Clock.turnTime
+		local half = math.asin(e.Size.X / 2 * 0.7 / 7) / (2 * math.pi)
+		assert(math.abs(Motion.turn(u) - q[2]) <= half + 0.05, `{q[2]}: {Motion.turn(u)}`)
+	end
+end
+
+function tests.clock_waits_where_running_enemies_will_be()
+	for _, speed in { 13, 16, 18, 20 } do -- studs per second of the enemies in the game
+		for _, distance in { 9, 14, 19, 24 } do
+			local e = around(33, distance)
+			local t = setup({ e }, { level = CLOCK })
+			t.step(DT)
+			for _ = 1, 60 do
+				local way = Vector3.new(-e.Position.X, 0, -e.Position.Z)
+				if way.Magnitude > 3.5 then
+					e.Position += way.Unit * speed * DT
+				end
+				t.step(DT, true)
+			end
+			assert(e.hits == 1, `speed {speed}, {distance} studs away: {e.hits} hits`)
+		end
+	end
+end
+
+function tests.clock_upgrades()
+	local list = {}
+	for i = 0, 11 do
+		table.insert(list, around(i * 30, 18))
+	end
+	local cards = { Clock = { damage = 0.5, size = 0.25, projectiles = 1, attackSpeed = 0.6 } }
+	local t = setup(list, { level = CLOCK, cards = cards, projectiles = 1 })
+	t.once()
+	local look = t.shown[1]
+	assert(#look.clocks == Config.Clock.count + 2, "one more from a card and one more from an item")
+	near(look.radius, Config.Clock.radius * 1.25)
+	near(look.time, Config.Clock.turnTime / 1.6)
+	near(t.hits[1].damage, Config.Clock.damage * 1.5)
+	for i, a in look.clocks do
+		for j = i + 1, #look.clocks do
+			assert((a.position - look.clocks[j].position).Magnitude >= look.radius * 0.65, "two clocks in one place")
+		end
+	end
+end
+
+function tests.more_clocks_help_against_one_enemy()
+	local boss = enemy(18, 0, { Size = Vector3.new(9, 14, 9), Position = Vector3.new(18, 7, 0) })
+	local t = setup({ boss }, { level = CLOCK, projectiles = 2 })
+	t.once()
+	assert(boss.hits == 3, tostring(boss.hits))
+	t = setup({ enemy(18, 0) }, { level = CLOCK, projectiles = 1000 })
+	t.once()
+	assert(#t.shown[1].clocks == Config.Clock.maxCount)
+end
+
+function tests.clock_opens_away_from_the_player_when_it_can()
+	for seed = 1, 20 do
+		local close, far = enemy(3, 0), enemy(-20, 0)
+		local t = setup({ close, far }, { level = CLOCK })
+		t.system.random = Random.new(seed)
+		t.once()
+		assert(far.hits == 1 and close.hits == 0)
+	end
+	local close = enemy(3, 0)
+	local t = setup({ close }, { level = CLOCK })
+	t.once()
+	assert(close.hits == 1, "all of them are close: better there than nowhere")
+end
+
+function tests.clock_lies_on_the_ground()
+	local function open(ground, x)
+		local config = Config.Clock.lead
+		Config.Clock.lead = 0
+		local e = enemy(x, 0, { Position = Vector3.new(x, ground(x, 0) + 2.5, 0) })
+		local t = setup({ e }, { level = CLOCK, ground = ground })
+		t.root.Position = Vector3.new(0, ground(0, 0) + 3, 0)
+		t.once()
+		Config.Clock.lead = config
+		assert(e.hits == 1, "nobody hit")
+		return t.shown[1].clocks[1], t.shown[1].radius
+	end
+	local flat = open(function() return 7 end, 15)
+	near(flat.position.Y, 7)
+	near(flat.up.Y, 1)
+	for _, slope in { 40 / 64, -40 / 64, 20 / 64 } do
+		local ramp = open(function(x) return x * slope end, 15)
+		near(ramp.up.X / ramp.up.Y, -slope)
+		near(ramp.position.Y, 15 * slope)
+		near(ramp.north:Dot(ramp.up), 0)
+	end
+	-- the foot of a ramp: no part of the face is under the ground
+	local foot = function(x) return math.max(0, x - 15) * 40 / 64 end
+	local clock, radius = open(foot, 15)
+	for i = 0, 7 do
+		local a = i * math.pi / 4
+		local p = clock.position + (clock.north * math.cos(a) + clock.north:Cross(clock.up) * math.sin(a)) * radius * 0.8
+		assert(p.Y >= foot(p.X) - 0.2, `{i}: {foot(p.X) - p.Y} studs under the ground`)
+	end
+	-- at the edge of a cliff it stays flat
+	near(open(function(x) return if x > 18 then -40 else 0 end, 15).up.Y, 1)
+end
+
+---------------------------------------------------------------- both
+function tests.nothing_goes_through_the_ground()
+	local hill = function(x) return if x > 7 and x < 9 then 40 else 0 end
+	for _, weapon in { "Scythe", "Clock" } do
+		local hidden = enemy(13, 0)
+		local t = setup({ hidden }, { level = { [weapon] = 1 }, ground = hill })
+		t.run(3)
+		assert(#t.shown == 0 and hidden.hits == 0, weapon .. " aimed through a hill")
+	end
+	-- a cut towards somebody else does not go through it either
+	local visible, hidden = enemy(3.5, 0), enemy(13, 0)
+	local t = setup({ visible, hidden }, { ground = hill })
+	t.once()
+	assert(visible.hits == 1 and hidden.hits == 0)
+end
+
+function tests.scythe_works_on_a_ramp_and_from_a_jump()
+	for _, slope in { 40 / 64, -40 / 64 } do
+		local ramp = function(x) return x * slope end
+		local e = enemy(12, 0, { Position = Vector3.new(12, 12 * slope + 2.5, 0) })
+		local t = setup({ e }, { ground = ramp })
+		t.once()
+		assert(e.hits == 1, "slope " .. slope)
+		assert(t.shown[1].direction.Y * slope > 0, "the cut leans the way the ramp goes")
+	end
+	local e = enemy(9, 0)
+	local t = setup({ e })
+	t.root.Position = Vector3.new(0, 10, 0)
+	t.once()
+	assert(e.hits == 1 and t.shown[1].direction.Y < 0)
+	near(t.shown[1].direction.Magnitude, 1)
+end
+
+function tests.no_enemies_no_attack_and_no_long_wait_for_one()
+	local t = setup({}, { level = { Scythe = 1, Clock = 1 } })
+	t.run(2)
+	assert(#t.shown == 0)
+	local e = enemy(8, 0)
+	table.insert(t.enemies, e)
+	t.run(0.2)
+	assert(#t.shown == 2, "attacks at once when somebody comes")
+end
+
+function tests.only_weapons_the_player_has()
+	local t = setup({ enemy(8, 0) }, { level = {} })
+	t.run(3)
+	assert(#t.shown == 0)
+	t = setup({ enemy(8, 0) }, { level = { Scythe = 1, Clock = 2 } })
+	t.run(3)
+	local seen = {}
+	for _, look in t.shown do
+		seen[look.weapon] = (seen[look.weapon] or 0) + 1
+		assert(look.owner == OWNER)
+	end
+	assert(seen.Scythe == 3 and seen.Clock == 3, `{seen.Scythe} {seen.Clock}`)
+end
+
+function tests.cooldown_comes_from_the_player()
+	local t = setup({ enemy(8, 0) }, { cooldown = function(_, seconds) return seconds / 2 end })
+	t.run(6)
+	near(#t.shown, 10, 1)
+	t = setup({ enemy(8, 0) }, { cooldown = function() return 0 end })
+	t.run(2)
+	assert(#t.shown <= 11, "there is a limit, whatever the player has")
+end
+
+function tests.players_do_not_share_anything()
+	local e = enemy(8, 0)
+	local t = setup({ e })
+	local other = { Position = Vector3.new(16, 3, 0), Parent = "character" }
+	t.system:update(DT)
+	t.system:fire(OWNER, t.root)
+	t.system:fire("other", other)
+	t.run(0.5, true)
+	assert(e.hits == 2 and #t.shown == 2)
+	t.system:clear("other")
+	assert(t.system.owners[OWNER] and not t.system.owners.other)
+end
+
+function tests.a_new_run_or_leaving_stops_the_attacks()
+	for _, weapon in { "Scythe", "Clock" } do
+		for _, how in { "clear", "character" } do
+			local e = around(0, 9)
+			local t = setup({ e }, { level = { [weapon] = 1 } })
+			t.step(DT)
+			assert(#t.system.attacks == 1)
+			if how == "clear" then
+				t.system:clear(OWNER)
+			else
+				t.root.Parent = nil
+			end
+			t.run(1, true)
+			assert(e.hits == 0 and #t.system.attacks == 0, weapon .. " " .. how)
+		end
+	end
+end
+
+function tests.kills_are_final()
+	local crowd = {}
+	for i = 0, 40 do
+		table.insert(crowd, around(i * 23, 4 + i % 7 * 2, { hp = 20 }))
+	end
+	-- hit() in setup fails on a dead enemy
+	local t = setup(crowd, { level = { Scythe = 1, Clock = 1 }, projectiles = 3 })
+	t.run(20)
+	for i, e in crowd do
+		assert(e.dead, "still alive: " .. i)
+	end
+	assert(#t.system.attacks == 0)
+end
+
+function tests.slow_frames_do_not_skip_enemies()
+	for _, dt in { 1 / 15, 0.25, 1 } do
+		for _, weapon in { "Scythe", "Clock" } do
+			local list = { around(0, 12), around(8, 14), around(-8, 14) }
+			local t = setup(list, { level = { [weapon] = 1 } })
+			t.step(dt)
+			for _ = 1, 20 do
+				t.step(dt, true)
+			end
+			local hits = 0
+			for _, e in list do
+				assert(e.hits <= 1)
+				hits += e.hits
+			end
+			assert(hits == 3, `{weapon}, {dt} s per frame: {hits} of 3`)
+		end
+	end
+end
+
+function tests.numbers_changed_during_the_game_work_at_once()
+	local old = Config.Scythe.damage
+	local e = enemy(8, 0)
+	local t = setup({ e })
+	t.once()
+	near(e.taken, old)
+	Config.Scythe.damage = old + 100
+	t.run(0.5)
+	Config.Scythe.damage = old
+	near(e.taken, 2 * old + 100)
+end
+
+local names, failed, report = {}, 0, {}
+for name in tests do
+	table.insert(names, name)
+end
+table.sort(names)
+for _, name in names do
+	local ok, message = pcall(tests[name])
+	table.insert(report, (if ok then "ok    " else "FAIL  ") .. name .. (if ok then "" else ": " .. tostring(message)))
+	failed += if ok then 0 else 1
+end
+table.insert(report, `{#names - failed} of {#names} tests passed`)
+print(table.concat(report, "\n"))
+return table.concat(report, "\n")

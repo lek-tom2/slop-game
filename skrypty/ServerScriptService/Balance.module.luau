@@ -1,10 +1,9 @@
 -- BETA: ServerScriptService.Balance: every number of the balance can be changed while the game runs.
 -- Admins see them behind the BALANCE button (StarterPlayerScripts.BalancePanel). A change works at once, also on enemies that
 -- are already alive, chests that already stand and items a player already has.
--- The numbers stay where the game reads them (SSS.BalanceConfig, SSS.Moby, RS.GolemConfig...). Here is only the list of
--- them: the name, the place, the range that makes sense and what to refresh after a change.
--- A new enemy, item or card comes to the list by itself, and so does a new number of an old one. There are no weapons now:
--- new ones need their own describe function here, with category = "WEAPONS".
+-- The numbers stay where the game reads them (SSS.BalanceConfig, SSS.Weapons.Config, SSS.Moby, RS.GolemConfig...). Here is only
+-- the list of them: the name, the place, the range that makes sense and what to refresh after a change.
+-- A new enemy, weapon, item or card comes to the list by itself, and so does a new number of an old one.
 -- The server does not trust the panel: every message is checked (admin, known number, type, range, how often).
 -- What a test changes is saved by itself in the data store "BalancePanel", for each developer separately, and the next test in
 -- Studio starts with it. On a live server nothing is loaded or saved by itself. For everyone the numbers change only when
@@ -20,12 +19,13 @@ local RunService = game:GetService("RunService")
 local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig"))
 local Kulki = require(script.Parent:WaitForChild("Kulki"))
 local Moby = require(script.Parent:WaitForChild("Moby"))
+local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local GolemConfig = require(RS:WaitForChild("GolemConfig"))
 local MovementConfig = require(RS:WaitForChild("MovementConfig")) :: any
 local MobyWychodzenie = require(RS:WaitForChild("MobyWychodzenie"))
 
 local Balance = {}
-Balance.paused = false -- PAUSE in the panel; SSS.Ataki stops the enemies then
+Balance.paused = false -- PAUSE in the panel; SSS.Ataki stops the enemies and the weapons then
 
 local events = Instance.new("RemoteEvent")
 events.Name = "BalanceEvents"
@@ -332,6 +332,36 @@ local function describeEnemies()
 	field("Waves/DALEJ_PRZED_GRACZEM", "FARTHER AHEAD OF A RUNNER BY", "%", 0, 5, Moby, "DALEJ_PRZED_GRACZEM")
 end
 
+---------------------------------------------------------------- weapons
+-- the numbers of a weapon without any card; what the cards add is on the page WEAPON CARDS
+local WEAPON = {
+	{ "damage", "DAMAGE", "HP", 0, 1e6 },
+	{ "cooldown", "NEXT ATTACK AFTER", "S", 0.05, 600 },
+	{ "reach", "REACH", "STUDS", 1, 300 },
+	{ "arc", "HOW WIDE IT CUTS", "DEG", 5, 360 },
+	{ "cutTime", "ONE CUT TAKES", "S", 0.02, 10 },
+	{ "count", "HOW MANY AT ONCE", nil, 1, 50, { whole = true } },
+	{ "maxCount", "NEVER MORE THAN", nil, 1, 50, { whole = true } },
+	{ "radius", "RADIUS", "STUDS", 1, 200 },
+	{ "range", "OPENS ON AN ENEMY WITHIN", "STUDS", 1, 300 },
+	{ "nearest", "AND NOT CLOSER THAN", "STUDS", 0, 300 },
+	{ "openTime", "OPENS IN", "S", 0, 10 },
+	{ "turnTime", "ONE TURN TAKES", "S", 0.05, 10 },
+	{ "lead", "AIMS AHEAD OF ENEMIES AT", "STUDS/S", 0, 200 },
+}
+local weaponIds: { string } = {}
+for id in Weapons.Config do
+	table.insert(weaponIds, id)
+end
+table.sort(weaponIds)
+local function describeWeapons()
+	category = "WEAPONS"
+	for _, id in weaponIds do
+		page, section = string.upper(Weapons.Config[id].name), "WITHOUT CARDS"
+		fields("Weapons/" .. id, Weapons.Config[id], WEAPON, {})
+	end
+end
+
 ---------------------------------------------------------------- items, cards, chests
 -- what an item or a card can change
 local GIVES = {
@@ -341,6 +371,7 @@ local GIVES = {
 	{ "critChance", "CRIT CHANCE", "%", 0, 1 },
 	{ "critDamage", "CRIT DAMAGE", "%", 0, 1000 },
 	{ "projectiles", "PROJECTILES", nil, 0, 50, { whole = true } },
+	{ "size", "SIZE", "%", -0.9, 100 },
 	{ "speed", "MOVE SPEED", "%", -0.9, 100 },
 	{ "jumps", "JUMPS IN THE AIR", nil, 0, 100, { whole = true } },
 	{ "health", "MAX HP", "HP", -1000, 1e6 },
@@ -382,7 +413,7 @@ local function describeItems()
 
 	page, section = "LEVEL CARDS", "CARDS"
 	field("Levels/cards", "TO CHOOSE FROM", nil, 1, 3, BalanceConfig.LEVELS, "cards", { whole = true })
-	field("Levels/slots", "SCROLLS A PLAYER CAN HAVE", nil, 1, 4, BalanceConfig.LEVELS, "slots", { whole = true, after = "players" })
+	field("Levels/slots", "SCROLLS, AND WEAPONS, HE CAN HAVE", nil, 1, 4, BalanceConfig.LEVELS, "slots", { whole = true, after = "players" })
 	section = "REMOVE, SKIP AND SHUFFLE"
 	local buttons = BalanceConfig.LEVELS.buttons
 	field("Levels/buttons/uses", "EACH WORKS", "X", 0, 1000, buttons, "uses", { whole = true })
@@ -425,7 +456,14 @@ local function describePlayer()
 	section = "ALWAYS"
 	field("Player/regen", "MAX HP BACK EVERY SECOND", "%", 0, 1, player, "regen", { after = "players" })
 	field("Player/maxArmor", "MOST DAMAGE ARMOR TAKES", "%", 0, 1, player, "maxArmor", { after = "players" })
-	section = "HITS OF HIS WEAPONS"
+	section = "HIS WEAPONS"
+	local names = {}
+	for i, id in weaponIds do
+		names[i] = string.upper(Weapons.Config[id].name)
+	end
+	add("Levels/startWeapon", "FIRST ONE, FROM THE NEXT RUN", nil, nil, nil, levels.startWeapon, function(value)
+		levels.startWeapon = value
+	end, { options = weaponIds, names = names })
 	field("Player/critChance", "CRIT CHANCE", "%", 0, 1, player, "critChance", { after = "players" })
 	field("Player/critDamage", "DAMAGE OF A CRIT", "X", 0, 1000, player, "critDamage", { after = "players" })
 	field("Player/lifestealHeal", "LIFESTEAL GIVES BACK", "HP", 0, 1e5, player, "lifestealHeal")
@@ -710,6 +748,7 @@ function Balance.start(world: any)
 	refreshers.mobs, refreshers.players = Moby.refresh, world.players
 	refreshers.chests, refreshers.hitboxes = world.chests, world.hitboxes
 	describeEnemies()
+	describeWeapons()
 	describeItems()
 	describePlayer()
 
