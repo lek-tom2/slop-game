@@ -41,7 +41,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 - Exp zostaje w miejscu śmierci moba i trzeba go zebrać.
 - Kryształek jest płaski, pikselowy i zwrócony do kamery. Wersja 3D i okrągła ikona zostały odrzucone.
-- Jeden mob to jeden kryształek. Mob za 3 expa nie może zostawić trzech.
+- Jeden mob to jeden kryształek. Mob za 3 expa nie może zostawić trzech. Wyjątek: pismo Exp daje więcej kryształków (właściciel, 27.12.2026).
 - Kolory: 1-4 niebieski, 5-24 fioletowy, od 25 czerwony.
 - Zasięg zbierania 15 studsów.
 - Exp dolicza się dopiero, gdy kryształek doleci.
@@ -56,6 +56,11 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wszystkie bronie i wszystkie karty za level są usunięte z gry (właściciel, 26.12.2026). Powód: trzeba je zrobić od nowa. Dotyczy to broni Boomerang, Spear, Orbit Stones, Acid Flask, Bolt, Aura i Slash, sześciu niedokończonych (Scatter Shot, Seeker, Spark Chain, Spike Mine, Meteor, Turret) oraz kart Boots, Heart, Power, Clock i Air Jump. Wcześniejszy wybór broni (Szymon, 23.12.2026) już nie obowiązuje.
 - Bronie miały zniknąć tylko z grywalnej gry. Cztery ich modele (Spear, Boomerang, Orbit Stones, Acid Flask) zostają na razie na wystawie w `workspace.WystawaBETA.WEAPONS` (właściciel, 26.12.2026).
 - Exp, levele, moby, skrzynie i przedmioty ze skrzyń zostały. Tak AI odczytało tę prośbę. Zasady niżej dotyczą też nowych broni i kart.
+- Pisma (w grze scrolls) to karty z czystymi statystykami, które dostaje się tylko za levele. To nie bronie i nie przedmioty ze skrzyń (właściciel, 27.12.2026). Jest ich 15: obrażenia, szybkość ataku, szansa na kryt, obrażenia z kryta, szybkość biegu, liczba pocisków, wampiryzm, tarcza, pancerz, maksymalne HP, regeneracja HP, więcej złota, więcej expa, trudność i szczęście. Każde ma swoją ikonkę: zwój papieru ze znakiem statystyki, który zawsze cały mieści się na papierze (właściciel, 27.12.2026).
+- Karty mają jakości jak przedmioty ze skrzyń: uncommon, rare, epic i legendary. Lepsza daje większe liczby albo więcej statystyk naraz (właściciel, 26.12.2026).
+- Szczęście daje częściej legendarne rzeczy i ze skrzyń, i z kart. Trudność daje więcej mobów i szybciej. Procent expa daje więcej kryształków (właściciel, 27.12.2026). „Szybciej” AI odczytało tak, że moby częściej się pojawiają, a nie że szybciej chodzą.
+- Pod kartami są trzy przyciski: wyrzucenie karty na stałe, pominięcie i przetasowanie. Każdego można użyć 5 razy, najpierw za darmo, potem za coraz więcej złota. Po wyrzuceniu karty nic się już nie wybiera i gra idzie dalej. Bez napisu FREE, z liczbą użyć, które zostały, a przycisk bez użyć znika (właściciel, 27.12.2026).
+- AI dobrało, można to zmieniać w panelu BALANCE: wszystkie wartości pism, szanse na jakości (60, 28, 10 i 2), kryt na start (5% i 2 razy), wampiryzm jako szansę na 1 HP z trafienia, czas powrotu tarczy, 2 użycia przycisku za darmo i ceny 20, 40 i 80 złota. Wybór AI jest też to, że pancerz działa przed tarczą, a tarcza przed HP, że „na stałe” znaczy do końca biegu i że przetasowanie daje inne karty niż te na stole.
 - Pociski celują także w górę i w dół.
 - Nic rzuconego ani wystrzelonego nie przechodzi przez ziemię.
 - Karty można wybierać klawiszami 1, 2, 3.
@@ -91,9 +96,26 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Dźwięki wybiera właściciel. Nie dobieraj własnych.
 - Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i DROP nie mają dźwięku i od razu ucinają muzykę. Dźwięki skrzyni grają na 70% pierwszej głośności (0,245, a `itemLoop` 0,084).
 
+## Liczby obrażeń
+
+- Gdy mob dostaje obrażenia, nad nim wyskakuje liczba, ile ich dostał. Tak samo wyskakuje liczba nad graczem, gdy coś go zrani.
+- AI dobrało: białe liczby nad mobami i czerwone nad graczem, ich wielkość, czas i limit na ekranie oraz to, że liczbę nad mobem widzi tylko gracz, który go trafił. Od 27.12.2026 także złota, większa liczba z wykrzyknikiem przy krycie i niebieska przy tarczy. Można to zmieniać.
+
 ## Górny pasek
 
 - Cienki pasek expa, pod nim z lewej czas, złoto i zabici, z prawej cena skrzyni i level. Środek ma zostać pusty.
+
+## Ekwipunek na ekranie
+
+- Właściciel wybrał z 5 makiet wariant C: duże sloty broni, pod nimi mniejsze sloty ulepszeń, pod nimi grube paski HP i tarczy.
+- Po 4 sloty na bronie i na ulepszenia statystyk z leveli.
+- Przedmioty ze skrzyń są na samym dole i nie mają limitu.
+- Statystyki są w menu, a na początek mogą być rozwijanym panelem w grze.
+- Czcionka zostaje Arcade, wszędzie (wybrana z 6 propozycji). W HUD-ie napisy są odrobinę większe (18).
+- HUD ma być mniejszy niż w pierwszej wersji wariantu C.
+- Bez dużego serca przy pasku HP i bez procentu na pasku tarczy. Liczby HP zostają, procent tarczy jest w zakładce STATS. Od 27.12.2026 tarcza to osobne punkty, które biorą obrażenia przed HP, a dawny procent nazywa się tam Armor.
+- Ramki w lewym górnym rogu: „kryształy” (nr 4 z 5 makiet) z poziomem w tabliczce pod ramką (opcja B z 5). Zastępują płaskie ramki z wariantu C, układ zostaje.
+- Przycisk „[C] STATS” usunięty. Statystyki otwiera zakładka przy prawej krawędzi po najechaniu myszką.
 
 ## Mapa
 

@@ -88,7 +88,7 @@ local function field(id: string, label: string, unit: string?, min: number, max:
 end
 
 -- the numbers of a table that have a name in `known` ({ key, label, unit, min, max, more }), in that order, then the ones
--- nobody has described yet; skip = [key] = why it is not a number of the balance. A list has one number for each level.
+-- nobody has described yet; skip = [key] = why it is not a number of the balance. A list has one number for each card quality.
 local function fields(id: string, owner: any, known: { any }, skip: { [string]: any }, more: any?)
 	local function put(key: string, label: string, unit: string?, min: number, max: number, extra: any?)
 		local list = if type(owner[key]) == "table" then owner[key] else nil
@@ -98,7 +98,7 @@ local function fields(id: string, owner: any, known: { any }, skip: { [string]: 
 				all[name] = value
 			end
 			if list then
-				field(`{id}/{key}/{i}`, `{label}, LEVEL {i}`, unit, min, max, list, i, all)
+				field(`{id}/{key}/{i}`, `{label}, {string.upper(BalanceConfig.CARD_RARITIES[i].name)}`, unit, min, max, list, i, all)
 			else
 				field(`{id}/{key}`, label, unit, min, max, owner, key, all)
 			end
@@ -321,6 +321,7 @@ local function describeEnemies()
 		Moby.MAX_MOBOW = value
 		workspace:SetAttribute("Admin_MaxMobow", value) -- MOB LIMIT in the admin panel
 	end, { whole = true })
+	field("Waves/mostWithDifficulty", "AND WITH DIFFICULTY SCROLLS", nil, 1, 500, waves, "mostWithDifficulty", { whole = true })
 	section = "HARDER WITH TIME"
 	field("Waves/healthEvery", "+100% HEALTH EVERY", "S", 1, 1e6, waves, "healthEvery", { after = "mobs" })
 	section = "HOW FAR FROM THE PLAYER"
@@ -335,15 +336,23 @@ end
 -- what an item or a card can change
 local GIVES = {
 	{ "damage", "DAMAGE", "%", -0.9, 1000 },
-	{ "health", "MAX HP", "HP", -1000, 1e6 },
-	{ "speed", "MOVE SPEED", "%", -0.9, 100 },
+	{ "attackSpeed", "ATTACK SPEED", "%", -0.9, 100 },
 	{ "cooldown", "FASTER ATTACKS", "%", -10, 0.95 },
+	{ "critChance", "CRIT CHANCE", "%", 0, 1 },
+	{ "critDamage", "CRIT DAMAGE", "%", 0, 1000 },
+	{ "projectiles", "PROJECTILES", nil, 0, 50, { whole = true } },
+	{ "speed", "MOVE SPEED", "%", -0.9, 100 },
+	{ "jumps", "JUMPS IN THE AIR", nil, 0, 100, { whole = true } },
+	{ "health", "MAX HP", "HP", -1000, 1e6 },
+	{ "regen", "HP A SECOND", "HP", 0, 1e5 },
+	{ "lifesteal", "LIFESTEAL", "%", 0, 100 },
+	{ "healPerKill", "HP FOR A KILL", "HP", 0, 1e5 },
+	{ "shield", "SHIELD", "HP", 0, 1e6 },
 	{ "armor", "LESS DAMAGE TAKEN", "%", -10, 1 },
 	{ "gold", "GOLD", "%", -0.9, 1000 },
-	{ "healPerKill", "HP FOR A KILL", "HP", 0, 1e5 },
-	{ "jumps", "JUMPS IN THE AIR", nil, 0, 100, { whole = true } },
-	{ "projectiles", "PROJECTILES PER SHOT", nil, 0, 50, { whole = true } },
-	{ "max", "HIGHEST LEVEL", nil, 0, 100, { whole = true } },
+	{ "exp", "CRYSTALS", "%", 0, 100 },
+	{ "difficulty", "ENEMIES", "%", 0, 100 },
+	{ "luck", "LUCK", "%", 0, 100 },
 }
 
 local function describeItems()
@@ -371,20 +380,39 @@ local function describeItems()
 		field(`Rarities/{rarity.name}`, string.upper(rarity.name), nil, 0, 1e6, rarity, "chance", { share = "rarity" })
 	end
 
+	page, section = "LEVEL CARDS", "CARDS"
+	field("Levels/cards", "TO CHOOSE FROM", nil, 1, 3, BalanceConfig.LEVELS, "cards", { whole = true })
+	field("Levels/slots", "SCROLLS A PLAYER CAN HAVE", nil, 1, 4, BalanceConfig.LEVELS, "slots", { whole = true, after = "players" })
+	section = "REMOVE, SKIP AND SHUFFLE"
+	local buttons = BalanceConfig.LEVELS.buttons
+	field("Levels/buttons/uses", "EACH WORKS", "X", 0, 1000, buttons, "uses", { whole = true })
+	field("Levels/buttons/free", "OF IT FOR FREE", "X", 0, 1000, buttons, "free", { whole = true })
+	field("Levels/buttons/price", "THEN IT COSTS", "GOLD", 0, 1e6, buttons, "price")
+	field("Levels/buttons/growth", "EVERY NEXT TIME COSTS", "X", 0.1, 100, buttons, "growth")
+	section = "CHANCE FOR A CARD"
+	for _, rarity in BalanceConfig.CARD_RARITIES do
+		field(`CardRarities/{rarity.name}`, string.upper(rarity.name), nil, 0, 1e6, rarity, "chance", { share = "card" })
+	end
+	section = "STATS ON ONE CARD OF A WEAPON"
+	for _, rarity in BalanceConfig.CARD_RARITIES do
+		field(`CardRarities/{rarity.name}/stats`, string.upper(rarity.name), nil, 1, 10, rarity, "stats", { whole = true })
+	end
+
 	local ids = {}
 	for id in BalanceConfig.UPGRADES do
 		table.insert(ids, id)
 	end
 	table.sort(ids)
-	if #ids == 0 then
-		return -- no cards now, so their numbers would change nothing
-	end
-	page, section = "LEVEL CARDS", "CARDS"
-	field("Levels/cards", "TO CHOOSE FROM", nil, 1, 3, BalanceConfig.LEVELS, "cards", { whole = true })
-	for _, id in ids do
-		local upgrade = (BalanceConfig.UPGRADES :: any)[id]
-		section = string.upper(upgrade.name)
-		fields(`Upgrades/{id}`, upgrade, GIVES, {}, { after = "players" })
+	for _, weapon in { false, true } do
+		page = if weapon then "WEAPON CARDS" else "SCROLLS"
+		for _, id in ids do
+			local card = BalanceConfig.UPGRADES[id]
+			if (card.weapon == true) == weapon then
+				section = string.upper(card.name)
+				fields(`Upgrades/{id}`, card.stats, GIVES, {}, { after = "players" })
+				field(`Upgrades/{id}/max`, "CAN BE TAKEN", "X", 0, 1000, card, "max", { whole = true })
+			end
+		end
 	end
 end
 
@@ -395,8 +423,15 @@ local function describePlayer()
 	field("Player/health", "HEALTH", "HP", 1, 1e6, player, "health", { after = "players" })
 	field("Player/speed", "MOVE SPEED", "STUDS/S", 0, 200, player, "speed", { after = "players" })
 	section = "ALWAYS"
-	field("Player/regen", "MAX HP BACK EVERY SECOND", "%", 0, 1, player, "regen")
+	field("Player/regen", "MAX HP BACK EVERY SECOND", "%", 0, 1, player, "regen", { after = "players" })
 	field("Player/maxArmor", "MOST DAMAGE ARMOR TAKES", "%", 0, 1, player, "maxArmor", { after = "players" })
+	section = "HITS OF HIS WEAPONS"
+	field("Player/critChance", "CRIT CHANCE", "%", 0, 1, player, "critChance", { after = "players" })
+	field("Player/critDamage", "DAMAGE OF A CRIT", "X", 0, 1000, player, "critDamage", { after = "players" })
+	field("Player/lifestealHeal", "LIFESTEAL GIVES BACK", "HP", 0, 1e5, player, "lifestealHeal")
+	section = "SHIELD"
+	field("Player/shieldDelay", "COMES BACK WITHOUT A HIT FOR", "S", 0, 600, player, "shieldDelay")
+	field("Player/shieldTime", "THEN A FULL ONE IS BACK IN", "S", 0, 600, player, "shieldTime")
 
 	page, section = "EXP & CRYSTALS", "NEXT LEVEL NEEDS"
 	field("Levels/exp", "EXP", nil, 0, 1e6, levels, "exp", { whole = true, after = "players" })

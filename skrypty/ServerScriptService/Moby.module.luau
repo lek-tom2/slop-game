@@ -15,13 +15,16 @@
 --
 -- Dla przyszłej broni:
 --   local Moby = require(game.ServerScriptService.Moby)
---   Moby.obrazenia(mob, 10, gracz) -- zadaje obrażenia, zabija przy 0 HP (gracz dostaje exp)
+--   PlayerStats.hit(gracz, mob, 10) -- trafienie bronią: z obrażeniami, krytami i wampiryzmem gracza (SSS.PlayerStats)
+--   Moby.obrazenia(mob, 10, gracz) -- zadaje dokładnie tyle obrażeń, zabija przy 0 HP (gracz dostaje exp)
 --   Moby.wPromieniu(pozycja, 15)   -- lista mobów w promieniu
 --   Moby.Zabity.Event:Connect(function(mob, rodzaj, pozycja, zabojca) end)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local DamageNumbers = require(script.Parent:WaitForChild("DamageNumbers")) -- liczby obrażeń u graczy (StarterPlayerScripts.DamageNumbersView)
+local PlayerShield = require(script.Parent:WaitForChild("PlayerShield")) -- tarcza gracza bierze obrażenia przed zdrowiem
 local Mapa = require(script.Parent:WaitForChild("Mapa")) -- wysokość podłogi (losowe kwadraty)
 local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig")) -- fale mobów, nietykalność gracza i limit pancerza
 local GolemConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("GolemConfig")) -- wszystkie liczby golema
@@ -341,14 +344,16 @@ local function stworz(nazwa, pozycja)
 	return p
 end
 
-function M.obrazenia(mob, ile, zabojca)
+-- crit = trafienie krytyczne: zmienia tylko wygląd liczby. Zwraca true, gdy mob zginął, false, gdy żyje, nil, gdy już go nie było
+function M.obrazenia(mob, ile, zabojca, crit)
 	local d = moby[mob]
 	if not d then
-		return false
+		return nil
 	end
 	if zabojca and zabojca:GetAttribute("Admin_JedenHit") then
 		ile = math.huge -- panel admina: zabijanie na 1 hita
 	end
+	DamageNumbers.dealt(zabojca, idMoba(d), if ile == math.huge then d.hp else ile, crit)
 	d.hp -= ile
 	if d.hp <= 0 then
 		local poz = mob.Position
@@ -457,8 +462,14 @@ local function zran(cel, ile, skad, zawsze)
 	if g:GetAttribute("Admin_Niesmiertelny") then
 		return -- cios odpycha, ale nie rani
 	end
+	if cel.hum.Parent:FindFirstChildOfClass("ForceField") then
+		return -- ochrona po odrodzeniu
+	end
 	local pancerz = math.min(g:GetAttribute("Pancerz") or 0, BalanceConfig.PLAYER.maxArmor)
-	cel.hum:TakeDamage(ile * (1 - pancerz))
+	local obrazenia = ile * (1 - pancerz)
+	local reszta = PlayerShield.absorb(g, obrazenia)
+	cel.hum:TakeDamage(reszta)
+	DamageNumbers.taken(g, reszta, obrazenia - reszta)
 end
 
 -- czy na prostej od a do b nie ma ziemi (sprawdza punkt co ok. 1 studsa)
@@ -991,6 +1002,14 @@ end
 local SWIAT_GOLEMA = { ground = Mapa.wysokosc, onMap = naMapie, gap = przeszkoda, hurt = zran }
 
 ---------------------------------------------------------------- pętla
+-- pismo trudności: o taką część więcej mobów i szybciej (atrybut Difficulty, liczy go SSS.PlayerStats)
+local function trudnosc(cel)
+	return cel.gracz:GetAttribute("Difficulty") or 0
+end
+local function ileRazy(x) -- ułamek to szansa: 1,3 daje 1, a w 30% prób 2
+	return math.floor(x) + (if math.random() < x % 1 then 1 else 0)
+end
+
 local doPojawienia = 0
 
 M.pauza = false -- true = moby stoją (np. gdy gracz wybiera kartę)
@@ -1020,6 +1039,7 @@ local function krok(dt)
 		czasStartu = os.clock()
 		return
 	end
+	PlayerShield.step(dt)
 	local t = M.czas()
 	local freeze = workspace:GetAttribute("Admin_FreezeMobs") == true
 	if freeze and not frozen then
@@ -1036,15 +1056,22 @@ local function krok(dt)
 	local bezSpawnu = workspace:GetAttribute("Admin_BezSpawnu") == true -- panel admina
 	if doPojawienia <= 0 and not bezSpawnu then
 		local fale = BalanceConfig.WAVES
-		doPojawienia = math.max(fale.shortestPause, fale.pause - t / fale.shorterEvery)
+		local srednia = 0 -- trudność z pism, średnio na gracza
+		for _, g in gracze do
+			srednia += trudnosc(g) / #gracze
+		end
+		doPojawienia = math.max(fale.shortestPause, fale.pause - t / fale.shorterEvery) / (1 + srednia)
+		local limit = math.max(M.MAX_MOBOW, math.min(M.MAX_MOBOW * (1 + srednia), fale.mostWithDifficulty))
 		local ile = fale.first + math.floor(t / fale.moreEvery)
 		for _ = 1, ile do
-			local rodzaj = if M.liczba() < M.MAX_MOBOW then losujRodzaj() else nil
-			if not rodzaj then
-				break
-			end
 			local cel = gracze[math.random(1, #gracze)]
-			pojaw(rodzaj, cel.hrp.Position, cel.hrp.AssemblyLinearVelocity)
+			for _ = 1, ileRazy(1 + trudnosc(cel)) do -- kto wziął pismo, u tego pojawia się ich więcej
+				local rodzaj = if M.liczba() < limit then losujRodzaj() else nil
+				if not rodzaj then
+					break
+				end
+				pojaw(rodzaj, cel.hrp.Position, cel.hrp.AssemblyLinearVelocity)
+			end
 		end
 	end
 
