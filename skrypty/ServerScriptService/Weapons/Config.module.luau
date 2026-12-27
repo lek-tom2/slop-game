@@ -63,4 +63,20 @@ return {
 		speed = 60,
 		width = 0.7,
 	},
+	-- thrown into the biggest crowd, breaks there and leaves a puddle of acid; more projectiles = more flasks, each at another crowd
+	Flask = {
+		name = "Acid Flask",
+		damage = 6, -- to everyone in the puddle, again and again
+		cooldown = 1.8,
+		count = 1,
+		maxCount = 5,
+		radius = 6, -- of the puddle
+		range = 27, -- thrown at an enemy at most this far away
+		nearest = 6, -- never closer to the player than this
+		flightTime = 0.55, -- from the hand to the ground, whatever the distance
+		gap = 0.06, -- between two flasks of one attack
+		duration = 2.5, -- so long the puddle stays
+		tick = 0.3, -- so often it hurts the same enemy
+		lead = 16, -- like the clock: thrown where the enemies will be
+	},
 }

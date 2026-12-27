@@ -15,6 +15,7 @@ export type Model = {
 	size: Vector3, -- of the part at scale 1
 	scale: number,
 	glow: number,
+	clear: number, -- its transparency when it is visible: glass is not 0
 }
 type Side = { gui: SurfaceGui, picture: ImageLabel, under: boolean }
 export type Flat = {
@@ -57,7 +58,7 @@ function Art.model(name: string): Model
 	end
 	return {
 		part = part, look = part:FindFirstChildOfClass("SurfaceAppearance"), trail = part:FindFirstChildOfClass("Trail"), ends = ends,
-		middle = part:GetAttribute("Middle") :: Vector3, size = part.Size, scale = 1, glow = 1,
+		middle = part:GetAttribute("Middle") :: Vector3, size = part.Size, scale = 1, glow = 1, clear = part.Transparency,
 	}
 end
 
@@ -74,7 +75,7 @@ function Art.place(model: Model, frame: CFrame, scale: number): CFrame
 end
 
 function Art.show(model: Model, visible: boolean)
-	local transparency = if visible then 0 else 1
+	local transparency = if visible then model.clear else 1
 	if model.part.Transparency ~= transparency then
 		model.part.Transparency = transparency
 	end

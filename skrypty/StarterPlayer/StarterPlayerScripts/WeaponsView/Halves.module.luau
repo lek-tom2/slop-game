@@ -1,7 +1,8 @@
 --!strict
 -- StarterPlayerScripts.WeaponsView.Halves: what happens to the body of an enemy killed by a weapon. The scythe and the clock
 -- cut it at the waist: the upper half flies off, the lower one stays. A card splits it from head to foot and the halves fall
--- apart to the sides. A spear or a shuriken throws it back in one piece. A moment later everything falls apart into pixels.
+-- apart to the sides. A spear or a shuriken throws it back in one piece. In acid it melts into the ground. A moment later
+-- everything falls apart into pixels.
 -- An enemy with bones is torn at the waist: the bone of the trunk carries the arms and the head away. For the slime, which
 -- has no waist, and for everyone that a card splits, WeaponMeshes has the halves of their meshes.
 local UserInputService = game:GetService("UserInputService")
@@ -15,6 +16,7 @@ local STILL = 0.04 -- seconds: for a moment a body that was cut only flashes
 local FLY, FALL, SPIN = 18, 34, 2.6 -- the upper half: studs per second up, studs it falls in the first second, radians per second
 local APART, LEAN = 5.5, 1.85 -- the halves from a card: studs and radians per second to the sides
 local BACK, BEND = 2.8, 0.5 -- thrown back: studs, and how far it bends over the blow
+local FLAT, WIDE = 0.94, 0.55 -- in acid: how much of its height it loses, and how much wider it gets
 
 type Move = (part: BasePart, frame: CFrame) -> ()
 -- puts the body where it is after u of its time (0-1), t seconds; returns the middles of its pieces
@@ -136,10 +138,24 @@ local function throw(mob: any, direction: Vector3): ({ BasePart }, Pose)
 	end
 end
 
-local WAYS: { [string]: { make: Way, still: number, time: number, flash: number } } = {
+local function melt(mob: any, _: Vector3): ({ BasePart }, Pose)
+	local body = mob.czesc
+	local start, size = body.CFrame, body.Size
+	body.Parent = home
+	return { body }, function(_, u, move)
+		local tall, wide = 1 - FLAT * u ^ 1.5, 1 + WIDE * u
+		body.Size = size * Vector3.new(wide, tall, wide)
+		move(body, start - Vector3.new(0, (start.Position.Y - mob.p.Y) * (1 - tall), 0))
+		return { mob.p + Vector3.new(0, 0.6, 0) }
+	end
+end
+
+-- tint = the colour of the body after the flash, instead of its own
+local WAYS: { [string]: { make: Way, still: number, time: number, flash: number, tint: Color3? } } = {
 	cut = { make = cut, still = STILL, time = 0.44, flash = STILL },
 	split = { make = split, still = STILL, time = 0.54, flash = STILL },
 	throw = { make = throw, still = 0, time = 0.17, flash = 0.07 },
+	melt = { make = melt, still = 0.05, time = 0.55, flash = 0.06, tint = Color3.fromHex("7be01e") },
 }
 
 ---------------------------------------------------------------- for WeaponsView
@@ -157,7 +173,7 @@ function Halves.take(mob: any, way: string, direction: Vector3): boolean
 		part.Color = Color3.new(1, 1, 1)
 	end
 	table.insert(bodies, {
-		name = name, color = kind.kolor, width = width, height = height, parts = parts,
+		name = name, color = how.tint or kind.kolor, width = width, height = height, parts = parts,
 		pose = pose, pieces = { mob.p + Vector3.new(0, height * 0.5, 0) },
 		age = 0, still = how.still, time = how.time, flash = how.flash,
 	})

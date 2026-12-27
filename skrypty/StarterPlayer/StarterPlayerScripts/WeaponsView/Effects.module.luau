@@ -33,6 +33,7 @@ local GOLD = { "fffbe0", "ffe88e", "ffcf4a", "f2a928", "c47a18" }
 local VIOLET = { "e4c4ff", "c48bff", "9f58f6", "7a34dc", "5a20b0" }
 local RED = { "ffd9c2", "ff8a6a", "ff3b35", "e2262a", "c8141f" }
 local STEEL = { "ffffff", "d5dce2", "a4aeb8" }
+local ACID = { "fdffe8", "e2ff8f", "b4f53a", "74d420", "3a9414" }
 -- sparks from an enemy that was hit
 local function sparks(texture: string): Kind
 	return { texture = texture, size = { 0.9, 1.6, 0.3 }, life = { 0.25, 0.55 }, speed = { 9, 26 }, spread = 80, gravity = -40, drag = 1.5 }
@@ -63,6 +64,12 @@ local KINDS: { [string]: Kind } = {
 	Paper = { texture = PIXEL, colors = { "ffffff", "f4ecd8", "e2d5ba", "c8141f" }, size = { 0.35, 0.8, 0.5 }, life = { 0.25, 0.6 }, speed = { 5, 18 }, side = Enum.NormalId.Front, spread = 55, gravity = -30, drag = 2 },
 	RedLine = { texture = PIXEL, ages = { "ffffff", "ffd9c2", "ff8a6a", "ff3b35" }, size = { 0.5, 0.8, 0.4 }, life = { 0.12, 0.24 }, speed = { 0, 0 }, spread = 0, gravity = 0, drag = 0 },
 	RedUp = { texture = PIXEL, ages = RED, size = { 0.35, 0.85, 0.25 }, life = { 0.25, 0.6 }, speed = { 6, 18 }, spread = 50, gravity = -34, drag = 1 },
+	-- off a flying flask, its glass and the acid when it breaks, drops that jump out of the puddle, and from an enemy it has killed
+	AcidBits = { texture = PIXEL, ages = ACID, size = { 0.35, 0.8, 0.25 }, life = { 0.2, 0.45 }, speed = { 0, 3 }, spread = 180, gravity = -14, drag = 1 },
+	Glass = { texture = PIXEL, colors = { "ffffff", "dffbe0", "a7e8b0", "62bd78" }, size = { 0.35, 0.9, 0.5 }, life = { 0.3, 0.6 }, speed = { 9, 24 }, spread = 60, gravity = -50, drag = 0.5 },
+	Acid = { texture = PIXEL, colors = { "fdffe8", "e2ff8f", "b4f53a", "74d420", "3a9414" }, size = { 0.45, 1.05, 0.4 }, life = { 0.3, 0.7 }, speed = { 10, 27 }, spread = 58, gravity = -58, drag = 0.5 },
+	AcidDrop = { texture = PIXEL, ages = ACID, size = { 0.35, 0.8, 0.3 }, life = { 0.3, 0.55 }, speed = { 5, 11 }, spread = 20, gravity = -26, drag = 0 },
+	AcidUp = { texture = PIXEL, ages = ACID, size = { 0.4, 0.9, 0.25 }, life = { 0.3, 0.7 }, speed = { 5, 14 }, spread = 30, gravity = -12, drag = 1 },
 	-- from every enemy that was hit; the big ones mean a critical hit
 	GreenStar = sparks(GREEN_STAR), Star = sparks(STAR), VioletStar = sparks(VIOLET_STAR), RedStar = sparks(RED_STAR),
 	Crit = { texture = STAR, size = { 1.3, 2.4, 0.3 }, life = { 0.3, 0.6 }, speed = { 14, 37 }, spread = 80, gravity = -40, drag = 1.5 },

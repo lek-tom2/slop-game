@@ -5,7 +5,8 @@
 --   Spear: stabs from the player through everyone in a line and comes back.
 --   Shuriken: flies straight and hits one enemy; with a card it jumps on to the next ones.
 --   Cards: a card flies straight and stops in the first enemy; with a card for it, it goes through more of them.
--- More projectiles = more spears, shurikens or cards in one attack, each one at its own enemy.
+--   Flask: thrown into a crowd, breaks there and leaves a puddle of acid that hurts everyone inside again and again.
+-- More projectiles = more spears, shurikens, cards or flasks in one attack, each one at its own enemy or crowd.
 -- Who has which weapon and what the upgrades give comes from SSS.PlayerStats, the numbers without upgrades are in Config
 -- (child of this script). The players draw the weapons themselves (StarterPlayerScripts.WeaponsView).
 -- The module requires neither Moby, Mapa nor PlayerStats, it gets their functions in Weapons.new, so it can be tested alone.
@@ -52,6 +53,10 @@ local FLY_HEIGHT = 3.2 -- studs above the ground, behind the enemy it was thrown
 local STEP, CLIMB, FALL = 4, 6, 3 -- the ground counts every STEP studs; what climbs more on one step is a wall, down it goes at most FALL
 local TALL = 1.5 -- studs: so far above or below an enemy something still hits it
 local FAN = math.rad(10) -- between two shurikens that have nobody of their own
+local CROWDS = 24 -- places a flask is compared at, taken by chance; with more of them a big crowd would cost too much
+local LOOK_AGAIN = 0.1 -- seconds; so often a puddle looks for enemies that have come into it
+local INTO = 0.2 -- seconds: a flask breaks so far in front of running enemies that they run into the puddle, not out of it
+local DEEP = 3 -- studs: the feet of an enemy this far above or below a puddle are not in it
 local TAU = 2 * math.pi
 
 function Weapons.new(world: World)
@@ -151,6 +156,19 @@ local function layOnGround(self: System, p: Vector3, radius: number): (Vector3, 
 		lift = math.max(lift, q[3] - slopeX * q[1] - slopeZ * q[2])
 	end
 	return Vector3.new(p.X, middle + math.min(lift, radius * 0.3), p.Z), Vector3.new(-slopeX, 1, -slopeZ).Unit
+end
+
+-- everyone in range, in random order, and where it will be after so many seconds: they run towards the player
+local function placesOf(self: System, from: Vector3, c: any, seconds: number): { any }
+	local places = {}
+	for _, enemy in self.world.enemiesInRadius(from, c.range) do
+		local x, z = enemy.Position.X - from.X, enemy.Position.Z - from.Z
+		local distance = math.sqrt(x * x + z * z)
+		local left = 1 - math.min(0.8, c.lead * seconds / math.max(distance, 0.1))
+		table.insert(places, { enemy = enemy, distance = distance, position = Vector3.new(from.X + x * left, 0, from.Z + z * left) })
+	end
+	self.random:Shuffle(places)
+	return places
 end
 
 local function strike(self: System, attack: any, enemy: any)
@@ -304,17 +322,7 @@ function FIRE.Clock(self, shot)
 	local radius = c.radius * stats.size
 	local turnTime = math.max(MIN_TURN, c.turnTime / stats.speed)
 
-	-- everyone in range, in random order, each where it will be in the middle of the turn
-	local places = {}
-	for _, enemy in self.world.enemiesInRadius(from, c.range) do
-		local x, z = enemy.Position.X - from.X, enemy.Position.Z - from.Z
-		local distance = math.sqrt(x * x + z * z)
-		local left = 1 - math.min(0.8, c.lead * (c.openTime + turnTime / 2) / math.max(distance, 0.1))
-		table.insert(places, {
-			enemy = enemy, far = distance >= c.nearest, position = Vector3.new(from.X + x * left, 0, from.Z + z * left),
-		})
-	end
-	self.random:Shuffle(places)
+	local places = placesOf(self, from, c, c.openTime + turnTime / 2) -- in the middle of the turn
 
 	-- The next clock opens where no other one is, if there is such a place, and rather not right next to the player.
 	local chosen: { Vector3 } = {}
@@ -322,7 +330,7 @@ function FIRE.Clock(self, shot)
 		for _, apart in { 1.3, 0.65, 0 } do -- distance from the other clocks, in radiuses
 			for _, far in { true, false } do
 				for _, place in places do
-					local fits = place.far == far
+					local fits = (place.distance >= c.nearest) == far
 					for _, other in chosen do
 						fits = fits and (place.position - other).Magnitude >= radius * apart
 					end
@@ -447,6 +455,69 @@ function FIRE.Cards(self, shot)
 	end
 	self.world.show({
 		weapon = shot.weapon, owner = shot.owner, cooldown = stats.cooldown, speed = c.speed, size = stats.size, thrown = thrown,
+	})
+	return true
+end
+
+-- each flask goes at another crowd, the biggest one first
+function FIRE.Flask(self, shot)
+	local c, stats = shot.config, shot.stats
+	local from = shot.root.Position
+	local radius = c.radius * stats.size
+	local places = placesOf(self, from, c, c.flightTime + INTO)
+	local crowds = {}
+	for i = 1, math.min(#places, CROWDS) do
+		local place, around, sum = places[i], 0, Vector3.zero
+		for _, other in places do
+			if (other.position - place.position).Magnitude < radius * 0.95 then
+				around += 1
+				sum += other.position
+			end
+		end
+		crowds[i] = { enemy = place.enemy, position = sum / around, worth = around - place.distance * 0.04 }
+	end
+	table.sort(crowds, function(a, b)
+		return a.worth > b.worth
+	end)
+
+	local flasks, chosen = {}, {} :: { Vector3 }
+	for i = 1, countOf(self, shot) do
+		local place: Vector3?
+		for _, crowd in crowds do
+			local free = true
+			for _, other in chosen do
+				free = free and (crowd.position - other).Magnitude >= radius * 1.4
+			end
+			if free and clearLine(self, from, crowd.enemy.Position) then
+				place = crowd.position
+				break
+			end
+		end
+		if not place then
+			if #chosen == 0 then
+				return false
+			end
+			-- more flasks than crowds: beside one of the others
+			local angle = self.random:NextNumber(0, TAU)
+			place = chosen[(i - 1) % #chosen + 1] + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius
+		end
+		-- not under the feet of the player
+		local away = (place :: Vector3) - Vector3.new(from.X, 0, from.Z)
+		if away.Magnitude < c.nearest then
+			place = Vector3.new(from.X, 0, from.Z) + (if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis) * c.nearest
+		end
+		chosen[i] = place :: Vector3
+		local position, up = layOnGround(self, place :: Vector3, radius)
+		local delay = (i - 1) * c.gap
+		flasks[i] = { position = position, up = up, delay = delay }
+		table.insert(self.attacks, {
+			weapon = shot.weapon, owner = shot.owner, root = shot.root, stats = stats, age = -delay - c.flightTime, hit = {},
+			position = position, up = up, radius = radius, time = c.duration, tick = c.tick, look = 0,
+		})
+	end
+	self.world.show({
+		weapon = shot.weapon, owner = shot.owner, cooldown = stats.cooldown,
+		from = from, flasks = flasks, radius = radius, flightTime = c.flightTime, time = c.duration,
 	})
 	return true
 end
@@ -590,6 +661,24 @@ function UPDATE.Shuriken(self, star)
 		return false
 	end
 	return stop(self, star, if goal then AT_GOAL else star.flown)
+end
+
+-- The puddle is there from age 0 on, before that the flask flies. hit = when the acid may hurt an enemy again.
+function UPDATE.Flask(self, flask)
+	local now = flask.look
+	if flask.age >= now and now < flask.time then
+		flask.look = now + LOOK_AGAIN
+		local middle, up = flask.position, flask.up
+		for _, enemy in self.world.enemiesInRadius(middle + up * CUT_HEIGHT, flask.radius) do
+			local x, z = enemy.Position.X - middle.X, enemy.Position.Z - middle.Z
+			local feet = enemy.Position.Y - enemy.Size.Y / 2 - (middle.Y - (up.X * x + up.Z * z) / up.Y) -- above the puddle
+			if now >= (flask.hit[enemy] or 0) and math.abs(feet) < DEEP and math.sqrt(x * x + z * z) < flask.radius + enemy.Size.X / 2 * 0.3 then
+				strike(self, flask, enemy)
+				flask.hit[enemy] = now + flask.tick - 0.01
+			end
+		end
+	end
+	return flask.age >= flask.time
 end
 
 ---------------------------------------------------------------- for SSS.Ataki

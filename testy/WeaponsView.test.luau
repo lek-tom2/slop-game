@@ -44,7 +44,7 @@ end
 function MODULES.Effects()
 	return { emit = function() end }
 end
-local Scythe, Spear, Flying = require("Scythe"), require("Spear"), require("Flying")
+local Scythe, Spear, Flying, Flask = require("Scythe"), require("Spear"), require("Flying"), require("Flask")
 
 local function seen(): number
 	local count = 0
@@ -72,14 +72,14 @@ local function stab(count: number): any
 	return { reach = 16, time = 0.1, spears = spears }
 end
 -- draws until nothing is seen and returns the seconds it took
-local function untilGone(draw: () -> ()): number
-	for frame = 1, 120 do
+local function untilGone(draw: () -> (), limit: number?): number
+	for frame = 1, (limit or 2) * 60 do
 		draw()
 		if seen() == 0 then
 			return frame * DT
 		end
 	end
-	error("it is seen after two seconds")
+	error("it is still seen")
 end
 
 local tests = {}
@@ -175,6 +175,40 @@ function tests.what_was_thrown_is_seen_only_in_the_air()
 		assert(math.abs(models[1].scale - 1.5) < 1e-6, "it has not grown")
 		Flying.news({ bounces = {}, stops = { id, 20 } }) -- the first one has hit somebody
 		untilGone(draw)
+	end
+end
+
+function tests.a_flask_is_seen_in_the_air_and_its_puddle_as_long_as_it_hurts()
+	Flask.load()
+	local function draw()
+		Flask.update(DT, move)
+	end
+	for _ = 1, 2 do -- the second time with the same models
+		Flask.attack({
+			radius = 9, flightTime = 0.5, time = 2,
+			flasks = {
+				{ position = AT + Vector3.new(15, -3, 0), up = Vector3.yAxis, delay = 0 },
+				{ position = AT + Vector3.new(0, -3, 12), up = Vector3.yAxis, delay = 0.1 },
+			},
+		}, AT)
+		draw()
+		assert(seen() == 2 and #models == 4, "the first flask with its glass, the second one waits")
+		for _, model in models do
+			assert(not model.visible or (model.at - AT).Magnitude < 4, "it does not come out of the player")
+		end
+		for _ = 1, 10 do
+			draw()
+		end
+		assert(seen() == 4, "both in the air")
+		for _ = 1, 50 do -- 0.4 s after the second one has broken
+			draw()
+		end
+		for _, model in models do
+			assert(not model.visible, "a flask that has broken")
+		end
+		assert(seen() == 2, "only two puddles")
+		local seconds = 61 * DT + untilGone(draw, 3)
+		assert(seconds > 2.6 and seconds < 3.4, `seen for {seconds} s`)
 	end
 end
 
