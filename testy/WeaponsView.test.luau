@@ -1,0 +1,198 @@
+-- Tests of when the weapons are seen (StarterPlayerScripts.WeaponsView). How to run them: testy/studio.sh WeaponsView (it puts
+-- the drawing modules in front of this file). Models, pictures and particles are made up, so nothing appears in the place.
+local DT = 1 / 60
+local models: { any }, flats: { any } = {}, {} -- everything the weapons have made in this test
+
+function MODULES.Art()
+	local function thing(list)
+		local new = { visible = true, scale = 1, trail = { Lifetime = 0, Clear = function() end }, part = { Destroy = function() end } } :: any
+		new.part.Destroy = function()
+			table.remove(list, table.find(list, new))
+		end
+		table.insert(list, new)
+		return new
+	end
+	return {
+		model = function(name)
+			local new = thing(models)
+			new.name = name
+			return new
+		end,
+		flat = function()
+			local new = thing(flats)
+			new.visible = false
+			return new
+		end,
+		show = function(model, visible)
+			model.visible = visible
+		end,
+		shine = function(model, on)
+			model.shines = on
+		end,
+		glow = function() end,
+		scale = function() end,
+		frame = function(flat, frame)
+			flat.visible = frame ~= nil
+		end,
+		place = function(model, frame, scale)
+			assert(scale > 0, "a model without size")
+			model.scale, model.at = scale, frame.Position
+			return frame
+		end,
+	}
+end
+function MODULES.Effects()
+	return { emit = function() end }
+end
+local Scythe, Spear, Flying = require("Scythe"), require("Spear"), require("Flying")
+
+local function seen(): number
+	local count = 0
+	for _, list in { models, flats } do
+		for _, one in list do
+			count += if one.visible then 1 else 0
+		end
+	end
+	return count
+end
+local AT = Vector3.new(10, 3, 5) -- the player
+local function move() end
+local function cut(more): any
+	local look = { direction = Vector3.xAxis, side = 1, size = 1, time = 0.16, arc = math.rad(156) }
+	for key, value in more or {} do
+		look[key] = value
+	end
+	return look
+end
+local function stab(count: number): any
+	local spears = {}
+	for i = 1, count do
+		spears[i] = { direction = CFrame.Angles(0, i, 0).LookVector, offset = Vector3.zero }
+	end
+	return { reach = 16, time = 0.1, spears = spears }
+end
+-- draws until nothing is seen and returns the seconds it took
+local function untilGone(draw: () -> ()): number
+	for frame = 1, 120 do
+		draw()
+		if seen() == 0 then
+			return frame * DT
+		end
+	end
+	error("it is seen after two seconds")
+end
+
+local tests = {}
+
+function tests.a_scythe_is_seen_only_during_a_cut()
+	local scythe = Scythe.new()
+	local function draw()
+		scythe:update(DT, AT, move)
+	end
+	draw()
+	assert(seen() == 0, "before the first cut")
+	for _ = 1, 3 do
+		scythe:attack(cut(), true)
+		draw()
+		assert(models[1].visible, "in the first frame of a cut")
+		local seconds = untilGone(draw)
+		assert(seconds > 0.16 and seconds < 0.5, `seen for {seconds} s`)
+		for _ = 1, 30 do
+			draw()
+			assert(seen() == 0, "between the cuts")
+		end
+	end
+end
+
+function tests.spears_are_seen_only_during_a_stab()
+	local spear = Spear.new()
+	local function draw()
+		spear:update(DT, AT, move)
+	end
+	draw()
+	assert(seen() == 0, "before the first stab")
+	for _, count in { 1, 4, 2 } do
+		spear:attack(stab(count), true)
+		draw()
+		assert(seen() == count and #models == count, `{seen()} of {count} spears`)
+		local seconds = untilGone(draw)
+		assert(seconds > 0.1 and seconds < 0.5, `seen for {seconds} s`)
+		for _, one in models do
+			assert(not one.shines, "its light stays")
+		end
+		draw()
+		assert(seen() == 0, "between the stabs")
+	end
+end
+
+function tests.what_was_thrown_is_seen_only_in_the_air()
+	Flying.load()
+	local function draw()
+		Flying.update(DT, move)
+	end
+	for id = 1, 4, 2 do
+		local thrown = {}
+		for i = 0, 1 do
+			thrown[i + 1] = { id = id + i, points = { AT, AT + Vector3.new(34, 0, 0) } }
+		end
+		Flying.throw({ weapon = "Shuriken", speed = 82, size = 1.5, thrown = thrown })
+		draw()
+		assert(seen() == 2 and #models == 2, "in the first frame of a throw")
+		assert((models[1].at - AT).Magnitude < 2 and models[1].scale < 0.5, "it does not come out of the player")
+		for _ = 1, 6 do
+			draw()
+		end
+		assert(math.abs(models[1].scale - 1.5) < 1e-6, "it has not grown")
+		Flying.news({ bounces = {}, stops = { id, 20 } }) -- the first one has hit somebody
+		untilGone(draw)
+	end
+end
+
+-- a scythe with an attack speed so high that one cut is not over when the next one begins
+function tests.fast_attacks_go_on_from_where_the_last_one_was()
+	for _, view in { Scythe.new(), Spear.new() } do
+		local at: Vector3? = nil
+		for frame = 0, 90 do
+			if frame % 12 == 0 then
+				view:attack(if view.spears then stab(1) else cut({ side = if frame % 24 == 0 then 1 else -1, time = 0.08 }), true)
+			end
+			view:update(DT, AT, move)
+			local model = view.model or view.spears[1].model
+			assert(model.visible, "it blinks")
+			assert(not at or (model.at - at).Magnitude < 8, "it jumps")
+			at = model.at
+		end
+	end
+end
+
+function tests.a_dead_player_has_no_weapons()
+	local scythe, spear = Scythe.new(), Spear.new()
+	scythe:attack(cut(), true)
+	spear:attack(stab(3), true)
+	for _, view in { scythe, spear } :: { any } do
+		view:update(DT, AT, move)
+	end
+	assert(seen() > 3)
+	scythe:stop()
+	spear:stop()
+	assert(seen() == 0)
+	scythe:destroy()
+	spear:destroy()
+	assert(#models == 0 and #flats == 0, "something stays in the place")
+end
+
+local names, failed, report = {}, 0, {}
+for name in tests do
+	table.insert(names, name)
+end
+table.sort(names)
+for _, name in names do
+	table.clear(models)
+	table.clear(flats)
+	local ok, message = pcall(tests[name])
+	table.insert(report, (if ok then "ok    " else "FAIL  ") .. name .. (if ok then "" else ": " .. tostring(message)))
+	failed += if ok then 0 else 1
+end
+table.insert(report, `{#names - failed} of {#names} tests passed`)
+print(table.concat(report, "\n"))
+return table.concat(report, "\n")
