@@ -1,0 +1,75 @@
+-- Run by hand in the editor: makes ReplicatedStorage.WeaponModels, the models and flat pictures of the weapons.
+-- StarterPlayerScripts.WeaponsView draws copies of them. Safe to run again.
+-- Meshes and pictures are uploaded to the group ("ScytheModel", "ScythePicture", "ScytheGlow" and so on).
+-- The models have to stand ready in the place, because a running game may not put a glow picture on a model.
+-- The flat pictures are on SurfaceGuis: they are always bright, and a glowing Decal is not drawn before the place is saved.
+local AssetService = game:GetService("AssetService")
+local RS = game:GetService("ReplicatedStorage")
+
+-- middle = where the middle of the mesh was when it was drawn (studs); the weapons are put in their places by the point zero
+local MODELS = {
+	Scythe = { mesh = 89131662176693, picture = 71032948066098, glow = 115123320092944, middle = Vector3.new(-3.9116, 0.1348, 0) },
+	LongHand = { mesh = 74485304244602, picture = 88881039748020, glow = 136731915862885, middle = Vector3.new(0, 0.285, -3.9) },
+	ShortHand = { mesh = 75367917869956, picture = 88881039748020, glow = 136731915862885, middle = Vector3.new(0, 0.285, -1.9) },
+	ClockFace = { mesh = 103199800759884, picture = 95284533492551, glow = 98516936050747, middle = Vector3.new(0, 0.275, 0) },
+	-- two halves of a killed slime; they get the picture of the living one
+	SlimeTop = { mesh = 122843747679513, middle = Vector3.new(-0.0036, 0.3459, 0.0172) },
+	SlimeBottom = { mesh = 139081527225834, middle = Vector3.new(0, -0.349, 0) },
+}
+-- size = studs of one frame, cell = its pixels, columns = how many frames are next to each other in the picture
+local PICTURES = {
+	ScytheCut = { picture = 79439315961770, size = 32, cell = 64, columns = 4, sides = { "Top", "Bottom" } },
+	ClockTrail = { picture = 100005333319735, size = 22.4, cell = 64, columns = 4, sides = { "Top" } },
+	ClockWave = { picture = 110960444217465, size = 27.2, cell = 64, columns = 4, sides = { "Top" } },
+	ClockFade = { picture = 74833856349072, size = 24, cell = 256, columns = 2, sides = { "Top" } },
+}
+local FAR = 220 -- studs from the camera; farther away the fog begins, and it does not cover these pictures
+
+local folder = Instance.new("Folder")
+folder.Name = "WeaponModels"
+
+local function still(part: BasePart, name: string)
+	part.Name = name
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+	part.Parent = folder
+end
+
+for name, model in MODELS do
+	local part = AssetService:CreateMeshPartAsync(Content.fromAssetId(model.mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	part:SetAttribute("Middle", model.middle)
+	if model.picture then
+		local look = Instance.new("SurfaceAppearance")
+		look.ColorMapContent = Content.fromAssetId(model.picture)
+		look.EmissiveMaskContent = Content.fromAssetId(model.glow)
+		look.ResampleMode = Enum.ResamplerMode.Pixelated
+		look.Parent = part
+	end
+	still(part, name)
+end
+
+for name, flat in PICTURES do
+	local part = Instance.new("Part")
+	part.Size, part.Transparency, part.CastShadow = Vector3.new(flat.size, 0.05, flat.size), 1, false
+	part:SetAttribute("Cell", flat.cell)
+	part:SetAttribute("Columns", flat.columns)
+	for _, side in flat.sides do
+		local gui = Instance.new("SurfaceGui")
+		gui.Name, gui.Face, gui.Enabled = side, (Enum.NormalId :: any)[side], false
+		gui.LightInfluence, gui.MaxDistance = 0, FAR
+		gui.SizingMode, gui.CanvasSize = Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(flat.cell, flat.cell)
+		local picture = Instance.new("ImageLabel")
+		picture.Name, picture.BackgroundTransparency, picture.Size = "Picture", 1, UDim2.fromScale(1, 1)
+		picture.ImageContent, picture.ResampleMode = Content.fromAssetId(flat.picture), Enum.ResamplerMode.Pixelated
+		picture.Rotation = 90 -- now up in the picture is -Z of the part, and right is +X
+		picture.Parent = gui
+		gui.Parent = part
+	end
+	still(part, name)
+end
+
+local old = RS:FindFirstChild("WeaponModels")
+if old then
+	old:Destroy()
+end
+folder.Parent = RS
+return `WeaponModels: {#folder:GetChildren()} models and pictures`

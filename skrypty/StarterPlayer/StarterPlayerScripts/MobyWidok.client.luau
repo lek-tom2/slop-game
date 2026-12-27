@@ -125,6 +125,7 @@ local moby = {} -- [id] = { czesc, wzor, nr, ts, ps, ys, ostatnio, blyskDo, stoi
 -- właśnie odpycha, jest rysowany dalej od p, bo serwer odsunie go dopiero za chwilę.
 local MobCollision = require(RS:WaitForChild("MobCollision"))
 MobCollision.mobs = moby
+local MobSignals = require(RS:WaitForChild("MobSignals")) -- WeaponsView rysuje iskry i wrogów rozciętych na pół
 local usuniete = {} -- [id] = do kiedy ignorować spóźnione pakiety
 local function usun(id)
 	local m = moby[id]
@@ -240,7 +241,12 @@ ZDARZENIA.OnClientEvent:Connect(function(doUsuniecia, blyski, rzuty, wszystko)
 		end
 	end
 	for _, id in doUsuniecia or {} do
-		usun(id)
+		local m = moby[id]
+		if m and MobSignals.killed and MobSignals.killed(m) then
+			moby[id] = nil -- kopię bierze WeaponsView i sam ją usunie
+		else
+			usun(id)
+		end
 		usuniete[id] = zegar + 2
 	end
 	for _, id in blyski or {} do
@@ -248,6 +254,9 @@ ZDARZENIA.OnClientEvent:Connect(function(doUsuniecia, blyski, rzuty, wszystko)
 		if m then
 			m.czesc.Color = BIALY
 			m.blyskDo = zegar + BLYSK
+			if MobSignals.hit then
+				MobSignals.hit(m)
+			end
 		end
 	end
 	for _, id in rzuty or {} do

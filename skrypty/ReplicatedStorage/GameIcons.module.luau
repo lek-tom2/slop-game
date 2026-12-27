@@ -7,7 +7,7 @@ local CELL, SPACE, COLUMNS = 128, 4, 7
 
 -- image = "" as long as the sheet is not uploaded; its pictures do not exist then
 local SHEETS: { { image: string, icons: { string } } } = {
-	{ image = "", icons = { "Scythe", "Spear", "Shuriken", "Cards", "Clock" } }, -- weapons
+	{ image = "rbxassetid://76385270797867", icons = { "Scythe", "Spear", "Shuriken", "Cards", "Clock" } }, -- weapons: WeaponIcons of the group
 	{
 		image = "rbxassetid://81214413257660", -- scrolls: ScrollIcons of the group
 		icons = {
