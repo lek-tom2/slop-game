@@ -52,7 +52,7 @@ Zmierzone w edytorze 24.12.2026 na kodzie gracza (400 mobów, bez serwera): stoj
 ## Odłożone
 
 - **Bronie** powstaną od nowa, stare są usunięte (właściciel, 26.12.2026). Do tego czasu gracz nie zabija mobów, więc nie ma z nich złota, expa ani leveli. Karty z pismami można brać po przyciskach leveli w panelu admina. Jak dodać nową broń i kartę: SYSTEMY.md, „Nowa broń i nowa karta”.
-- **Ikonki pism i broni** są narysowane, ale nie wgrane do Robloksa. Po wgraniu wystarczy wpisać numery obrazków w `GameIcons.SHEETS`. Do tego czasu w slotach są dwie litery nazwy, a na kartach sama nazwa.
+- **Ikonki broni** są narysowane, ale nie wgrane do Robloksa. Po wgraniu wystarczy wpisać numer obrazka w `GameIcons.SHEETS`. Do tego czasu w slotach są dwie litery nazwy, a na kartach sama nazwa. Ikonki pism są już wgrane.
 - **Przyciski REMOVE, SKIP i SHUFFLE** pod kartami: serwer już je obsługuje, a rysować je będzie nowe okno kart, które powstaje osobno.
 - **Pełny restart po śmierci** (nowa mapa i nowe skrzynie). Właściciel powiedział, żeby jeszcze tego nie robić. Będzie wymagać budowania mapy w trakcie gry, nowych skrzyń w `Ataki` i odradzania sterowanego przez serwer. Nie ustalono, co z grą wieloosobową.
 - Grafiki przedmiotów w oknie skrzyni (pole `icon` w `BalanceConfig.ITEMS`). Teraz są emotki z `ReplicatedStorage.ItemIcons`.
