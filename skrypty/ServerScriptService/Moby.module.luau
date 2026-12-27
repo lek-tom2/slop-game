@@ -11,6 +11,7 @@
 -- Zasada Tomka: wrogowie walczący z bliska nie mają animacji ataku, ranią od razu po dotknięciu gracza i nie stają.
 -- Wyjątek: golem uderza w ziemię i skacze z animacją, a wtedy stoi (GolemBrain).
 -- Animację ma tylko atak z dystansu: klasyczny szkielet rzuca połówką żebra. Ruch kończyn robi klient: StarterPlayerScripts.MobyAnimacje.
+-- Skok slime'a też jest tylko w obrazie: tutaj slime cały czas stoi na ziemi.
 --
 -- Dla przyszłej broni:
 --   local Moby = require(game.ServerScriptService.Moby)
@@ -45,7 +46,7 @@ end
 local GRAWITACJA = workspace.Gravity -- spadają tak jak postać gracza (196.2 studsa/s²)
 M.WSPINANIE = 12 -- studsy na sekundę w górę po ścianie albo po innym mobie (było 15)
 
--- wzor = bryła w tym skrypcie, rozmiar = szerokość do zderzeń; slime jest skalowany do rozmiaru, reszta ma rozmiar bryły.
+-- wzor = bryła w tym skrypcie, rozmiar = szerokość do zderzeń; mob z kośćmi ma rozmiar bryły, a bryła golema jest skalowana do rozmiaru.
 -- przerwa = sekund między ciosami jednego moba; rzut: czas = długość animacji, trafia = kiedy wylatuje żebro, tempo = ile razy szybciej
 -- idzie cały rzut, pierwszy = w ciągu tylu sekund od zobaczenia gracza, zasieg w studsach
 M.RODZAJE = {
@@ -92,7 +93,7 @@ for _, r in M.RODZAJE do
 		r.rozmiar *= M.MOB_SCALE
 		r.predkosc *= M.MOB_SPEED
 	end
-	r.szerokosc = r.rozmiar -- tak szeroki jest rysowany mob bez kości (slime i bryła golema)
+	r.szerokosc = r.rozmiar -- tak szeroki jest rysowany mob bez kości (bryła golema)
 end
 -- bryła i wymiary rodzaju, times razy większe niż z liczb wyżej (w trakcie gry zmienia to M.resize)
 local function ustawBryle(r, times)

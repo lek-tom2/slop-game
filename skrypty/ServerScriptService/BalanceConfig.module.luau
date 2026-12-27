@@ -25,6 +25,9 @@ B.LEVELS = {
 	exp = 5, -- the next level needs exp + expPerLevel x level
 	expPerLevel = 5,
 	cards = 3, -- to choose from after a level; the window has room for 3
+	-- REMOVE (this card never comes again), SKIP and SHUFFLE under the cards. In one run each of them works uses times: first
+	-- free times for nothing, then for price gold, and each next time for growth times more (20, 40, 80)
+	buttons = { uses = 5, free = 2, price = 20, growth = 2 },
 	slots = 4, -- a player can have so many different scrolls and as many weapons; the HUD has room for 4 of each
 	startWeapon = "Scythe", -- the weapon a run begins with (an id from UPGRADES); without one nobody could kill the first enemy
 }

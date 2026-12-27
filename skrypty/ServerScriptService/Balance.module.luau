@@ -414,6 +414,12 @@ local function describeItems()
 	page, section = "LEVEL CARDS", "CARDS"
 	field("Levels/cards", "TO CHOOSE FROM", nil, 1, 3, BalanceConfig.LEVELS, "cards", { whole = true })
 	field("Levels/slots", "SCROLLS, AND WEAPONS, HE CAN HAVE", nil, 1, 4, BalanceConfig.LEVELS, "slots", { whole = true, after = "players" })
+	section = "REMOVE, SKIP AND SHUFFLE"
+	local buttons = BalanceConfig.LEVELS.buttons
+	field("Levels/buttons/uses", "EACH WORKS", "X", 0, 1000, buttons, "uses", { whole = true })
+	field("Levels/buttons/free", "OF IT FOR FREE", "X", 0, 1000, buttons, "free", { whole = true })
+	field("Levels/buttons/price", "THEN IT COSTS", "GOLD", 0, 1e6, buttons, "price")
+	field("Levels/buttons/growth", "EVERY NEXT TIME COSTS", "X", 0.1, 100, buttons, "growth")
 	section = "CHANCE FOR A CARD"
 	for _, rarity in BalanceConfig.CARD_RARITIES do
 		field(`CardRarities/{rarity.name}`, string.upper(rarity.name), nil, 0, 1e6, rarity, "chance", { share = "card" })

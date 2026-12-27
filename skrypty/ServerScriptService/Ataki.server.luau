@@ -22,7 +22,7 @@ local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig"))
 local PLAYER, LEVELS, CHESTS = BalanceConfig.PLAYER, BalanceConfig.LEVELS, BalanceConfig.CHESTS
 local Balance = require(script.Parent:WaitForChild("Balance")) -- BETA: panel balansu
 
-local levelUp = RS:WaitForChild("LevelUp") -- serwer -> klient: karty; klient -> serwer: wybór
+local levelUp = RS:WaitForChild("LevelUp") -- serwer -> klient: karty i przyciski pod nimi; klient -> serwer: wybór
 
 local EXP_ZA = BalanceConfig.EXP
 local function expNaLevel(level)
@@ -62,11 +62,12 @@ local weapons = Weapons.new({
 
 ---------------------------------------------------------------- stan graczy
 -- [Player] = { otwarte = ile skrzyń, zlotoDokladne = z ułamkami, karty = z czego teraz wybiera, doWyboru = ile razy jeszcze
--- wybierze, lup = przedmiot w otwartym oknie skrzyni }
+-- wybierze, used = ile razy użył przycisków pod kartami, removed = karty wyrzucone na stałe ([id] = true),
+-- lup = przedmiot w otwartym oknie skrzyni }
 local stan = {}
 
 local function nowyStan()
-	return { otwarte = 0, zlotoDokladne = 0, karty = nil, doWyboru = 0 }
+	return { otwarte = 0, zlotoDokladne = 0, karty = nil, doWyboru = 0, used = { remove = 0, skip = 0, shuffle = 0 }, removed = {} }
 end
 
 -- pauza: moby stoją, dopóki ktoś wybiera kartę albo ma otwarte okno skrzynki
@@ -85,6 +86,18 @@ local function predkoscBiegu(g)
 end
 local function kosztSkrzynki(s)
 	return math.floor(CHESTS.cost * CHESTS.growth ^ s.otwarte)
+end
+-- takes gold; false = he has too little. With UNLIMITED GOLD from the admin panel everything is free
+local function pay(g, price)
+	local s = stan[g]
+	if g:GetAttribute("Admin_Zloto") ~= true then
+		if math.floor(s.zlotoDokladne) < price then
+			return false
+		end
+		s.zlotoDokladne -= price
+		g:SetAttribute("Zloto", math.floor(s.zlotoDokladne))
+	end
+	return true
 end
 local function kolorRzadkosci(nazwa)
 	for _, r in RZADKOSCI_P do
@@ -222,12 +235,35 @@ local function cardForWindow(card)
 	}
 end
 
+-- gold for the next use of a button under the cards
+local function buttonPrice(g, used)
+	local buttons = LEVELS.buttons
+	if used < buttons.free or g:GetAttribute("Admin_Zloto") then
+		return 0
+	end
+	return math.floor(buttons.price * buttons.growth ^ (used - buttons.free))
+end
+
+-- Opens the window with the cards he can choose from now. refused = why the button he has just used does not work: "limit" or
+-- "poor"; the cards are the same then. They go out again, because if his window has closed, the game would wait for him forever
+local function sendCards(g, refused)
+	local s = stan[g]
+	local cards, buttons = {}, {}
+	for i, card in s.karty do
+		cards[i] = cardForWindow(card)
+	end
+	for name, used in s.used do
+		buttons[name] = { left = math.max(LEVELS.buttons.uses - used, 0), price = buttonPrice(g, used) }
+	end
+	levelUp:FireClient(g, cards, g:GetAttribute("Level"), buttons, refused)
+end
+
 local function pokazKarty(g)
 	local s = stan[g]
 	if not s or s.karty or s.doWyboru <= 0 then
 		return
 	end
-	local karty = Loot.cards(g)
+	local karty = Loot.cards(g, s.removed)
 	if #karty == 0 then
 		s.doWyboru = 0 -- nie ma żadnych kart albo wszystko wymaksowane
 		return
@@ -239,31 +275,55 @@ local function pokazKarty(g)
 		hum.WalkSpeed = 0
 	end
 	odswiezPauze()
-	local okno = {}
-	for i, card in karty do
-		okno[i] = cardForWindow(card)
-	end
-	levelUp:FireClient(g, okno, g:GetAttribute("Level"))
+	sendCards(g)
 end
 
-levelUp.OnServerEvent:Connect(function(g, numer)
-	local s = stan[g]
-	if not s or not s.karty or typeof(numer) ~= "number" then
-		return
-	end
-	local karta = s.karty[math.floor(numer)]
-	if not karta then
-		return
-	end
-	s.karty = nil
-	PlayerStats.addCard(g, karta.id, karta.quality or 1, karta.stats)
-	refreshStats(g)
+-- he has chosen: the game goes on, or the next cards come when he got a few levels at once
+local function closeCards(g)
+	stan[g].karty = nil
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.WalkSpeed = predkoscBiegu(g)
 	end
 	odswiezPauze()
-	pokazKarty(g) -- jeśli wpadło kilka leveli naraz
+	pokazKarty(g)
+end
+
+-- from the window: a number = he takes this card; "remove" and a number, "skip" or "shuffle" = a button under the cards
+levelUp.OnServerEvent:Connect(function(g, what, number)
+	local s = stan[g]
+	if not s or not s.karty then
+		return
+	end
+	if typeof(what) == "number" then
+		local card = s.karty[what]
+		if card then
+			PlayerStats.addCard(g, card.id, card.quality or 1, card.stats)
+			refreshStats(g)
+			closeCards(g)
+		end
+		return
+	end
+	local used, card = s.used[what], typeof(number) == "number" and s.karty[number]
+	if not used or what == "remove" and not card then
+		return
+	end
+	local refused = if used >= LEVELS.buttons.uses then "limit" elseif not pay(g, buttonPrice(g, used)) then "poor" else nil
+	if refused then
+		sendCards(g, refused)
+		return
+	end
+	s.used[what] += 1
+	if what == "shuffle" then
+		local cards = Loot.cards(g, s.removed, s.karty)
+		s.karty = if #cards > 0 then cards else s.karty
+		sendCards(g)
+		return
+	end
+	if what == "remove" then
+		s.removed[card.id] = true
+	end
+	closeCards(g)
 end)
 
 ---------------------------------------------------------------- zabójstwa: złoto od razu, exp w kulce do zebrania
@@ -275,7 +335,7 @@ Moby.Zabity.Event:Connect(function(_, rodzaj, pozycja, zabojca)
 	local s = stan[g]
 	g:SetAttribute("Zabite", (g:GetAttribute("Zabite") or 0) + 1)
 	-- złoto (ułamki się sumują, na ekranie pokazujemy całe)
-	s.zlotoDokladne = (s.zlotoDokladne or 0) + (ZLOTO_ZA[rodzaj] or 1) * PlayerStats.gold(g)
+	s.zlotoDokladne += (ZLOTO_ZA[rodzaj] or 1) * PlayerStats.gold(g)
 	g:SetAttribute("Zloto", math.floor(s.zlotoDokladne))
 	PlayerStats.heal(g, PlayerStats.total(g, "healPerKill")) -- wampirzy kieł
 	-- jeden mob zostawia jeden kryształek, a pismo expa czasem dokłada następne, każdy z całym expem moba
@@ -429,17 +489,10 @@ local function otworz(g, skrzynka)
 	if not s or not skrzynka.Parent or skrzynka:GetAttribute("Otwarta") or not hum or hum.Health <= 0 or Moby.pauza then
 		return
 	end
-	local koszt = kosztSkrzynki(s)
-	local zaDarmo = g:GetAttribute("Admin_Zloto") == true -- admin: nielimitowane złoto
-	if not zaDarmo and math.floor(s.zlotoDokladne or 0) < koszt then
-		-- za mało złota: nic się nie dzieje
-		return
-	end
-	if not zaDarmo then
-		s.zlotoDokladne -= koszt
+	if not pay(g, kosztSkrzynki(s)) then
+		return -- za mało złota: nic się nie dzieje
 	end
 	s.otwarte += 1
-	g:SetAttribute("Zloto", math.floor(s.zlotoDokladne))
 	g:SetAttribute("KosztSkrzynki", kosztSkrzynki(s))
 	publishLoadout(g)
 	local p, poziom = Loot.item(g)
@@ -628,7 +681,7 @@ admin.OnServerEvent:Connect(function(g, co, arg, count)
 		pokazKarty(g)
 	elseif co == "zloto" and arg == 1000 then
 		local s = stan[g]
-		s.zlotoDokladne = (s.zlotoDokladne or 0) + 1000
+		s.zlotoDokladne += 1000
 		g:SetAttribute("Zloto", math.floor(s.zlotoDokladne))
 	elseif co == "wyczysc" then
 		Moby.wyczysc()

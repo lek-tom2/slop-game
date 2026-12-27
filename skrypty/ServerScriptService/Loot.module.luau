@@ -78,7 +78,9 @@ end
 
 -- LEVELS.cards different cards for this player, or fewer when there are no more. When all his slots for scrolls or weapons are
 -- taken, only the ones he already has can come.
-function Loot.cards(player: Player): { Card }
+-- removed = [id] = true for the ones that must not come; instead = the cards he has just shuffled away, they come back only
+-- when there are too few others.
+function Loot.cards(player: Player, removed: { [string]: boolean }?, instead: { Card }?): { Card }
 	local weapons, scrolls = 0, 0
 	for id in PlayerStats.run(player).cards do
 		if UPGRADES[id].weapon then
@@ -87,42 +89,47 @@ function Loot.cards(player: Player): { Card }
 			scrolls += 1
 		end
 	end
-	local open: { [string]: number } = {} -- cards that can come: [id] = how many he has
+	local open: { [string]: number }, again: { [string]: number } = {}, {} -- cards that can come: [id] = how many he has
 	for id, entry in UPGRADES do
 		local level = PlayerStats.cardLevel(player, id)
 		local hasSlot = level > 0 or (if entry.weapon then weapons else scrolls) < LEVELS.slots
-		if hasSlot and level < entry.max then
+		if hasSlot and level < entry.max and not (removed and removed[id]) then
 			open[id] = level
 		end
+	end
+	for _, card in instead or {} do
+		again[card.id], open[card.id] = open[card.id], nil
 	end
 
 	local luck = PlayerStats.total(player, "luck")
 	local cards: { Card } = {}
-	while #cards < LEVELS.cards do
-		local byQuality: { [number]: { string } } = {}
-		for id, level in open do
-			for quality in CARD_RARITIES do
-				local newWeapon = UPGRADES[id].weapon and level == 0
-				if newWeapon or #statsIn(UPGRADES[id], quality) > 0 then
-					byQuality[quality] = byQuality[quality] or {}
-					table.insert(byQuality[quality], id)
+	for _, from in { open, again } do
+		while #cards < LEVELS.cards do
+			local byQuality: { [number]: { string } } = {}
+			for id, level in from do
+				for quality in CARD_RARITIES do
+					local newWeapon = UPGRADES[id].weapon and level == 0
+					if newWeapon or #statsIn(UPGRADES[id], quality) > 0 then
+						byQuality[quality] = byQuality[quality] or {}
+						table.insert(byQuality[quality], id)
+					end
 				end
 			end
+			local quality = Loot.rarity(CARD_RARITIES, luck, byQuality)
+			if not quality then
+				break
+			end
+			local ids = byQuality[quality]
+			local id = ids[math.random(1, #ids)]
+			local newWeapon = UPGRADES[id].weapon and from[id] == 0
+			table.insert(cards, {
+				id = id,
+				level = from[id] + 1,
+				quality = if newWeapon then nil else quality,
+				stats = if newWeapon then {} else some(statsIn(UPGRADES[id], quality), CARD_RARITIES[quality].stats),
+			})
+			from[id] = nil
 		end
-		local quality = Loot.rarity(CARD_RARITIES, luck, byQuality)
-		if not quality then
-			break
-		end
-		local ids = byQuality[quality]
-		local id = ids[math.random(1, #ids)]
-		local newWeapon = UPGRADES[id].weapon and open[id] == 0
-		table.insert(cards, {
-			id = id,
-			level = open[id] + 1,
-			quality = if newWeapon then nil else quality,
-			stats = if newWeapon then {} else some(statsIn(UPGRADES[id], quality), CARD_RARITIES[quality].stats),
-		})
-		open[id] = nil
 	end
 	return cards
 end
