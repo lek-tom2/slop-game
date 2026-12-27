@@ -1,7 +1,8 @@
 --!strict
 -- ReplicatedStorage.CardArt: pictures of the window that opens after a new level: the back and the face of a card, the three
 -- buttons under the cards and the red cross. Like the rest of the UI they are built from frames; only the icon of a weapon or
--- a scroll is an image (RS.GameIcons). RS.CardShow moves all this around.
+-- a scroll is an image (RS.GameIcons). RS.CardShow moves all this around. The chest window (RS.OknoSkrzyni) has buttons and
+-- the cross from here too.
 -- Sizes are pixels of a 1280 x 720 screen, RS.CardShow scales the whole window to the real one.
 local RS = game:GetService("ReplicatedStorage")
 local ContentProvider = game:GetService("ContentProvider")
@@ -154,15 +155,20 @@ local function draw(
 end
 
 -- The black outline of letters is a UIStroke: it is measured in pixels of the screen, so it has to follow the size of the window.
-local strokes: { { stroke: UIStroke, width: number } } = {}
-local strokeScale = 1
-local function thickness(width: number): number
-	return math.max(1, math.round(width * strokeScale))
+-- Everything here that is given no Outlines belongs to the window with cards.
+export type Outlines = { scale: number, strokes: { { stroke: UIStroke, width: number } } }
+function CardArt.newOutlines(): Outlines
+	return { scale = 1, strokes = {} }
 end
-function CardArt.setScale(scale: number)
-	strokeScale = scale
-	for _, s in strokes do
-		s.stroke.Thickness = thickness(s.width)
+local ofCards = CardArt.newOutlines()
+local function thickness(width: number, scale: number): number
+	return math.max(1, math.round(width * scale))
+end
+function CardArt.setScale(scale: number, outlines: Outlines?)
+	local window = outlines or ofCards
+	window.scale = scale
+	for _, s in window.strokes do
+		s.stroke.Thickness = thickness(s.width, scale)
 	end
 end
 
@@ -183,7 +189,7 @@ local function seat(t: TextLabel, letter: number, x: number, y: number, w: numbe
 end
 CardArt.seat = seat
 
-local function text(parent: GuiObject, letter: number, color: Color3, outline: number): TextLabel
+local function text(parent: GuiObject, letter: number, color: Color3, outline: number, outlines: Outlines?): TextLabel
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.FontFace = Piksele.CZCIONKA
@@ -192,12 +198,13 @@ local function text(parent: GuiObject, letter: number, color: Color3, outline: n
 	t.Text = ""
 	t.ZIndex = parent.ZIndex
 	if outline > 0 then
+		local window = outlines or ofCards
 		local stroke = Instance.new("UIStroke")
 		stroke.Color = BLACK
 		stroke.LineJoinMode = Enum.LineJoinMode.Miter -- square corners, like the letters
-		stroke.Thickness = thickness(outline)
+		stroke.Thickness = thickness(outline, window.scale)
 		stroke.Parent = t
-		table.insert(strokes, { stroke = stroke, width = outline })
+		table.insert(window.strokes, { stroke = stroke, width = outline })
 	end
 	t.Parent = parent
 	return t
@@ -860,16 +867,19 @@ function CardArt.colorAt(data: Data, x: number, y: number, chance: number): Colo
 	return Color3.fromRGB(38, 42, 74)
 end
 
----------------------------------------------------------------- the buttons under the cards
+---------------------------------------------------------------- the buttons under the cards and in the chest window
 CardArt.BUTTON_WIDTH, CardArt.BUTTON_HEIGHT = 208, 68
 local FACE_HEIGHT = CardArt.BUTTON_HEIGHT - 8 -- the rest is its thickness
 local TAB = 34 -- the darker end with the number of uses left
 local BUTTON_EDGE = Color3.fromRGB(8, 14, 18)
-local BUTTONS: { [string]: { name: string, color: Color3, art: string } } = {
+local REMOVE_ART =
+	".SSSSSSSSS....|SWWWWWWWWWS...|SWDDDDDDDWS...|SWDDDDDDDWS...|SWDDDDDDDWS...|SWDDDDDDDWS...|SWDDDDRRDWSRR.|SWDDDDRRRSRRR.|SWWWWWWRRRRR..|SWDDDDDDRRR...|SWWWWWWRRRRR..|SWDDDDRRRSRRR.|SWWWWWRRWWSRR.|.SSSSSSSSS...."
+-- x = where the picture begins, letter = size of the name; without them they are as on REMOVE
+local BUTTONS: { [string]: { name: string, color: Color3, art: string, x: number?, letter: number? } } = {
 	remove = {
 		name = "REMOVE",
 		color = Color3.fromRGB(205, 58, 54),
-		art = ".SSSSSSSSS....|SWWWWWWWWWS...|SWDDDDDDDWS...|SWDDDDDDDWS...|SWDDDDDDDWS...|SWDDDDDDDWS...|SWDDDDRRDWSRR.|SWDDDDRRRSRRR.|SWWWWWWRRRRR..|SWDDDDDDRRR...|SWWWWWWRRRRR..|SWDDDDRRRSRRR.|SWWWWWRRWWSRR.|.SSSSSSSSS....",
+		art = REMOVE_ART,
 	},
 	skip = {
 		name = "SKIP",
@@ -880,6 +890,19 @@ local BUTTONS: { [string]: { name: string, color: Color3, art: string } } = {
 		name = "SHUFFLE",
 		color = Color3.fromRGB(45, 135, 235),
 		art = ".........W....|.........WW...|WWW....WWWWW..|WWWW..WWWWWWW.|...WW.WW.WWW..|....WWW..WW...|.....WW..W....|....CCC..C....|...CC.CC.CC...|CCCC..CCCCCC..|CCC....CCCCCC.|.........CCC..|.........CC...|.........C....",
+	},
+	-- only in the chest window: he takes the item, and he buys more uses of REMOVE
+	take = {
+		name = "TAKE",
+		color = Color3.fromRGB(45, 135, 235),
+		art = "..............|............WW|...........WWW|..........WWWW|.........WWWW.|WW......WWWW..|WWW....WWWW...|WWWW..WWWW....|.CCCCCCCC.....|..CCCCCC......|...CCCC.......|....CC........|..............|..............",
+		x = 31,
+		letter = 24,
+	},
+	buy = {
+		name = "BUY",
+		color = Color3.fromRGB(44, 156, 84),
+		art = REMOVE_ART,
 	},
 }
 
@@ -922,25 +945,20 @@ export type Button = {
 	price: TextLabel,
 	uses: TextLabel,
 }
+export type Offer = { robux: number, uses: number } -- what he can buy for Robux
 export type ButtonLook = {
-	cancel: boolean, -- a card to remove is chosen now
+	cancel: boolean?, -- a card to remove is chosen now
 	price: number, -- gold; 0 = nothing is written
-	poor: boolean, -- he has too little gold
-	left: number, -- uses
-	buy: { robux: number, uses: number }?, -- all uses are gone and he can buy new ones
+	poor: boolean?, -- he has too little gold
+	left: number?, -- uses; nil = it can be used as often as he likes
+	buy: Offer?, -- all uses are gone and he can buy new ones
 	hover: number, -- 0..1
 	pressed: boolean,
-	pop: boolean, -- the number of uses has just changed
-	pulse: boolean,
+	pop: boolean?, -- the number of uses has just changed
+	pulse: boolean?, -- the red light around CANCEL is wider now
 }
 
-local function buttonText(parent: Frame): TextLabel
-	local t = text(parent, 16, WHITE, 2)
-	t.TextXAlignment = Enum.TextXAlignment.Left
-	return t
-end
-
-function CardArt.newButton(parent: GuiObject, kind: string): Button
+function CardArt.newButton(parent: GuiObject, kind: string, outlines: Outlines?): Button
 	local plate = newPlate(parent, CardArt.BUTTON_WIDTH)
 	local root, face, w = plate.root, plate.face, plate.width
 	local glow = { box(root, 0, 0, 0, 0, FRAME_RED, 0.45), box(root, 0, 0, 0, 0, FRAME_RED, 0.45) }
@@ -954,8 +972,13 @@ function CardArt.newButton(parent: GuiObject, kind: string): Button
 		draw(box, f, art, 56, 30, 2, INK)
 		return f
 	end
-	local uses = text(face, 24, WHITE, 2)
-	local price = buttonText(face)
+	local function buttonText(): TextLabel
+		local t = text(face, 16, WHITE, 2, outlines)
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		return t
+	end
+	local uses = text(face, 24, WHITE, 2, outlines)
+	local price = buttonText()
 	seat(price, 16, 86, 31, 116, 24)
 	return {
 		kind = kind,
@@ -965,9 +988,9 @@ function CardArt.newButton(parent: GuiObject, kind: string): Button
 		face = face,
 		width = w,
 		tab = tab,
-		art = picture(face, BUTTONS[kind].art, 9, 10, 3),
+		art = picture(face, BUTTONS[kind].art, BUTTONS[kind].x or 9, 10, 3),
 		arrow = if kind == "remove" then picture(face, BACK_ARROW, 9, 10, 3) else nil,
-		name = buttonText(face),
+		name = buttonText(),
 		coin = sign(COIN),
 		robux = sign(ROBUX),
 		price = price,
@@ -984,25 +1007,25 @@ function CardArt.dressButton(button: Button, look: ButtonLook)
 		else info.color:Lerp(WHITE, 0.14 * look.hover)
 	paint(button, color, look.pressed)
 	button.tab.BackgroundColor3 = color:Lerp(BLACK, 0.38)
-	button.tab.Visible = not look.cancel
+	button.tab.Visible = not look.cancel and look.left ~= nil
 	button.art.Visible = not look.cancel
 	if button.arrow then
-		button.arrow.Visible = look.cancel
+		button.arrow.Visible = look.cancel == true
 	end
 	local gold = not look.cancel and not buy and look.price > 0
 	button.name.Text = if look.cancel then "CANCEL" else info.name
-	seat(button.name, 16, 58, if gold or buy then 7 else 19, 116, 24)
+	seat(button.name, info.letter or 16, (info.x or 9) + 49, if gold or buy then 7 else 19, 116, 24)
 	button.coin.Visible = gold
 	button.robux.Visible = buy ~= nil
 	button.price.Visible = gold or buy ~= nil
 	button.price.Text = tostring(if buy then buy.robux else look.price)
 	button.price.TextColor3 = if buy then WHITE elseif look.poor then CardArt.RED else CardArt.CREAM
-	button.uses.Visible = not look.cancel and (buy ~= nil or look.left > 0)
+	button.uses.Visible = not look.cancel and (buy ~= nil or (look.left or 0) > 0)
 	button.uses.Text = if buy then "+" .. buy.uses else tostring(look.left)
 	seat(button.uses, if buy then 16 elseif look.pop then 32 else 24, button.width - TAB, 0, TAB - 4, FACE_HEIGHT)
 	button.uses.TextColor3 = if look.pop then CardArt.CREAM else WHITE
 	local z = if look.pulse then 8 else 4
-	setVisible(button.glow, look.cancel)
+	setVisible(button.glow, look.cancel == true)
 	button.glow[1].Position, button.glow[1].Size = UDim2.fromOffset(-4 - z, -4), UDim2.new(1, 8 + 2 * z, 1, 8)
 	button.glow[2].Position, button.glow[2].Size = UDim2.fromOffset(-4, -4 - z), UDim2.new(1, 8, 1, 8 + 2 * z)
 end

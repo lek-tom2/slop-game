@@ -108,7 +108,10 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wokół przedmiotu nie ma kwadratu, tylko obwódka w kolorze rzadkości. Common jest zielony.
 - Nad skrzynią nie ma ceny, jest na górnym pasku.
 - Dźwięki wybiera właściciel. Nie dobieraj własnych.
-- Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i DROP nie mają dźwięku i od razu ucinają muzykę. Dźwięki skrzyni grają na 70% pierwszej głośności (0,245, a `itemLoop` 0,084).
+- Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i REMOVE (dawniej DROP) nie mają dźwięku i od razu ucinają muzykę. Dźwięki skrzyni grają na 70% pierwszej głośności (0,245, a `itemLoop` 0,084).
+- W oknie skrzyni są tylko dwa przyciski, REMOVE i TAKE, takie same jak pod kartami. REMOVE działa jak przy kartach: przedmiot nie wypadnie już do końca biegu. Użycia REMOVE są wspólne, więc użyte przy kartach ubywa też w skrzyni i odwrotnie (właściciel, 27.12.2026).
+- Tego, że REMOVE najpierw pokazuje listę szans, gdy jego następne użycie jest kupione albo trzeba je kupić, wymagają zasady Robloxa o płatnym losowaniu. Nie usuwaj tego.
+- AI dobrało przy REMOVE w skrzyni: przedmioty, które gracz już ma, zostają, ostatniego możliwego przedmiotu nie da się wyrzucić, a przed zamknięciem okna przedmiot dostaje krzyżyk i rozpada się na piksele. Można to zmieniać.
 
 ## Liczby obrażeń
 
