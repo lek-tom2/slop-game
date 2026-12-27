@@ -38,7 +38,8 @@ B.LEVELS = {
 --   exp (more crystals), difficulty (more enemies, and they come faster); armor and cooldown (time between attacks) take their
 --   part of what is left each time, so they never reach 100%
 -- Numbers: health, shield, regen (HP per second), projectiles, jumps, healPerKill
--- Only from the cards of a weapon, for this weapon: size, a part too
+-- Only from the cards of a weapon, for this weapon: size, a part too; numbers: bounces (at how many more enemies it jumps),
+--   pierce (through how many enemies it goes before it stops)
 local PERCENT = {
 	damage = true, attackSpeed = true, critChance = true, critDamage = true, speed = true, lifesteal = true, armor = true,
 	gold = true, exp = true, difficulty = true, luck = true, cooldown = true, size = true,
@@ -64,6 +65,8 @@ B.CARD_TEXT = {
 	speed = "+{speed} move speed",
 	projectiles = "+{projectiles|projectile}",
 	size = "+{size} size",
+	bounces = "+{bounces|bounce}",
+	pierce = "+{pierce} pierce",
 	lifesteal = "+{lifesteal} chance to heal with a hit",
 	shield = "+{shield} shield",
 	armor = "-{armor} damage taken",
@@ -113,6 +116,34 @@ B.UPGRADES = {
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
 			projectiles = { 1, 1, 1, 2 },
+		},
+	},
+	Spear = {
+		name = "Spear", icon = "Spear", weapon = true, max = 10,
+		text = "Stabs through everyone in a line",
+		words = { projectiles = "+{projectiles|spear}" },
+		stats = {
+			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
+			projectiles = { 1, 1, 1, 2 }, critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.25, 0.4, 0.5, 0.75 },
+		},
+	},
+	Shuriken = {
+		name = "Shuriken", icon = "Shuriken", weapon = true, max = 10,
+		text = "Flies at the nearest enemy and hits one",
+		words = { projectiles = "+{projectiles|shuriken}" },
+		stats = {
+			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, bounces = { 1, 1, 2, 3 },
+			projectiles = { 1, 1, 1, 2 }, critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.25, 0.4, 0.5, 0.75 },
+		},
+	},
+	Cards = {
+		name = "Cards", icon = "Cards", weapon = true, max = 10,
+		text = "Flying card that cuts killed enemies in half",
+		words = { projectiles = "+{projectiles|card}" },
+		stats = {
+			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
+			pierce = { 1, 1, 2, 3 }, projectiles = { 1, 1, 1, 2 },
+			critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.25, 0.4, 0.5, 0.75 },
 		},
 	},
 } :: { [string]: any }

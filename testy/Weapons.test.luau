@@ -3,7 +3,6 @@ local Weapons = require("Weapons")
 local OWNER = "player"
 local DT = 1 / 60
 local Config = Weapons.Config
-local NO_CRIT = { critChance = 0, critDamage = 0 }
 
 -- a slime unless other numbers are given: 5 studs wide, its middle 2.5 studs above the ground
 local function enemy(x, z, more)
@@ -51,14 +50,14 @@ local function setup(enemies, more)
 		projectiles = function()
 			return more.projectiles or 0
 		end,
-		hit = function(owner, e, damage, crit)
+		hit = function(owner, e, damage, bonus)
 			assert(not e.dead, "hit a dead enemy")
 			e.hits += 1
 			e.taken += damage
 			e.hp -= damage
 			e.owner = owner
 			table.insert(e.times, test.time)
-			table.insert(test.hits, { enemy = e, damage = damage, crit = crit, time = test.time })
+			table.insert(test.hits, { enemy = e, damage = damage, bonus = bonus, time = test.time })
 			e.dead = e.hp <= 0
 		end,
 		show = function(look)
@@ -176,8 +175,8 @@ function tests.scythe_upgrades()
 	near(close.taken, Config.Scythe.damage * 1.75)
 	assert(far.hits == 1, "a bigger scythe reaches further")
 	near(t.shown[1].size, 1.35)
-	near(t.hits[1].crit.critChance, 0.3)
-	near(t.hits[1].crit.critDamage, 0.5)
+	near(t.hits[1].bonus.critChance, 0.3)
+	near(t.hits[1].bonus.critDamage, 0.5)
 
 	-- the attack speed shortens the time between the cuts and, less, the cut itself
 	local slow, fast = setup({ enemy(8, 0) }), setup({ enemy(8, 0) }, { cards = { Scythe = { attackSpeed = 1 } } })
@@ -335,6 +334,14 @@ function tests.clock_lies_on_the_ground()
 	end
 	-- at the edge of a cliff it stays flat
 	near(open(function(x) return if x > 18 then -40 else 0 end, 15).up.Y, 1)
+end
+
+function tests.every_hit_says_which_weapon_it_was()
+	for weapon in Config do
+		local t = setup({ around(0, 9) }, { level = { [weapon] = 1 } })
+		t.once()
+		assert(#t.hits >= 1 and t.hits[1].bonus.weapon == weapon, weapon)
+	end
 end
 
 ---------------------------------------------------------------- what goes at its own enemy: spears, shurikens and cards

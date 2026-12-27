@@ -15,6 +15,7 @@ local RS = game:GetService("ReplicatedStorage")
 local WeaponMotion = require(RS:WaitForChild("WeaponMotion")) :: any
 local Config = require(script:WaitForChild("Config")) :: { [string]: any }
 
+export type Bonus = { critChance: number, critDamage: number, weapon: string } -- as in PlayerStats.hit
 export type World = {
 	enemiesInRadius: (position: Vector3, radius: number) -> { any }, -- Moby.wPromieniu: radius to the edge of an enemy
 	groundHeight: (x: number, z: number) -> number, -- Mapa.wysokosc
@@ -23,7 +24,7 @@ export type World = {
 	card: (owner: any, weapon: string, stat: string) -> number, -- sum of one stat from the cards of this weapon
 	cooldown: (owner: any, seconds: number) -> number,
 	projectiles: (owner: any) -> number, -- additional ones for every weapon that counts them
-	hit: (owner: any, enemy: any, damage: number, crit: { critChance: number, critDamage: number }) -> (),
+	hit: (owner: any, enemy: any, damage: number, bonus: Bonus) -> (),
 	show: (look: { [string]: any }) -> (), -- tells the players to draw an attack
 }
 
@@ -33,7 +34,7 @@ type Stats = {
 	size: number, -- 1 = as in Config
 	speed: number, -- 1 = as in Config, together with everything that shortens the cooldown
 	cooldown: number,
-	crit: { critChance: number, critDamage: number },
+	bonus: Bonus,
 }
 
 local Weapons = {}
@@ -79,7 +80,9 @@ local function statsOf(self: System, owner: any, weapon: string, c: any): Stats
 		size = math.max(0.1, 1 + world.card(owner, weapon, "size")),
 		speed = c.cooldown / cooldown,
 		cooldown = cooldown,
-		crit = { critChance = world.card(owner, weapon, "critChance"), critDamage = world.card(owner, weapon, "critDamage") },
+		bonus = {
+			critChance = world.card(owner, weapon, "critChance"), critDamage = world.card(owner, weapon, "critDamage"), weapon = weapon,
+		},
 	}
 end
 
@@ -164,7 +167,7 @@ end
 
 local function strike(self: System, attack: any, enemy: any)
 	attack.hit[enemy] = true
-	self.world.hit(attack.owner, enemy, attack.stats.damage, attack.stats.crit)
+	self.world.hit(attack.owner, enemy, attack.stats.damage, attack.stats.bonus)
 end
 
 -- how many spears, clocks, shurikens or cards there are in one attack

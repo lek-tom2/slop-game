@@ -20,6 +20,15 @@ local function window(): any
 	local sent = find.LevelUp.sent
 	return sent[#sent] and sent[#sent][2]
 end
+-- no other weapon comes in the cards
+local function onlyWeapons(...: string)
+	local UPGRADES = require("BalanceConfig").UPGRADES
+	for id, entry in UPGRADES do
+		if entry.weapon and not table.find({ ... }, id) then
+			UPGRADES[id] = nil
+		end
+	end
+end
 -- takes cards until this one has come so many times
 local function take(player, id: string, times: number?)
 	local PlayerStats = require("PlayerStats")
@@ -112,13 +121,67 @@ function tests.the_odds_list_knows_the_weapons()
 	local groups = odds()
 	assert(groups["New weapon"].Clock and not groups["New weapon"].Scythe, "the clock is not a new weapon")
 	assert(string.find(groups.Uncommon.Scythe.text, "damage") and not groups.Uncommon.Clock)
-	take(player, "Clock")
+	local PlayerStats = require("PlayerStats")
+	PlayerStats.addCard(player, "Clock", 1, {})
+	PlayerStats.addCard(player, "Spear", 1, {})
 	groups = odds()
-	assert(not groups["New weapon"] and groups.Uncommon.Clock, "there is no other weapon to get")
+	assert(groups["New weapon"].Cards and not groups["New weapon"].Clock and groups.Uncommon.Clock)
+	PlayerStats.addCard(player, "Cards", 1, {})
+	groups = odds()
+	assert(not groups["New weapon"] and groups.Uncommon.Cards, "he has four weapons, there is no place for another")
+end
+
+function tests.nobody_gets_more_than_four_weapons()
+	freshWorld()
+	local player = join()
+	local UPGRADES = require("BalanceConfig").UPGRADES
+	for _ = 1, 300 do
+		admin(player, "level", 1)
+		local pick = 1
+		for i, card in window() do
+			pick = if UPGRADES[card.id].weapon then i else pick
+		end
+		find.LevelUp.OnServerEvent:Fire(player, pick)
+	end
+	local weapons = loadout(player).weapons
+	assert(#weapons == 4, #weapons)
+	for _, weapon in weapons do
+		assert(weapon.level == 10 and weapon.icon == weapon.id, `{weapon.id} {weapon.level}`)
+	end
+end
+
+function tests.every_weapon_can_be_the_first_one_and_kills()
+	for _, weapon in { "Scythe", "Clock", "Spear", "Shuriken", "Cards" } do
+		freshWorld()
+		require("BalanceConfig").LEVELS.startWeapon = weapon
+		local player = join()
+		local slime = enemy(9, 0, 10)
+		run(1.5)
+		assert(slime.hp <= 0 and #slime.hits == 1 and slime.hits[1].weapon == weapon, weapon)
+		assert(looks(weapon) >= 1 and player:GetAttribute("Zabite") == 1 and loadout(player).weapons[1].id == weapon)
+	end
+end
+
+function tests.cards_for_bounces_and_pierce_work()
+	for weapon, stat in { Shuriken = "bounces", Cards = "pierce" } do
+		freshWorld()
+		require("BalanceConfig").LEVELS.startWeapon = weapon
+		local player = join()
+		require("PlayerStats").addCard(player, weapon, 3, { stat }) -- 2 of them on an epic card
+		local line = {}
+		for i = 1, 5 do
+			line[i] = enemy(4 + 5 * i, 0)
+		end
+		run(0.6)
+		for i, e in line do
+			assert(#e.hits == (if i <= 3 then 1 else 0), `{weapon}, enemy {i}: {#e.hits} hits`)
+		end
+	end
 end
 
 function tests.a_dead_player_does_not_attack_and_a_new_life_starts_again()
 	freshWorld()
+	onlyWeapons("Scythe", "Clock")
 	local player = join()
 	take(player, "Clock")
 	take(player, "Scythe")
@@ -135,6 +198,7 @@ end
 
 function tests.the_first_card_of_a_weapon_gives_only_the_weapon()
 	freshWorld()
+	onlyWeapons("Scythe", "Clock")
 	local UPGRADES = require("BalanceConfig").UPGRADES
 	for id, entry in UPGRADES do
 		if not entry.weapon then
@@ -207,7 +271,7 @@ function tests.every_text_of_the_weapon_cards_can_be_read()
 	local report = {}
 	for id, entry in config.UPGRADES do
 		if entry.weapon then
-			assert(#entry.text > 0 and require("Weapons").Config[id], id)
+			assert(#entry.text > 0 and #entry.text <= 45 and require("Weapons").Config[id], id) -- longer ones get small letters
 			for stat, values in entry.stats do
 				assert(#values == #config.CARD_RARITIES, stat)
 				for quality, value in values do
@@ -236,13 +300,15 @@ function tests.the_balance_panel_changes_the_weapons()
 		byId[stat.id] = stat
 		if stat.category == "WEAPONS" then
 			pages[stat.page] = (pages[stat.page] or 0) + 1
-			assert(stat.label ~= string.upper(string.match(stat.id, "%w+$") :: string) or stat.label == "DAMAGE" or stat.label == "REACH" or stat.label == "RADIUS", stat.id .. " has no name")
+			assert(stat.label ~= string.upper(string.match(stat.id, "%w+$") :: string) or stat.label == "DAMAGE" or stat.label == "REACH" or stat.label == "RADIUS" or stat.label == "BOUNCES", stat.id .. " has no name")
 		end
 	end
-	assert(pages.SCYTHE == 5 and pages.CLOCK == 10, `{pages.SCYTHE}, {pages.CLOCK}`)
+	for weapon, count in { SCYTHE = 5, CLOCK = 10, SPEAR = 7, SHURIKEN = 10, CARDS = 9 } do
+		assert(pages[weapon] == count, `{weapon} has {pages[weapon]}`)
+	end
 	assert(byId["Upgrades/Clock/size/4"].page == "WEAPON CARDS" and byId["Upgrades/Clock/size/4"].label == "SIZE, LEGENDARY")
 	local start = byId["Levels/startWeapon"]
-	assert(start.value == "Scythe" and table.concat(start.options, ",") == "Clock,Scythe" and table.concat(start.names, ",") == "CLOCK,SCYTHE")
+	assert(start.value == "Scythe" and table.concat(start.options, ",") == "Cards,Clock,Scythe,Shuriken,Spear" and start.names[2] == "CLOCK")
 
 	events.OnServerEvent:Fire(player, "set", { ["Weapons/Scythe/damage"] = 50, ["Weapons/Scythe/arc"] = 9999, ["Player/critChance"] = 0, ["Levels/startWeapon"] = "Clock" })
 	local config = require("Weapons").Config
@@ -286,8 +352,9 @@ end
 function tests.many_levels_do_not_break_anything()
 	freshWorld()
 	local player = join()
+	onlyWeapons("Clock", "Scythe", "Spear", "Cards")
 	local PlayerStats = require("PlayerStats")
-	for _, weapon in { "Clock", "Scythe" } do
+	for _, weapon in { "Clock", "Scythe", "Spear", "Cards" } do
 		take(player, weapon, 10 - PlayerStats.cardLevel(player, weapon)) -- some of them may have come on the way
 	end
 	assert(PlayerStats.cardLevel(player, "Clock") == 10 and PlayerStats.cardLevel(player, "Scythe") == 10)

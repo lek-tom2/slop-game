@@ -240,22 +240,24 @@ ZDARZENIA.OnClientEvent:Connect(function(doUsuniecia, blyski, rzuty, wszystko)
 			usun(id)
 		end
 	end
-	for _, id in doUsuniecia or {} do
+	-- numer moba + 65536 * miejsce broni w MobSignals.WEAPONS (0 = to nie była broń)
+	for _, code in doUsuniecia or {} do
+		local id = code % 65536
 		local m = moby[id]
-		if m and MobSignals.killed and MobSignals.killed(m) then
+		if m and MobSignals.killed and MobSignals.killed(m, MobSignals.WEAPONS[code // 65536]) then
 			moby[id] = nil -- kopię bierze WeaponsView i sam ją usunie
 		else
 			usun(id)
 		end
 		usuniete[id] = zegar + 2
 	end
-	for _, id in blyski or {} do
-		local m = moby[id]
+	for _, code in blyski or {} do
+		local m = moby[code % 65536]
 		if m then
 			m.czesc.Color = BIALY
 			m.blyskDo = zegar + BLYSK
 			if MobSignals.hit then
-				MobSignals.hit(m)
+				MobSignals.hit(m, MobSignals.WEAPONS[code // 65536])
 			end
 		end
 	end
