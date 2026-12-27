@@ -151,10 +151,11 @@ Liczy, kiedy broń atakuje i kogo trafia. Liczby bez ulepszeń są w module `Con
 ### PlayerStats, Loot i PlayerShield
 
 - **`PlayerStats`** pamięta karty i przedmioty gracza z tego biegu i liczy, co razem dają. Nie trzyma gotowych sum: przy każdym pytaniu liczy je od nowa z `BalanceConfig`, więc liczba zmieniona w panelu BALANCE działa od razu, także w kartach, które gracz już ma.
-- **Każdy procent** liczy się od wartości bazowej, nigdy jako punkty procentowe, a wszystkie procenty jednej statystyki tylko się sumują: baza razy (1 + pisma + przedmioty + karty tej broni). Przy 15% szansy na kryta +10% daje 16,5%, a drugie +10% daje 18%. Karty broni liczą się tylko dla swojej broni, więc STATS ich nie pokazuje.
+- **Każdy procent** liczy się od wartości bazowej, nigdy jako punkty procentowe, a wszystkie procenty jednej statystyki tylko się sumują: baza razy (1 + pisma + przedmioty + karty tej broni). Przy 15% +10% daje 16,5%, a drugie +10% daje 18%. Karty broni liczą się tylko dla swojej broni, więc STATS ich nie pokazuje.
 - **Pancerz** liczy się od obrażeń, które gracz dostaje: dwa pisma po 5% to o 10% mniej, najwyżej o 80% (`PLAYER.maxArmor`).
 - **Statystyka, która na start ma 0,** nie ma od czego liczyć procentu, więc pismo daje zwykłą liczbę, jak Shield i Lifesteal.
-- **Kryt:** na start 5% szans i 2 razy większe obrażenia (`PLAYER.critChance`, `PLAYER.critDamage`), karty dodają do obu.
+- **Szansa na kryta** też zaczyna się od 0% (`PLAYER.critChance`), więc jako jedyny procent po prostu się dodaje: dwa pisma „+7% crit chance” dają 14%. Tak samo dodają się przedmioty i karty broni.
+- **Obrażenia z kryta** na start są 2 razy większe (`PLAYER.critDamage`). Bez żadnej szansy na kryta pismo Crit Damage nic nie daje.
 - **Wampiryzm** (pismo Lifesteal) to liczba HP na 100 trafień. O każdym trafieniu decyduje los: przy 5 ma 5% szansy oddać 1 HP, a przy 130 zawsze oddaje 1 HP i czasem drugie.
 - **`PlayerShield`** to tarcza, czyli punkty, które biorą obrażenia przed HP. Gdy przez 5 s nic nie trafi gracza, wraca sama, cała w 4 s (`PLAYER.shieldDelay`, `PLAYER.shieldTime`). W pauzie czas stoi. Punkty są w atrybutach gracza `Shield` i `MaxShield`.
 - **`Loot`** losuje karty i przedmioty: najpierw rzadkość, ze szczęściem gracza, potem jedną z rzeczy, które ją mają. Dokładne szanse tego, co przyniosą `Loot.cards` i `Loot.item`, liczą z tych samych wzorów `Loot.odds` i `Loot.itemOdds`, a `LootOdds` robi z nich napisy dla okien. Gdy zmienisz losowanie, zmień też liczenie szans, bo Roblox wymaga prawdziwych.

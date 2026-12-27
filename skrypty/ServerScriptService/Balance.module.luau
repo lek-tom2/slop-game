@@ -374,7 +374,7 @@ end
 local GIVES = {
 	{ "damage", "DAMAGE", "%", -0.9, 1000 },
 	{ "attackSpeed", "ATTACK SPEED", "%", -0.9, 100 },
-	{ "critChance", "CRIT CHANCE", "%", 0, 100 },
+	{ "critChance", "CRIT CHANCE", "%", 0, 1 },
 	{ "critDamage", "CRIT DAMAGE", "%", 0, 1000 },
 	{ "projectiles", "PROJECTILES", nil, 0, 50, { whole = true } },
 	{ "size", "SIZE", "%", -0.9, 100 },

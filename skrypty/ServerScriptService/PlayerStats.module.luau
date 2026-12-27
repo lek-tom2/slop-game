@@ -136,8 +136,9 @@ function PlayerStats.gold(player: Player): number
 	return math.max(0, 1 + PlayerStats.total(player, "gold"))
 end
 
+-- the only percent that is not a part of the base: he starts with 0, so cards and items simply add to it
 function PlayerStats.critChance(player: Player, weapon: string?): number
-	return PLAYER.critChance * math.max(0, 1 + PlayerStats.total(player, "critChance", weapon))
+	return math.max(0, PLAYER.critChance + PlayerStats.total(player, "critChance", weapon))
 end
 function PlayerStats.critDamage(player: Player, weapon: string?): number
 	return PLAYER.critDamage * math.max(0, 1 + PlayerStats.total(player, "critDamage", weapon))

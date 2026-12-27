@@ -278,7 +278,7 @@ function tests.percents_of_scrolls_come_from_the_base_and_add_up()
 	local SCROLLS: { [string]: any } = {
 		Damage = { PlayerStats.damage, 1 },
 		AttackSpeed = { PlayerStats.attackSpeed, 1 },
-		CritChance = { PlayerStats.critChance, config.PLAYER.critChance },
+		CritChance = { PlayerStats.critChance, 1 }, -- all his hits: he starts with 0 and the scrolls simply add to it
 		CritDamage = { PlayerStats.critDamage, config.PLAYER.critDamage },
 		MoveSpeed = { PlayerStats.moveSpeed, 1 },
 		Size = { PlayerStats.size, 1 },
@@ -315,28 +315,53 @@ function tests.fifteen_percent_and_ten_more_make_sixteen_and_a_half() -- the exa
 	freshWorld()
 	local player = join()
 	local PlayerStats, config = require("PlayerStats"), require("BalanceConfig")
-	config.PLAYER.critChance = 0.15
-	config.UPGRADES.CritChance.stats.critChance[1] = 0.1
-	config.UPGRADES.Scythe.stats.critChance[1] = 0.1
-	assert(config.describeCard(config.UPGRADES.Scythe, 1, { "critChance" }) == "+10% crit chance")
-	PlayerStats.addCard(player, "CritChance", 1, { "critChance" })
-	near(PlayerStats.critChance(player), 0.165)
-	near(PlayerStats.critChance(player, "Scythe"), 0.165)
-	PlayerStats.addCard(player, "Scythe", 1, { "critChance" })
-	near(PlayerStats.critChance(player), 0.165)
-	near(PlayerStats.critChance(player, "Scythe"), 0.18)
+	config.PLAYER.critDamage = 0.15
+	config.UPGRADES.CritDamage.stats.critDamage[1] = 0.1
+	config.UPGRADES.Scythe.stats.critDamage[1] = 0.1
+	assert(config.describeCard(config.UPGRADES.Scythe, 1, { "critDamage" }) == "+10% crit damage")
+	PlayerStats.addCard(player, "CritDamage", 1, { "critDamage" })
+	near(PlayerStats.critDamage(player), 0.165)
+	near(PlayerStats.critDamage(player, "Scythe"), 0.165)
+	PlayerStats.addCard(player, "Scythe", 1, { "critDamage" })
+	near(PlayerStats.critDamage(player), 0.165)
+	near(PlayerStats.critDamage(player, "Scythe"), 0.18)
+end
+
+function tests.crit_chance_starts_from_zero_and_is_simply_added()
+	freshWorld()
+	local player = join()
+	local PlayerStats, config = require("PlayerStats"), require("BalanceConfig")
+	assert(PlayerStats.critChance(player, "Scythe") == 0)
+	for _ = 1, 5000 do
+		local damage, crit = PlayerStats.rollDamage(player, 16, "Scythe")
+		assert(damage == 16 and not crit)
+	end
+	assert(config.describeCard(config.UPGRADES.CritChance, 2, { "critChance" }) == "+7% crit chance")
+	PlayerStats.addCard(player, "CritChance", 2, { "critChance" })
+	PlayerStats.addCard(player, "CritChance", 2, { "critChance" })
+	near(PlayerStats.critChance(player), 0.14)
+	-- an item gives it to all his weapons, a card of the scythe only to the scythe
+	local item = config.ITEMS[1]
+	item.critChance, item.text = 0.05, "+{critChance} crit chance"
+	assert(config.describe(item) == "+5% crit chance")
+	PlayerStats.addItem(player, item.id)
+	assert(config.describeCard(config.UPGRADES.Scythe, 4, { "critChance" }) == "+20% crit chance")
+	PlayerStats.addCard(player, "Scythe", 4, { "critChance" })
+	near(PlayerStats.critChance(player), 0.19)
+	near(PlayerStats.critChance(player, "Clock"), 0.19)
+	near(PlayerStats.critChance(player, "Scythe"), 0.39)
 end
 
 function tests.scrolls_items_and_weapon_cards_make_one_sum()
 	freshWorld()
 	local player = join()
 	local PlayerStats, config = require("PlayerStats"), require("BalanceConfig")
-	-- [stat] = { what counts it, its base, the scroll }
+	-- [stat] = { what counts it, its base, the scroll, how many bases he has at the start (1) }
 	local STATS: { [string]: any } = {
 		damage = { PlayerStats.damage, 1, "Damage" },
 		attackSpeed = { PlayerStats.attackSpeed, 1, "AttackSpeed" },
 		size = { PlayerStats.size, 1, "Size" },
-		critChance = { PlayerStats.critChance, config.PLAYER.critChance, "CritChance" },
+		critChance = { PlayerStats.critChance, 1, "CritChance", 0 },
 		critDamage = { PlayerStats.critDamage, config.PLAYER.critDamage, "CritDamage" },
 	}
 	local item = config.ITEMS[1] -- gives all of them now
@@ -346,7 +371,7 @@ function tests.scrolls_items_and_weapon_cards_make_one_sum()
 	for stat, x in STATS do
 		local count, base, scroll = x[1], x[2], x[3]
 		PlayerStats.reset(player)
-		local everyone = 1
+		local everyone = x[4] or 1
 		for _, quality in { 1, 4, 1 } do
 			PlayerStats.addCard(player, scroll, quality, { stat })
 			PlayerStats.addItem(player, item.id)
@@ -505,7 +530,7 @@ function tests.the_balance_panel_changes_the_weapons()
 	local start = byId["Levels/startWeapon"]
 	assert(start.value == "Scythe" and table.concat(start.options, ",") == "Cards,Clock,Scythe,Shuriken,Spear" and start.names[2] == "CLOCK")
 
-	events.OnServerEvent:Fire(player, "set", { ["Weapons/Scythe/damage"] = 50, ["Weapons/Scythe/arc"] = 9999, ["Player/critChance"] = 0, ["Levels/startWeapon"] = "Clock" })
+	events.OnServerEvent:Fire(player, "set", { ["Weapons/Scythe/damage"] = 50, ["Weapons/Scythe/arc"] = 9999, ["Levels/startWeapon"] = "Clock" })
 	local config = require("Weapons").Config
 	assert(config.Scythe.damage == 50 and config.Scythe.arc == 360)
 	local e = enemy(9, 0)
