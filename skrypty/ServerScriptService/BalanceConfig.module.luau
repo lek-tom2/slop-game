@@ -108,11 +108,11 @@ B.UPGRADES = {
 	},
 	Clock = {
 		name = "Clock", icon = "Clock", weapon = true, max = 10,
-		text = "Opens among the enemies, its hand cuts everyone inside once",
+		text = "Opens among enemies and cuts everyone inside",
 		words = { projectiles = "+{projectiles|clock}" },
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
-			projectiles = { 0, 1, 1, 2 },
+			projectiles = { 1, 1, 1, 2 },
 		},
 	},
 } :: { [string]: any }
