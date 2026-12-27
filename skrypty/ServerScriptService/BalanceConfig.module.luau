@@ -153,6 +153,15 @@ B.UPGRADES = {
 			critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
 		},
 	},
+	Flask = {
+		name = "Acid Flask", icon = "Flask", weapon = true, max = 10,
+		text = "Breaks in a crowd and leaves a puddle of acid",
+		words = { projectiles = "+{projectiles|flask}" },
+		stats = {
+			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
+			projectiles = { 1, 1, 1, 2 }, critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
+		},
+	},
 } :: { [string]: any }
 
 ---------------------------------------------------------------- chests

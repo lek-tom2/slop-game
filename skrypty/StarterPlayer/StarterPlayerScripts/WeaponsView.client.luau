@@ -2,7 +2,7 @@
 -- StarterPlayerScripts.WeaponsView: draws the weapons of all players. The server (SSS.Weapons) counts the hits and sends the
 -- beginning of every attack through RS.WeaponEvents; from there each player's own computer moves the blade and the hand.
 -- A weapon is seen only while it attacks, between the attacks there is nothing at the player.
--- The children of this script: Scythe and Spear go with their player, Clock and Flying (shurikens and cards) do not;
+-- The children of this script: Scythe and Spear go with their player, Clock, Flask and Flying (shurikens and cards) do not;
 -- Halves = enemies killed by a weapon, Effects = pixels, dust and sparks, Art = models and pictures from RS.WeaponMeshes.
 -- Who has which weapon is in the attribute "Loadout" of the player (SSS.Ataki). Which enemy was hurt or killed, and by which
 -- weapon, comes from MobyWidok through RS.MobSignals.
@@ -16,6 +16,7 @@ local MobSignals = require(RS:WaitForChild("MobSignals")) :: any
 local Art = require(script:WaitForChild("Art")) :: any
 local Clock = require(script:WaitForChild("Clock")) :: any
 local Effects = require(script:WaitForChild("Effects")) :: any
+local Flask = require(script:WaitForChild("Flask")) :: any
 local Flying = require(script:WaitForChild("Flying")) :: any
 local Halves = require(script:WaitForChild("Halves")) :: any
 local Scythe = require(script:WaitForChild("Scythe")) :: any
@@ -29,11 +30,12 @@ folder.Parent = workspace
 Art.load(folder)
 Effects.load(folder)
 Clock.load(folder)
+Flask.load(folder)
 Flying.load(folder)
 Halves.load(folder)
 
 ---------------------------------------------------------------- who has which weapon
--- the weapons that go with their player; Clock and Flying draw the others for everybody
+-- the weapons that go with their player; Clock, Flask and Flying draw the others for everybody
 local VIEWS: { [string]: any } = { Scythe = Scythe, Spear = Spear }
 type Carrier = { has: { [string]: boolean }, views: { [string]: any } } -- both by the name of the weapon
 local carriers: { [Player]: Carrier } = {}
@@ -100,6 +102,9 @@ local events = RS:WaitForChild("WeaponEvents") :: RemoteEvent
 events.OnClientEvent:Connect(function(look)
 	if look.weapon == "Clock" then
 		Clock.attack(look)
+	elseif look.weapon == "Flask" then
+		local root = rootOf(look.owner)
+		Flask.attack(look, if root then root.Position else look.from)
 	elseif look.weapon == "Flying" then
 		Flying.news(look)
 	elseif look.thrown then
@@ -116,12 +121,14 @@ end)
 
 ---------------------------------------------------------------- enemies that were hurt or killed
 -- What flies off an enemy: sparks (and chips) at every hit, pixels when it dies. way = how it dies, one of Halves.
-local LOOKS: { [string]: { sparks: string, chips: string?, pixels: string, way: string } } = {
+-- few = how many sparks, for a weapon that hurts again and again
+local LOOKS: { [string]: { sparks: string, few: number?, chips: string?, pixels: string, way: string } } = {
 	Scythe = { sparks = "GreenStar", pixels = "SoulUp", way = "cut" },
 	Clock = { sparks = "Star", pixels = "GoldUp", way = "cut" },
 	Spear = { sparks = "VioletStar", pixels = "VioletUp", way = "throw" },
 	Shuriken = { sparks = "Star", chips = "Steel", pixels = "SteelBits", way = "throw" },
 	Cards = { sparks = "RedStar", pixels = "RedUp", way = "split" },
+	Flask = { sparks = "AcidDrop", few = 3, pixels = "AcidUp", way = "melt" },
 }
 
 local function sparks(name: string, mob: any, count: number)
@@ -132,7 +139,7 @@ end
 local function hitLook(weapon: string?, mob: any): any
 	local look = LOOKS[weapon :: any]
 	if look and not mob.hidden then
-		sparks(look.sparks, mob, 6)
+		sparks(look.sparks, mob, look.few or 6)
 		if look.chips then
 			sparks(look.chips, mob, 8)
 		end
@@ -218,6 +225,7 @@ RunService.PreRender:Connect(function(dt)
 		end
 	end
 	Clock.update(dt, move)
+	Flask.update(dt, move)
 	Flying.update(dt, move)
 	Halves.update(dt, move)
 	Effects.update(dt)

@@ -151,13 +151,13 @@ function tests.nobody_gets_more_than_four_weapons()
 end
 
 function tests.every_weapon_can_be_the_first_one_and_kills()
-	for _, weapon in { "Scythe", "Clock", "Spear", "Shuriken", "Cards" } do
+	for weapon, config in require("Config") do
 		freshWorld()
 		require("BalanceConfig").LEVELS.startWeapon = weapon
 		local player = join()
 		local slime = enemy(9, 0, 10)
 		run(1.5)
-		assert(slime.hp <= 0 and #slime.hits == 1 and slime.hits[1].weapon == weapon, weapon)
+		assert(slime.hp <= 0 and #slime.hits == math.ceil(10 / config.damage) and slime.hits[1].weapon == weapon, weapon)
 		assert(looks(weapon) >= 1 and player:GetAttribute("Zabite") == 1 and loadout(player).weapons[1].id == weapon)
 	end
 end
@@ -528,7 +528,7 @@ function tests.the_balance_panel_changes_the_weapons()
 	end
 	assert(byId["Upgrades/Clock/size/4"].page == "WEAPON CARDS" and byId["Upgrades/Clock/size/4"].label == "SIZE, LEGENDARY")
 	local start = byId["Levels/startWeapon"]
-	assert(start.value == "Scythe" and table.concat(start.options, ",") == "Cards,Clock,Scythe,Shuriken,Spear" and start.names[2] == "CLOCK")
+	assert(start.value == "Scythe" and table.concat(start.options, ",") == "Cards,Clock,Flask,Scythe,Shuriken,Spear" and start.names[2] == "CLOCK")
 
 	events.OnServerEvent:Fire(player, "set", { ["Weapons/Scythe/damage"] = 50, ["Weapons/Scythe/arc"] = 9999, ["Levels/startWeapon"] = "Clock" })
 	local config = require("Weapons").Config

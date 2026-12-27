@@ -43,7 +43,7 @@ if [ "$1" = Ataki ]; then
 fi
 module WeaponMotion $RS/WeaponMotion.module.luau
 if [ "$1" = WeaponsView ]; then
-	for name in Scythe Spear Flying; do module $name skrypty/StarterPlayer/StarterPlayerScripts/WeaponsView/$name.module.luau; done
+	for name in Scythe Spear Flying Flask; do module $name skrypty/StarterPlayer/StarterPlayerScripts/WeaponsView/$name.module.luau; done
 else
 	module Config $SSS/Weapons/Config.module.luau
 	module Weapons $SSS/Weapons.module.luau

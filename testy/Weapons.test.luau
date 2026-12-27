@@ -103,7 +103,7 @@ function tests.config_is_complete()
 	for id, c in Config do
 		assert(#c.name > 0 and c.damage > 0 and c.cooldown > 0, id)
 	end
-	assert(Config.Scythe and Config.Clock and Config.Spear and Config.Shuriken and Config.Cards)
+	assert(Config.Scythe and Config.Clock and Config.Spear and Config.Shuriken and Config.Cards and Config.Flask)
 end
 
 ---------------------------------------------------------------- scythe
@@ -586,9 +586,147 @@ function tests.what_is_thrown_follows_the_ground()
 end
 
 ---------------------------------------------------------------- all weapons
+---------------------------------------------------------------- acid flask
+local FLASK = { Flask = 1 }
+
+function tests.flask_goes_at_the_biggest_crowd()
+	for seed = 1, 10 do
+		local lonely, crowd = around(180, 14), {}
+		for i = 0, 7 do
+			crowd[i + 1] = enemy(24 + math.cos(i * 2) * 3, math.sin(i * 2) * 3)
+		end
+		local all = table.clone(crowd)
+		table.insert(all, lonely)
+		local lead = Config.Flask.lead
+		Config.Flask.lead = 0
+		local t = setup(all, { level = FLASK })
+		t.system.random = Random.new(seed)
+		t.once(4)
+		Config.Flask.lead = lead
+		local look = t.shown[1]
+		assert(#t.shown == 1 and #look.flasks == 1 and #t.system.attacks == 0)
+		near(look.flasks[1].position.X, 24, 1.5)
+		for i, e in crowd do
+			assert(e.hits > 0, "missed " .. i)
+		end
+		assert(lonely.hits == 0)
+	end
+end
+
+function tests.puddle_hurts_again_and_again_while_somebody_stands_in_it()
+	local c = Config.Flask
+	local stays, leaves, comes, outside = around(0, 8), around(20, 9), enemy(60, 0), enemy(-9, 0)
+	local t = setup({ stays, leaves, comes }, { level = FLASK })
+	t.step(DT)
+	local middle = t.shown[1].flasks[1].position
+	table.insert(t.enemies, outside)
+	t.run(c.flightTime - 0.05, true)
+	assert(#t.hits == 0, "nobody is hurt while it flies")
+	t.run(1, true)
+	leaves.Position = Vector3.new(0, 2.5, 60)
+	comes.Position = middle + Vector3.new(0, 2.5, 0)
+	t.run(4, true)
+	near(stays.times[1] - t.shown[1].at, c.flightTime, 0.04)
+	near(stays.hits, math.ceil(c.duration / c.tick), 0)
+	near(stays.times[2] - stays.times[1], c.tick, 0.04)
+	assert(leaves.hits >= 3 and leaves.hits <= 5, `left after a second: {leaves.hits} hits`)
+	assert(comes.hits >= 4 and comes.hits <= 7, `came after a second: {comes.hits} hits`)
+	near(stays.taken, stays.hits * c.damage)
+	assert(outside.hits == 0 and #t.system.attacks == 0)
+end
+
+function tests.flasks_go_at_different_crowds()
+	local list = {}
+	for i = 0, 3 do
+		for j = -1, 1 do
+			table.insert(list, around(i * 90 + j * 8, 20))
+		end
+	end
+	local lead = Config.Flask.lead
+	Config.Flask.lead = 0 -- they stand
+	local t = setup(list, { level = FLASK, projectiles = 3 })
+	t.once(5)
+	local flasks = t.shown[1].flasks
+	assert(#flasks == Config.Flask.count + 3)
+	for i, a in flasks do
+		for j = i + 1, #flasks do
+			assert((a.position - flasks[j].position).Magnitude >= Config.Flask.radius * 1.4 - 1e-3, "two flasks at one crowd")
+		end
+	end
+	for i, e in list do
+		assert(e.hits > 0, "missed " .. i)
+	end
+	-- against one enemy they all help, and there is a limit
+	local boss = enemy(15, 0, { Size = Vector3.new(9, 14, 9), Position = Vector3.new(15, 7, 0) })
+	setup({ boss }, { level = FLASK }).once(5)
+	local alone = boss.hits
+	boss.hits = 0
+	local five = setup({ boss }, { level = FLASK, projectiles = 1000 })
+	five.once(5)
+	Config.Flask.lead = lead
+	assert(#five.shown[1].flasks == Config.Flask.maxCount and boss.hits > alone * 1.5, `{alone} and {boss.hits}`)
+end
+
+function tests.flask_never_breaks_under_the_player()
+	for _, degrees in { 0, 77, 200 } do
+		local close = around(degrees, 2)
+		local t = setup({ close }, { level = FLASK })
+		t.once(4)
+		near((t.shown[1].flasks[1].position * Vector3.new(1, 0, 1)).Magnitude, Config.Flask.nearest)
+		assert(close.hits > 0, "and it still hurts the one who stands at the player")
+	end
+end
+
+function tests.flask_breaks_where_running_enemies_will_be()
+	for _, speed in { 13, 16, 20 } do
+		for _, distance in { 12, 19, 26 } do
+			local e = around(33, distance)
+			local t = setup({ e }, { level = FLASK })
+			t.step(DT)
+			for _ = 1, 240 do
+				local way = Vector3.new(-e.Position.X, 0, -e.Position.Z)
+				if way.Magnitude > 3.5 then
+					e.Position += way.Unit * speed * DT
+				end
+				t.step(DT, true)
+			end
+			assert(e.hits >= 2, `speed {speed}, {distance} studs away: {e.hits} hits`)
+		end
+	end
+end
+
+function tests.puddle_lies_on_the_ground_and_does_not_reach_another_floor()
+	local slope = 0.5
+	local e = enemy(12, 0, { Position = Vector3.new(12, 12 * slope + 2.5, 0) })
+	local t = setup({ e }, { level = FLASK, ground = function(x) return x * slope end })
+	t.once(4)
+	local f = t.shown[1].flasks[1]
+	near(f.position.Y, f.position.X * slope, 0.3)
+	near(f.up.X / f.up.Y, -slope, 0.01)
+	assert(e.hits >= 5)
+	-- one stands on a wall 8 studs high, the other one under it
+	local above, below = enemy(10, 0, { Position = Vector3.new(10, 10.5, 0) }), enemy(15, 0)
+	t = setup({ above }, { level = FLASK, ground = function(x) return if x < 12.4 then 8 else 0 end })
+	t.root.Position = Vector3.new(0, 11, 0)
+	t.step(DT)
+	table.insert(t.enemies, below)
+	t.run(4, true)
+	assert(above.hits > 0 and below.hits == 0, `{above.hits} {below.hits}`)
+end
+
+function tests.flask_upgrades()
+	local cards = { Flask = { size = 0.5, attackSpeed = 1, projectiles = 1 } }
+	local t = setup({ around(0, 10), around(90, 10) }, { level = FLASK, cards = cards })
+	t.run(Config.Flask.cooldown * 2 + 0.1)
+	near(#t.shown, 5, 1) -- the attack speed means only more flasks
+	near(t.shown[1].radius, Config.Flask.radius * 1.5)
+	near(t.shown[1].time, Config.Flask.duration)
+	assert(#t.shown[1].flasks == Config.Flask.count + 1)
+end
+
 function tests.nothing_goes_through_the_ground()
 	local hill = function(x) return if x > 7 and x < 9 then 40 else 0 end
-	for _, weapon in { "Scythe", "Clock" } do
+	for _, weapon in { "Scythe", "Clock", "Flask" } do
 		local hidden = enemy(13, 0)
 		local t = setup({ hidden }, { level = { [weapon] = 1 }, ground = hill })
 		t.run(3)
@@ -665,7 +803,7 @@ function tests.players_do_not_share_anything()
 end
 
 function tests.a_new_run_or_leaving_stops_the_attacks()
-	for _, weapon in { "Scythe", "Clock" } do
+	for _, weapon in { "Scythe", "Clock", "Flask" } do
 		for _, how in { "clear", "character" } do
 			local e = around(0, 9)
 			local t = setup({ e }, { level = { [weapon] = 1 } })
@@ -712,6 +850,18 @@ function tests.slow_frames_do_not_skip_enemies()
 			end
 			assert(hits == 3, `{weapon}, {dt} s per frame: {hits} of 3`)
 		end
+	end
+end
+
+function tests.slow_frames_do_not_make_a_puddle_weaker()
+	for _, dt in { 1 / 30, 1 / 15, 0.1 } do
+		local e = around(0, 9)
+		local t = setup({ e }, { level = FLASK })
+		t.step(dt)
+		for _ = 1, math.ceil(4 / dt) do
+			t.step(dt, true)
+		end
+		near(e.hits, math.ceil(Config.Flask.duration / Config.Flask.tick), 1)
 	end
 end
 
