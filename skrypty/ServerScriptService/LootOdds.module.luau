@@ -1,6 +1,6 @@
--- ServerScriptService.LootOdds: what a SHUFFLE can bring instead of the cards in the window, for its ODDS button.
+-- ServerScriptService.LootOdds: what the next cards and the next chest can bring, for the list in RS.CardOdds.
 -- Roblox wants a player to see the chances of everything that can come before he buys uses of a button that changes them, and
--- before he uses a bought one (SSS.PurchaseConfig). The numbers come from Loot.odds, here they become texts.
+-- before he uses a bought one (SSS.PurchaseConfig). The numbers come from Loot, here they become texts.
 local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig"))
 local Loot = require(script.Parent:WaitForChild("Loot"))
 
@@ -9,8 +9,9 @@ local UPGRADES, CARD_RARITIES = BalanceConfig.UPGRADES, BalanceConfig.CARD_RARIT
 export type Group = {
 	name: string, -- of the quality
 	color: Color3?,
-	chance: string,
-	cards: { { name: string, chance: string, text: string? } }, -- the most likely first; text = what a card of a weapon can give
+	chance: string?, -- of the whole group; nil = these are not cards, but the items from chests
+	-- the most likely first; text = what an item or a card of a weapon gives
+	cards: { { name: string, chance: string, text: string?, color: Color3? } },
 }
 
 local LootOdds = {}
@@ -57,6 +58,24 @@ function LootOdds.list(player: Player, removed: { [string]: boolean }?, instead:
 		end
 	end
 	return list
+end
+
+-- all items that can come from the next chest, from the worst rarity; removed like in Loot.item
+function LootOdds.chests(player: Player, removed: { [string]: boolean }?): Group
+	local odds = Loot.itemOdds(player, removed)
+	table.sort(odds, function(a, b)
+		return if a.rarity == b.rarity then a.item.name < b.item.name else a.rarity < b.rarity
+	end)
+	local list = {}
+	for i, o in odds do
+		list[i] = {
+			name = o.item.name,
+			chance = LootOdds.percent(o.chance),
+			text = BalanceConfig.describe(o.item),
+			color = BalanceConfig.RARITIES[o.rarity].color,
+		}
+	end
+	return { name = "Chests", cards = list }
 end
 
 return LootOdds

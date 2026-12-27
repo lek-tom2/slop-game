@@ -18,6 +18,7 @@ export type Odds = {
 	chance: number,
 	stats: { string }, -- what it can give; when there are more than CARD_RARITIES[quality].stats, every set of so many is equally likely
 }
+type Removed = { [string]: boolean } -- [id] = true for the ones that must not come
 
 local Loot = {}
 
@@ -60,20 +61,48 @@ function Loot.rarity(rarities: { any }, luck: number, possible: { [number]: any 
 end
 
 ---------------------------------------------------------------- chests
--- an item and the number of its rarity
-function Loot.item(player: Player): (any, number)
+-- the items that can come, by the number of their rarity. When all of one rarity are removed, the others share its chance.
+local function items(removed: Removed?): { [number]: { any } }
 	local byRarity: { [number]: { any } } = {}
 	for i, rarity in RARITIES do
 		for _, item in BalanceConfig.ITEMS :: { any } do
-			if item.rarity == rarity.name then
+			if item.rarity == rarity.name and not (removed and removed[item.id]) then
 				byRarity[i] = byRarity[i] or {}
 				table.insert(byRarity[i], item)
 			end
 		end
 	end
+	return byRarity
+end
+
+-- an item and the number of its rarity
+function Loot.item(player: Player, removed: Removed?): (any, number)
+	local byRarity = items(removed)
 	local rarity = Loot.rarity(RARITIES, PlayerStats.total(player, "luck"), byRarity) :: number
-	local items = byRarity[rarity]
-	return items[math.random(1, #items)], rarity
+	return byRarity[rarity][math.random(1, #byRarity[rarity])], rarity
+end
+
+-- the last item stays, because a chest has to give something
+function Loot.canRemoveItem(id: string, removed: Removed?): boolean
+	for _, item in BalanceConfig.ITEMS :: { any } do
+		if item.id ~= id and not (removed and removed[item.id]) then
+			return true
+		end
+	end
+	return false
+end
+
+-- the chances of what Loot.item brings with the same arguments, together 1
+function Loot.itemOdds(player: Player, removed: Removed?): { { item: any, rarity: number, chance: number } }
+	local odds, byRarity = {}, items(removed)
+	for rarity, chance in Loot.chances(RARITIES, PlayerStats.total(player, "luck"), byRarity) do
+		for _, item in byRarity[rarity] do
+			if chance > 0 then
+				table.insert(odds, { item = item, rarity = rarity, chance = chance / #byRarity[rarity] })
+			end
+		end
+	end
+	return odds
 end
 
 ---------------------------------------------------------------- cards
@@ -100,7 +129,7 @@ end
 type Pool = { [string]: { number } } -- [id] = the qualities this card can come in
 
 -- the cards that can come for this player and the ones that come only when there are too few of those
-local function pools(player: Player, removed: { [string]: boolean }?, instead: { Card }?): (Pool, Pool)
+local function pools(player: Player, removed: Removed?, instead: { Card }?): (Pool, Pool)
 	local weapons, scrolls = 0, 0
 	for id in PlayerStats.run(player).cards do
 		if UPGRADES[id].weapon then
@@ -133,9 +162,8 @@ end
 
 -- LEVELS.cards different cards for this player, or fewer when there are no more. When all his slots for scrolls or weapons are
 -- taken, only the ones he already has can come.
--- removed = [id] = true for the ones that must not come; instead = the cards he has just shuffled away, they come back only
--- when there are too few others.
-function Loot.cards(player: Player, removed: { [string]: boolean }?, instead: { Card }?): { Card }
+-- instead = the cards he has just shuffled away, they come back only when there are too few others.
+function Loot.cards(player: Player, removed: Removed?, instead: { Card }?): { Card }
 	local luck = PlayerStats.total(player, "luck")
 	local cards: { Card } = {}
 	for _, pool in { pools(player, removed, instead) } do
@@ -168,7 +196,7 @@ end
 -- The chances of what Loot.cards brings with the same arguments: for each card in the window they are the same and together
 -- make 1. Exact ones, because this is what a player sees before he buys a SHUFFLE (SSS.Purchases): it goes through every way in
 -- which the cards can come one after another.
-function Loot.odds(player: Player, removed: { [string]: boolean }?, instead: { Card }?): { Odds }
+function Loot.odds(player: Player, removed: Removed?, instead: { Card }?): { Odds }
 	local open, again = pools(player, removed, instead)
 	local luck = PlayerStats.total(player, "luck")
 	local sums: { [string]: { [number]: number } }, all = {}, 0

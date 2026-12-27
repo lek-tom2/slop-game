@@ -98,6 +98,7 @@ local plain: { CardArt.Card } = {} -- six that never show their face
 local lights: { CardFx.Light } = {}
 local buttons: { [string]: CardArt.Button } = {} -- without ODDS
 local oddsButton: CardArt.Plate
+local oddsList: CardOdds.List
 local cross: CardArt.Cross
 local halves: { CardArt.Half }? = nil -- of the torn card
 local letters: { TextLabel } = {}
@@ -166,7 +167,7 @@ local function leaving(): boolean
 	return choice ~= nil and choice.kind ~= "shuffle"
 end
 local function ready(): boolean
-	return open and t >= plan.done - 0.12 and not leaving() and not CardOdds.isOpen()
+	return open and t >= plan.done - 0.12 and not leaving() and not oddsList.isOpen()
 end
 local function homeX(i: number): number
 	return middle + (i - (#cards + 1) / 2) * STEP_X
@@ -1198,7 +1199,7 @@ function CardShow.useButton(kind: string)
 	if kind == "odds" then
 		sound("press", t)
 		if odds then
-			CardOdds.open(odds, #cards)
+			oddsList.open(odds, #cards)
 		end
 		return
 	end
@@ -1273,6 +1274,10 @@ end
 -- the invisible buttons over the cards and the buttons, for touch, clicks and a gamepad
 function CardShow.hits(): { TextButton }
 	return hits
+end
+-- the list that opens with ODDS
+function CardShow.oddsList(): CardOdds.List
+	return oddsList
 end
 
 ---------------------------------------------------------------- what the server says
@@ -1354,7 +1359,7 @@ function CardShow.close()
 	end
 	open = false
 	root.Visible = false
-	CardOdds.close()
+	oddsList.close()
 	dropHalves()
 	for _, card in faces do
 		CardArt.pose(card, nil)
@@ -1426,7 +1431,7 @@ function layOut()
 	cardY = lerp(top + 200, 396 + more, room)
 	buttonY = lerp(top + 354, 564 + more, room)
 	handY, mixY = tall - 60, tall - 148
-	CardOdds.place(middle, top + (tall - top) / 2)
+	oddsList.place(middle, top + (tall - top) / 2)
 end
 -- fits the window to the screen; bar = height of the bar at the top, all in pixels
 function CardShow.resize(width: number, height: number, bar: number)
@@ -1474,7 +1479,7 @@ function CardShow.build(gui: ScreenGui)
 	end
 	oddsButton = CardArt.newOddsButton(stage)
 	oddsButton.root.ZIndex = Z.button
-	CardOdds.build(stage, Z.odds)
+	oddsList = CardOdds.new(stage, Z.odds)
 	local function label(letter: number, color: Color3, outline: number, z: number): TextLabel
 		local l = CardArt.text(stage, letter, color, outline)
 		l.ZIndex = z
