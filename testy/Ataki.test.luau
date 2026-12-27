@@ -311,20 +311,80 @@ function tests.percents_of_scrolls_come_from_the_base_and_add_up()
 	end
 end
 
-function tests.two_crit_scrolls_on_five_percent_make_fifteen()
+function tests.fifteen_percent_and_ten_more_make_sixteen_and_a_half() -- the example of the owner
 	freshWorld()
 	local player = join()
 	local PlayerStats, config = require("PlayerStats"), require("BalanceConfig")
-	assert(config.describeCard(config.UPGRADES.CritChance, 1, { "critChance" }) == "+100% crit chance")
+	config.PLAYER.critChance = 0.15
+	config.UPGRADES.CritChance.stats.critChance[1] = 0.1
+	config.UPGRADES.Scythe.stats.critChance[1] = 0.1
+	assert(config.describeCard(config.UPGRADES.Scythe, 1, { "critChance" }) == "+10% crit chance")
 	PlayerStats.addCard(player, "CritChance", 1, { "critChance" })
-	PlayerStats.addCard(player, "CritChance", 1, { "critChance" })
-	near(PlayerStats.critChance(player), 0.15)
-	PlayerStats.addCard(player, "CritDamage", 4, { "critDamage" })
-	near(PlayerStats.critDamage(player), 2.6)
-	near(select(1, PlayerStats.rollDamage(player, 10, { critChance = 1, critDamage = 0.5 })), 31) -- a weapon still adds its own
+	near(PlayerStats.critChance(player), 0.165)
+	near(PlayerStats.critChance(player, "Scythe"), 0.165)
+	PlayerStats.addCard(player, "Scythe", 1, { "critChance" })
+	near(PlayerStats.critChance(player), 0.165)
+	near(PlayerStats.critChance(player, "Scythe"), 0.18)
 end
 
-function tests.armor_of_scrolls_adds_up_and_items_take_their_part_of_the_rest()
+function tests.scrolls_items_and_weapon_cards_make_one_sum()
+	freshWorld()
+	local player = join()
+	local PlayerStats, config = require("PlayerStats"), require("BalanceConfig")
+	-- [stat] = { what counts it, its base, the scroll }
+	local STATS: { [string]: any } = {
+		damage = { PlayerStats.damage, 1, "Damage" },
+		attackSpeed = { PlayerStats.attackSpeed, 1, "AttackSpeed" },
+		size = { PlayerStats.size, 1, "Size" },
+		critChance = { PlayerStats.critChance, config.PLAYER.critChance, "CritChance" },
+		critDamage = { PlayerStats.critDamage, config.PLAYER.critDamage, "CritDamage" },
+	}
+	local item = config.ITEMS[1] -- gives all of them now
+	for stat in STATS do
+		item[stat] = 0.4
+	end
+	for stat, x in STATS do
+		local count, base, scroll = x[1], x[2], x[3]
+		PlayerStats.reset(player)
+		local everyone = 1
+		for _, quality in { 1, 4, 1 } do
+			PlayerStats.addCard(player, scroll, quality, { stat })
+			PlayerStats.addItem(player, item.id)
+			everyone += config.UPGRADES[scroll].stats[stat][quality] + 0.4
+		end
+		PlayerStats.addCard(player, "Scythe", 2, { stat })
+		PlayerStats.addCard(player, "Scythe", 4, { stat })
+		local own = config.UPGRADES.Scythe.stats[stat][2] + config.UPGRADES.Scythe.stats[stat][4]
+		near(count(player), base * everyone)
+		near(count(player, "Clock"), base * everyone)
+		near(count(player, "Scythe"), base * (everyone + own))
+	end
+end
+
+function tests.a_real_attack_uses_the_one_sum()
+	freshWorld()
+	local player = join()
+	local PlayerStats, config = require("PlayerStats"), require("BalanceConfig")
+	config.PLAYER.critChance = 0
+	PlayerStats.addCard(player, "Damage", 4, { "damage" }) -- 30%
+	PlayerStats.addCard(player, "AttackSpeed", 1, { "attackSpeed" }) -- 8%
+	PlayerStats.addItem(player, "Korona") -- 60% damage
+	PlayerStats.addItem(player, "Klepsydra") -- 9% attack speed
+	PlayerStats.addCard(player, "Scythe", 4, { "damage", "attackSpeed" }) -- 60% and 30%
+	local e = enemy(9, 0)
+	run(0.3)
+	near(e.hits[1].damage, 16 * (1 + 0.3 + 0.6 + 0.6))
+	near(find.WeaponEvents.sent[1][2].cooldown, 1.2 / (1 + 0.08 + 0.09 + 0.3))
+	-- the same with every hit a crit
+	config.PLAYER.critChance = 1
+	PlayerStats.addCard(player, "CritDamage", 4, { "critDamage" }) -- 30% of 2
+	PlayerStats.addCard(player, "Scythe", 4, { "critDamage" }) -- 38% of 2
+	run(1)
+	near(e.hits[2].damage, 40 * 2 * (1 + 0.3 + 0.38))
+	assert(e.hits[2].crit == true)
+end
+
+function tests.armor_adds_up_to_a_limit()
 	freshWorld()
 	local player = join()
 	local PlayerStats = require("PlayerStats")
@@ -333,11 +393,26 @@ function tests.armor_of_scrolls_adds_up_and_items_take_their_part_of_the_rest()
 	near(PlayerStats.armor(player), 0.1)
 	PlayerStats.addItem(player, "Tarcza")
 	PlayerStats.addItem(player, "Tarcza")
-	near(PlayerStats.armor(player), 1 - 0.9 * 0.92 ^ 2)
+	near(PlayerStats.armor(player), 0.26)
 	for _ = 1, 20 do
 		PlayerStats.addCard(player, "Armor", 4, { "armor" })
 	end
 	near(PlayerStats.armor(player), 0.8)
+end
+
+function tests.items_say_what_they_give()
+	freshWorld()
+	local config = require("BalanceConfig")
+	local texts = {}
+	for _, item in config.ITEMS do
+		texts[item.id] = config.describe(item)
+		for stat, value in item do
+			if type(value) == "number" then
+				assert(string.find(item.text, "{" .. stat, 1, true), `{item.id} does not say {stat}`)
+			end
+		end
+	end
+	assert(texts.Klepsydra == "Weapons attack 9% faster" and texts.Korona == "+60% damage, +60% gold" and texts.Tarcza == "-8% damage taken")
 end
 
 function tests.lifesteal_is_hp_for_a_hundred_hits()
@@ -377,7 +452,7 @@ function tests.the_size_scroll_makes_every_weapon_bigger()
 	for _, message in find.WeaponEvents.sent do
 		local look = message[2]
 		if look.weapon == "Clock" then
-			near(look.radius, 9 * 1.3 * 1.32)
+			near(look.radius, 9 * (1.3 + 0.32))
 		elseif look.weapon == "Scythe" then
 			near(look.reach or scythe.reach * look.size, scythe.reach * 1.32)
 		end

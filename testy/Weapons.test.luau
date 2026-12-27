@@ -18,13 +18,17 @@ local function around(degrees, distance, more)
 	return enemy(math.cos(math.rad(degrees)) * distance, math.sin(math.rad(degrees)) * distance, more)
 end
 
--- The same rules as Moby.wPromieniu and Moby.obrazenia. more: ground = height of the ground, cards = { [weapon] = { [stat] = sum } },
--- level = { [weapon] = number of cards } (only the scythe when it is missing), size, projectiles, cooldown
+-- The same rules as Moby.wPromieniu, Moby.obrazenia and SSS.PlayerStats. more: ground = height of the ground, level = { [weapon] =
+-- number of cards } (only the scythe when it is missing), cards = { [weapon] = { [stat] = sum } }; cooldown = a function of its own,
+-- size and projectiles = what the player has for every weapon
 local function setup(enemies, more)
 	more = more or {}
 	local test = { time = 0, shown = {}, hits = {}, enemies = enemies }
 	local level = more.level or { Scythe = 1 }
 	local cards = more.cards or {}
+	local function card(_, weapon, stat)
+		return cards[weapon] and cards[weapon][stat] or 0
+	end
 	test.world = {
 		enemiesInRadius = function(p, radius)
 			local result = {}
@@ -41,26 +45,24 @@ local function setup(enemies, more)
 		level = function(_, weapon)
 			return level[weapon] or 0
 		end,
-		card = function(_, weapon, stat)
-			return cards[weapon] and cards[weapon][stat] or 0
+		card = card,
+		cooldown = more.cooldown or function(owner, seconds, weapon)
+			return seconds / (1 + card(owner, weapon, "attackSpeed"))
 		end,
-		cooldown = more.cooldown or function(_, seconds)
-			return seconds
+		size = function(owner, weapon)
+			return (more.size or 1) + card(owner, weapon, "size")
 		end,
-		size = function()
-			return more.size or 1
+		projectiles = function(owner, weapon)
+			return (more.projectiles or 0) + card(owner, weapon, "projectiles")
 		end,
-		projectiles = function()
-			return more.projectiles or 0
-		end,
-		hit = function(owner, e, damage, bonus)
+		hit = function(owner, e, damage, weapon)
 			assert(not e.dead, "hit a dead enemy")
 			e.hits += 1
 			e.taken += damage
 			e.hp -= damage
 			e.owner = owner
 			table.insert(e.times, test.time)
-			table.insert(test.hits, { enemy = e, damage = damage, bonus = bonus, time = test.time })
+			table.insert(test.hits, { enemy = e, damage = damage, weapon = weapon, time = test.time })
 			e.dead = e.hp <= 0
 		end,
 		show = function(look)
@@ -172,14 +174,11 @@ end
 
 function tests.scythe_upgrades()
 	local close, far = around(0, 8), around(10, 21)
-	local cards = { Scythe = { damage = 0.75, size = 0.35, critChance = 0.3, critDamage = 0.5 } }
-	local t = setup({ close, far }, { cards = cards })
+	local t = setup({ close, far }, { cards = { Scythe = { size = 0.35 } } })
 	t.once()
-	near(close.taken, Config.Scythe.damage * 1.75)
+	near(close.taken, Config.Scythe.damage) -- PlayerStats.hit adds the upgrades
 	assert(far.hits == 1, "a bigger scythe reaches further")
 	near(t.shown[1].size, 1.35)
-	near(t.hits[1].bonus.critChance, 0.3)
-	near(t.hits[1].bonus.critDamage, 0.5)
 
 	-- the attack speed shortens the time between the cuts and, less, the cut itself
 	local slow, fast = setup({ enemy(8, 0) }), setup({ enemy(8, 0) }, { cards = { Scythe = { attackSpeed = 1 } } })
@@ -267,14 +266,13 @@ function tests.clock_upgrades()
 	for i = 0, 11 do
 		table.insert(list, around(i * 30, 18))
 	end
-	local cards = { Clock = { damage = 0.5, size = 0.25, projectiles = 1, attackSpeed = 0.6 } }
+	local cards = { Clock = { size = 0.25, projectiles = 1, attackSpeed = 0.6 } }
 	local t = setup(list, { level = CLOCK, cards = cards, projectiles = 1 })
 	t.once()
 	local look = t.shown[1]
 	assert(#look.clocks == Config.Clock.count + 2, "one more from a card and one more from an item")
 	near(look.radius, Config.Clock.radius * 1.25)
 	near(look.time, Config.Clock.turnTime / 1.6)
-	near(t.hits[1].damage, Config.Clock.damage * 1.5)
 	for i, a in look.clocks do
 		for j = i + 1, #look.clocks do
 			assert((a.position - look.clocks[j].position).Magnitude >= look.radius * 0.65, "two clocks in one place")
@@ -343,7 +341,7 @@ function tests.every_hit_says_which_weapon_it_was()
 	for weapon in Config do
 		local t = setup({ around(0, 9) }, { level = { [weapon] = 1 } })
 		t.once()
-		assert(#t.hits >= 1 and t.hits[1].bonus.weapon == weapon, weapon)
+		assert(#t.hits >= 1 and t.hits[1].weapon == weapon, weapon)
 	end
 end
 
