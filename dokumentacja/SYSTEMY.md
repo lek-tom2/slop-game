@@ -205,6 +205,7 @@ Talia wachluje się na dole ekranu i rozdaje karty, a te odwracają się od najg
 - **Zakupy za Robuxy:** okno umie już pokazać przycisk bez użyć z ceną w Robuxach (`buttons.remove.buy = { robux, uses }`) i przycisk ODDS z listą szans (piąty argument serwera). Dopóki serwer tego nie wysyła, przycisk bez użyć znika, a ODDS nie ma.
 - **Karta broni:** `typ = "bron"` bez `rarity` ma pomarańczowy kolor i napis WEAPON. Dopóki nie ma ikonki, na karcie jest kryształek expa.
 - **Rozmiar:** wszystko jest narysowane dla ekranu 1280 na 720, a `CardShow.resize` skaluje całość. Na telefonie karty i przyciski są tak duże, jak się da (przy ekranie 844 na 390 przycisk ma 168 na 59 pikseli). Dla dotyku i pada znikają cyfry klawiszy na kartach, a przy wyłączonych animacjach w ustawieniach Robloxa karty nie falują i ekran się nie trzęsie.
+- **Litery:** rozmiar napisu to w tych modułach szerokość jednej litery, a nie `TextSize`. Roblox rysuje czcionkę Arcade dużo mniejszą niż jej `TextSize`: litera z odstępem ma około 0,55 tej liczby szerokości, wielka litera połowę wysokości i stoi trochę pod środkiem linii (zmierzone w Studio). Przelicza to `CardArt.seat`. Każdy wiersz ma osobną etykietę, bo w jednej wiersze Arcade stoją za daleko od siebie. Najostrzejsze są litery szerokie na 16, 24, 32 i 40.
 - **Nowa postać zamyka okno,** tak samo jak chwila, w której serwer przestaje czekać na wybór (`Choosing`).
 
 ### Movement (prototyp)

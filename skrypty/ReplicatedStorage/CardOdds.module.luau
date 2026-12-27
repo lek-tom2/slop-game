@@ -14,12 +14,19 @@ local CardOdds = {}
 local WIDTH, HEIGHT = 690, 414
 local MARGIN, GAP = 14, 6
 local TAB_Y, TAB_HEIGHT = 40, 46
-local LIST_Y, LIST_HEIGHT = 98, 270
-local NAME_SIZE, TEXT_SIZE = 14, 10
+local LIST_Y, LIST_HEIGHT = 98, 248
 local COLUMN = (WIDTH - 2 * MARGIN - 24) / 2
+local LETTER, SMALL = 14, 10 -- how wide the letters are (RS.CardArt): names and chances, and everything under them
+local LINE, SMALL_LINE = 18, 12 -- from one line of these letters to the next
 local TEXT = Color3.fromRGB(226, 230, 246)
 local DIM = Color3.fromRGB(160, 168, 200)
-local NOTE = "PROBABILITIES ARE ROUNDED; TOTAL OF DISPLAYED\nINDIVIDUAL PROBABILITIES MAY NOT EQUAL 100%."
+local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
+local NOTE = { -- up = how far the middle of the line is from the bottom of the panel
+	{ up = 59, text = "REMOVE TAKES A CARD OUT OF THIS RUN," },
+	{ up = 46, text = "SO THE OTHERS COME MORE OFTEN." },
+	{ up = 29, text = "PROBABILITIES ARE ROUNDED; TOTAL OF DISPLAYED" }, -- these are the words of Roblox
+	{ up = 16, text = "INDIVIDUAL PROBABILITIES MAY NOT EQUAL 100%." },
+}
 
 type Tab = { plate: Frame, color: Color3 }
 
@@ -32,28 +39,37 @@ local cross: TextButton
 local groups: { Group } = {}
 local tabs: { Tab } = {} -- one for each group
 
-local function label(parent: GuiObject, x: number, y: number, w: number, h: number, size: number, color: Color3, text: string): TextLabel
-	local l = CardArt.text(parent, size, color, 0)
-	l.Position = UDim2.fromOffset(x, y)
-	l.Size = UDim2.fromOffset(w, h)
+-- one line, in the middle of the height of this place
+local function label(
+	parent: GuiObject,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	letter: number,
+	color: Color3,
+	text: string,
+	align: Enum.TextXAlignment
+): TextLabel
+	local l = CardArt.text(parent, letter, color, 0)
+	l.TextXAlignment = align
 	l.Text = text
+	CardArt.seat(l, letter, x, y, w, h)
 	return l
 end
 
 -- text cut into lines of at most this many letters
-local function lines(text: string, longest: number): string
-	local result: { string } = {}
-	local line = ""
+local function cut(text: string, longest: number): { string }
+	local lines: { string } = {}
 	for _, word in string.split(string.upper(text), " ") do
-		if line ~= "" and #line + 1 + #word > longest then
-			table.insert(result, line)
-			line = word
+		local last = lines[#lines]
+		if last and #last + 1 + #word <= longest then
+			lines[#lines] = last .. " " .. word
 		else
-			line = if line == "" then word else line .. " " .. word
+			table.insert(lines, word)
 		end
 	end
-	table.insert(result, line)
-	return table.concat(result, "\n")
+	return lines
 end
 
 local function button(parent: GuiObject, x: number, y: number, w: number, h: number, color: Color3, click: () -> ()): (Frame, TextButton)
@@ -79,24 +95,30 @@ local function show(number: number)
 	end
 	local rows, height = {}, 0
 	for i, card in groups[number].cards do
-		local text = if card.text then lines(card.text, COLUMN // TEXT_SIZE) else nil
-		local tall = 18 + (if text then select(2, string.gsub(text, "\n", "")) * 12 + 14 else 0)
-		rows[i] = { card = card, text = text, height = tall }
+		local lines = if card.text then cut(card.text, COLUMN // SMALL - 1) else {}
+		local tall = LINE + (if #lines > 0 then #lines * SMALL_LINE + 4 else 0)
+		rows[i] = { card = card, lines = lines, height = tall }
 		height += tall
 	end
-	local squeeze = math.min(1, 2 * LIST_HEIGHT / (height + 40)) -- more cards than ever before
+	local second, left = 0, 0 -- the row that begins the second column and the height of the first one: nearly a half
+	for i, row in rows do
+		if left + row.height / 2 > height / 2 then
+			second = i
+			break
+		end
+		left += row.height
+	end
+	local squeeze = math.min(1, LIST_HEIGHT / math.max(left, height - left)) -- a long list stands closer together
+	local line, smallLine = LINE * squeeze, SMALL_LINE * squeeze
 	local x, y = 0, 0
-	for _, row in rows do
-		if x == 0 and y > 0 and y + row.height * squeeze / 2 > height * squeeze / 2 then
+	for i, row in rows do
+		if i == second then
 			x, y = COLUMN + 24, 0
 		end
-		label(list, x, y, COLUMN, 18, NAME_SIZE, TEXT, string.upper(row.card.name)).TextXAlignment = Enum.TextXAlignment.Left
-		label(list, x, y, COLUMN, 18, NAME_SIZE, CardArt.CREAM, row.card.chance).TextXAlignment = Enum.TextXAlignment.Right
-		if row.text then
-			local text = label(list, x, y + 18, COLUMN, row.height - 20, TEXT_SIZE, DIM, row.text)
-			text.TextXAlignment = Enum.TextXAlignment.Left
-			text.TextYAlignment = Enum.TextYAlignment.Top
-			text.LineHeight = 1.2
+		label(list, x, y, COLUMN, line, LETTER, TEXT, string.upper(row.card.name), LEFT)
+		label(list, x, y, COLUMN, line, LETTER, CardArt.CREAM, row.card.chance, RIGHT)
+		for n, text in row.lines do
+			label(list, x, y + line + (n - 1) * smallLine, COLUMN, smallLine, SMALL, DIM, text, LEFT)
 		end
 		y += row.height * squeeze
 	end
@@ -117,13 +139,16 @@ function CardOdds.open(newGroups: { Group }, count: number)
 	row:ClearAllChildren()
 	table.clear(tabs)
 	local width = (WIDTH - 2 * MARGIN - (#groups - 1) * GAP) / #groups
+	local letter = LETTER
+	for _, group in groups do
+		letter = math.clamp((width - 12) // #group.name, 8, letter)
+	end
 	for i, group in groups do
 		local plate = button(row, (i - 1) * (width + GAP), 0, width, TAB_HEIGHT, CardArt.GOLD, function()
 			show(i)
 		end)
-		local name = string.upper(group.name)
-		label(plate, 0, 6, width, 16, math.clamp(width // #name, 8, NAME_SIZE), Color3.new(1, 1, 1), name)
-		label(plate, 0, 24, width, 16, NAME_SIZE, CardArt.CREAM, group.chance)
+		label(plate, 0, 6, width, 16, letter, Color3.new(1, 1, 1), string.upper(group.name), CENTER)
+		label(plate, 0, 24, width, 16, letter, CardArt.CREAM, group.chance, CENTER)
 		tabs[i] = { plate = plate, color = group.color or CardArt.NEW_WEAPON }
 	end
 	show(1)
@@ -161,9 +186,9 @@ function CardOdds.build(stage: GuiObject, z: number)
 	panel.Active = true -- a click on the panel does not close it
 	Piksele.obrys(panel, CardArt.EDGE, 4)
 	Piksele.wypuklosc(panel, 4)
-	header = label(panel, 0, 8, WIDTH, 28, 16, CardArt.GOLD, "")
+	header = label(panel, 0, 8, WIDTH, 28, 16, CardArt.GOLD, "", CENTER)
 	local plate, hit = button(panel, WIDTH - 40, 8, 28, 28, Color3.fromRGB(205, 58, 54), CardOdds.close)
-	label(plate, 1, 0, 28, 28, 16, Color3.new(1, 1, 1), "X")
+	label(plate, 0, 0, 28, 28, 16, Color3.new(1, 1, 1), "X", CENTER)
 	cross = hit
 	local function area(y: number, height: number): Frame
 		local f = Piksele.kostka(panel, Color3.new(), UDim2.fromOffset(MARGIN, y), UDim2.fromOffset(WIDTH - 2 * MARGIN, height))
@@ -171,7 +196,9 @@ function CardOdds.build(stage: GuiObject, z: number)
 		return f
 	end
 	row, list = area(TAB_Y, TAB_HEIGHT), area(LIST_Y, LIST_HEIGHT)
-	label(panel, 0, HEIGHT - 40, WIDTH, 30, TEXT_SIZE, DIM, NOTE).LineHeight = 1.3
+	for _, line in NOTE do
+		label(panel, 0, HEIGHT - line.up - 6, WIDTH, 12, SMALL, DIM, line.text, CENTER)
+	end
 end
 
 return CardOdds

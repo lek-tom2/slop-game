@@ -1015,14 +1015,13 @@ local function drawTitle()
 		end
 		letter.Visible = big > 0
 		if big > 0 then
-			letter.Position = UDim2.fromOffset(x, y)
+			CardArt.seat(letter, math.max(8, snap(size * big, 8)), x - 30, y - 30, 60, 60)
 			letter.Rotation = math.deg(angle)
-			letter.TextSize = math.max(8, snap(size * big, 8))
 			letter.TextColor3 = if k > 0 and k < 0.6 then WHITE else color
 		end
 	end
 	local alpha = red * (if chose("remove") then 1 - seg(s, 0, 0.1) else 1)
-	hint.Position = UDim2.fromOffset(middle, hintY)
+	CardArt.seat(hint, 16, middle - 350, hintY - 5, 700, 24)
 	fadeText(hint, alpha)
 end
 
@@ -1042,7 +1041,7 @@ local function drawGold()
 	end
 	local at = onStage(purse)
 	cost.Text = "-" .. paid.price
-	cost.Position = UDim2.fromOffset(at.X + 14, at.Y + 34 + 26 * slowDown(seg(age, 0, 0.5)))
+	CardArt.seat(cost, 24, at.X + 14, at.Y + 30 + 26 * slowDown(seg(age, 0, 0.5)), 200, 24)
 	fadeText(cost, 1 - seg(age, 0.5, 0.8))
 	for n = 1, 7 do
 		local own = age - n * 0.025
@@ -1476,24 +1475,19 @@ function CardShow.build(gui: ScreenGui)
 	oddsButton = CardArt.newOddsButton(stage)
 	oddsButton.root.ZIndex = Z.button
 	CardOdds.build(stage, Z.odds)
-	local function label(size: number, color: Color3, outline: number, w: number, h: number): TextLabel
-		local l = CardArt.text(stage, size, color, outline)
-		l.AnchorPoint = Vector2.new(0.5, 0.5)
-		l.Size = UDim2.fromOffset(w, h)
-		l.ZIndex = Z.title
+	local function label(letter: number, color: Color3, outline: number, z: number): TextLabel
+		local l = CardArt.text(stage, letter, color, outline)
+		l.ZIndex = z
 		l.Visible = false
 		return l
 	end
 	for n = 1, 26 do
-		letters[n] = label(40, GOLD, 3, 60, 60)
+		letters[n] = label(40, GOLD, 3, Z.title)
 	end
-	hint = label(16, Color3.fromRGB(255, 214, 208), 2, 700, 20)
-	hint.AnchorPoint = Vector2.new(0.5, 0)
+	hint = label(16, Color3.fromRGB(255, 214, 208), 2, Z.title)
 	hint.Text = "GONE FOR THIS RUN, BUT NO PICK THIS TIME"
-	cost = label(24, CREAM, 2, 200, 30)
-	cost.AnchorPoint = Vector2.new(0, 0.5)
+	cost = label(24, CREAM, 2, Z.gold)
 	cost.TextXAlignment = Enum.TextXAlignment.Left
-	cost.ZIndex = Z.gold
 	for n = 1, 3 + #KINDS do
 		local kind = KINDS[n - 3]
 		local hit = Instance.new("TextButton")

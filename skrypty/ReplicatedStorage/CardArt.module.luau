@@ -166,11 +166,28 @@ function CardArt.setScale(scale: number)
 	end
 end
 
-local function text(parent: GuiObject, size: number, color: Color3, outline: number): TextLabel
+-- The size of a text is here, and in every module that uses CardArt.text, the width of one letter with the gap after it. That is
+-- 8 pixels of the font, so 16, 24, 32 and 40 are the sharp sizes.
+-- Roblox draws Arcade much smaller than its TextSize and low in its line, and a line is twice as high as the capitals
+-- (measured in Studio). So the sizes are counted in textSize, places in seat, and a text in several lines needs a label for
+-- each of them.
+local function textSize(letter: number): number
+	return math.floor(letter * 1.8)
+end
+-- puts the capitals in the middle of this place
+local function seat(t: TextLabel, letter: number, x: number, y: number, w: number, h: number)
+	local gap = if t.TextXAlignment == Enum.TextXAlignment.Center then letter / 16 else 0 -- the one after the last letter
+	t.TextSize = textSize(letter)
+	t.Position = UDim2.fromOffset(math.round(x + gap), math.round(y - letter / 8))
+	t.Size = UDim2.fromOffset(w, h)
+end
+CardArt.seat = seat
+
+local function text(parent: GuiObject, letter: number, color: Color3, outline: number): TextLabel
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.FontFace = Piksele.CZCIONKA
-	t.TextSize = size
+	t.TextSize = textSize(letter)
 	t.TextColor3 = color
 	t.Text = ""
 	t.ZIndex = parent.ZIndex
@@ -262,10 +279,25 @@ local function drawBack(ground: Frame)
 end
 
 ---------------------------------------------------------------- the face of a card
--- The font is monospaced and a letter is as wide as the text size, so the lines can be counted without measuring.
--- nil = some word is longer than a line
-local function wrap(words: string, width: number, size: number): { string }?
-	local perLine = width // size
+-- a part of the card with a text; rows[n] = where n lines are: the middle of all of them and the way from one to the next
+type Place = { width: number, rows: { { y: number, pitch: number } } }
+local TITLE: Place = { width = 192, rows = { { y = 170, pitch = 0 }, { y = 168, pitch = 24 }, { y = 168, pitch = 16 } } }
+local STATS: Place = {
+	width = 188,
+	rows = {
+		{ y = 235, pitch = 0 },
+		{ y = 236, pitch = 28 },
+		{ y = 236, pitch = 23 },
+		{ y = 236, pitch = 18 },
+		{ y = 237, pitch = 15.4 },
+		{ y = 237, pitch = 12.8 },
+	},
+}
+type Lines = { list: { string }, letter: number }
+
+-- The font is monospaced, so the lines can be counted without measuring. nil = some word is longer than a line
+local function wrap(words: string, width: number, letter: number): { string }?
+	local perLine = width // letter
 	local lines: { string } = {}
 	for _, word in string.split(words, " ") do
 		local length = utf8.len(word) or #word
@@ -282,50 +314,50 @@ local function wrap(words: string, width: number, size: number): { string }?
 	return lines
 end
 
-local TITLE_WIDTH, TITLE_HEIGHT = 192, 48
--- text, its size and how many lines it has
-local function fitTitle(title: string): (string, number, number)
-	for _, size in { 32, 24, 16, 14, 12 } do
-		local lines = wrap(title, TITLE_WIDTH, size)
-		if lines and #lines * size <= TITLE_HEIGHT then
-			return table.concat(lines, "\n"), size, #lines
-		end
-	end
-	return title, 10, 1
-end
-
-local STATS_WIDTH, STATS_HEIGHT = 188, 76
--- the description cut into lines, nil = it does not fit; whole = no stat may be cut in two
-local function cutStats(stats: { string }, size: number, whole: boolean): { string }?
-	local lines: { string } = {}
-	for _, stat in stats do
-		local own = wrap(stat, STATS_WIDTH, size)
-		if not own or whole and #own > 1 then
-			return nil
-		end
-		table.move(own, 1, #own, #lines + 1, lines)
-	end
-	return if #lines * size * 1.1 <= STATS_HEIGHT then lines else nil
-end
--- text, text size and line height of the description; numbers get their own color
-local function fitStats(description: string, numbers: Color3): (string, number, number)
-	local stats = string.split(string.upper(description), "\n")
-	local lines: { string }?, size = nil, 0
-	for _, whole in if #stats > 1 then { true, false } else { false } do -- a list is easier to read when every line is one stat
-		for _, try in { 16, 14, 12 } do
-			if not lines then
-				lines, size = cutStats(stats, try, whole), try
+-- Cuts the texts into lines with the first of these letters with which they fit, nil = with none of them. Each text begins a new
+-- line; gap = at least so much between the capitals of two lines; whole = no text may be cut.
+local function fit(place: Place, texts: { string }, letters: { number }, gap: number, whole: boolean?): Lines?
+	for _, letter in letters do
+		local lines: { string } = {}
+		local fits = true
+		for _, words in texts do
+			local own = wrap(words, place.width, letter)
+			if own and (#own == 1 or not whole) then
+				table.move(own, 1, #own, #lines + 1, lines)
+			else
+				fits = false
 			end
 		end
+		local row = place.rows[#lines]
+		if fits and row and (#lines == 1 or row.pitch >= letter * 7 / 8 + gap) then
+			return { list = lines, letter = letter }
+		end
 	end
-	if not lines then
-		lines, size = cutStats(stats, 10, false) or stats, 10
+	return nil
+end
+
+local function seatOnCard(t: TextLabel, letter: number, x: number, y: number, w: number, h: number)
+	seat(t, letter, x, y, w, h)
+	t.Position = UDim2.fromScale(t.Position.X.Offset / INNER_WIDTH, t.Position.Y.Offset / INNER_HEIGHT)
+	t.Size = UDim2.fromScale(w / INNER_WIDTH, h / INNER_HEIGHT)
+end
+
+-- numbers = a color only for them
+local function write(labels: { TextLabel }, place: Place, lines: Lines, numbers: Color3?)
+	local count = math.min(#lines.list, #labels)
+	local row = place.rows[count]
+	for i, t in labels do
+		local line = lines.list[i]
+		t.Visible = line ~= nil
+		if line then
+			if numbers then
+				local safe = string.gsub(string.gsub(string.gsub(line, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
+				line = string.gsub(safe, "[%+%-]?%d[%d%.]*%%?", `<font color="#{numbers:ToHex()}">%0</font>`)
+			end
+			t.Text = line
+			seatOnCard(t, lines.letter, 0, row.y + (i - (count + 1) / 2) * row.pitch - 12, INNER_WIDTH, 24)
+		end
 	end
-	local found = lines :: { string }
-	local safe = string.gsub(string.gsub(string.gsub(table.concat(found, "\n"), "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
-	local colored = string.gsub(safe, "[%+%-]?%d[%d%.]*%%?", `<font color="#{numbers:ToHex()}">%0</font>`)
-	-- the fewer lines, the more air between them
-	return colored, size, math.clamp(STATS_HEIGHT / #found / size, 1, 1.6)
 end
 
 -- rays behind the picture, a different number of them for each tier; the same pixel grid as everything else
@@ -361,9 +393,9 @@ type Face = {
 	icon: ImageLabel,
 	iconShadow: ImageLabel,
 	crystal: Frame, -- in place of an icon that is not there yet
-	title: TextLabel,
+	title: { TextLabel }, -- one for each line
 	line: Frame,
-	stats: TextLabel,
+	stats: { TextLabel },
 	corners: { Frame },
 	gems: { Frame },
 	red: { Frame }, -- while a card to remove is chosen
@@ -373,11 +405,6 @@ type Face = {
 	mark: string,
 }
 
-local function placeText(t: TextLabel, x: number, y: number, w: number, h: number)
-	t.Position = UDim2.fromScale(x / INNER_WIDTH, y / INNER_HEIGHT)
-	t.Size = UDim2.fromScale(w / INNER_WIDTH, h / INNER_HEIGHT)
-end
-
 local function buildFace(ground: Frame, outline: { Frame }): Face
 	Piksele.wypuklosc(ground, 4)
 	local bar = part(ground, 4, 4, 192, 40)
@@ -386,8 +413,9 @@ local function buildFace(ground: Frame, outline: { Frame }): Face
 	local keyPlate = part(ground, 8, 8, 32, 32, Color3.fromRGB(235, 235, 240))
 	Piksele.wypuklosc(keyPlate, 4)
 	local keyText = text(ground, 24, Piksele.CIEMNY, 0)
-	placeText(keyText, 8, 8, 32, 32)
+	seatOnCard(keyText, 24, 8, 8, 32, 32)
 	local quality = text(ground, 16, WHITE, 2)
+	local texts = { keyText, quality }
 
 	local window = part(ground, 20, 54, 160, 88)
 	local rays: { Frame } = {}
@@ -415,11 +443,17 @@ local function buildFace(ground: Frame, outline: { Frame }): Face
 	iconShadow.ImageColor3 = DEEP
 	local icon = picture(60, 57)
 
-	local title = text(ground, 32, WHITE, 2)
+	local title: { TextLabel }, stats: { TextLabel } = {}, {}
+	for i in TITLE.rows do
+		title[i] = text(ground, 32, WHITE, 2)
+		table.insert(texts, title[i])
+	end
 	local line = part(ground, 20, 194, 160, 4)
-	local stats = text(ground, 16, TEXT, 2)
-	stats.RichText = true
-	placeText(stats, 0, 199, 200, STATS_HEIGHT)
+	for i in STATS.rows do
+		stats[i] = text(ground, 16, TEXT, 2)
+		stats[i].RichText = true
+		table.insert(texts, stats[i])
+	end
 
 	local corners: { Frame }, gems: { Frame } = {}, {}
 	for i, corner in { { 0, 0 }, { 188, 0 }, { 0, 268 }, { 188, 268 } } do
@@ -462,7 +496,7 @@ local function buildFace(ground: Frame, outline: { Frame }): Face
 		gems = gems,
 		red = red,
 		glint = glint,
-		texts = { keyText, quality, title, stats },
+		texts = texts,
 		color = WHITE,
 		mark = "",
 	}
@@ -572,12 +606,18 @@ function CardArt.dress(card: Card, data: Data, index: number)
 	f.icon.ScaleType = Enum.ScaleType.Stretch -- gets narrower with the card
 	f.iconShadow.ScaleType = Enum.ScaleType.Stretch
 
-	local title, size, lines = fitTitle(string.upper(data.tytul))
-	f.title.Text, f.title.TextSize = title, size
-	f.title.LineHeight = if lines > 1 then 1.1 else 1
-	placeText(f.title, 0, if lines > 1 then 143 else 145, INNER_WIDTH, TITLE_HEIGHT)
+	local title = { string.upper(data.tytul) }
+	write(f.title, TITLE, fit(TITLE, title, { 32, 24, 16, 14, 12 }, 3) or { list = title, letter = 10 })
 	f.line.BackgroundColor3 = color
-	f.stats.Text, f.stats.TextSize, f.stats.LineHeight = fitStats(data.opis, light)
+	local stats = string.split(string.upper(data.opis), "\n")
+	write(
+		f.stats,
+		STATS,
+		fit(STATS, stats, { 16, 14, 12, 11 }, 5, #stats > 1) -- a list is easier to read when every line is one stat
+			or fit(STATS, stats, { 14, 12, 11, 10 }, 3)
+			or { list = stats, letter = 10 },
+		light
+	)
 	setVisible(f.corners, tier >= 3)
 	setVisible(f.gems, tier >= 3)
 	setColor(f.corners, if tier == 4 then INK.L else light)
@@ -588,7 +628,7 @@ end
 function CardArt.showKey(card: Card, on: boolean)
 	local f = card.face :: Face
 	setVisible(f.key, on)
-	placeText(f.quality, if on then 40 else 4, 5, if on then 156 else 192, 36)
+	seatOnCard(f.quality, 16, if on then 41 else 4, 6, if on then 156 else 192, 36)
 end
 
 -- the outline is white under the mouse and red while a card to remove is chosen
@@ -894,10 +934,8 @@ export type ButtonLook = {
 	pulse: boolean,
 }
 
-local function buttonText(parent: Frame, x: number, size: number): TextLabel
-	local t = text(parent, size, WHITE, 2)
-	t.Position = UDim2.fromOffset(x, 0)
-	t.Size = UDim2.fromOffset(116, 24)
+local function buttonText(parent: Frame): TextLabel
+	local t = text(parent, 16, WHITE, 2)
 	t.TextXAlignment = Enum.TextXAlignment.Left
 	return t
 end
@@ -917,10 +955,8 @@ function CardArt.newButton(parent: GuiObject, kind: string): Button
 		return f
 	end
 	local uses = text(face, 24, WHITE, 2)
-	uses.Position = UDim2.fromOffset(w - TAB, 0)
-	uses.Size = UDim2.fromOffset(TAB, FACE_HEIGHT)
-	local price = buttonText(face, 86, 16)
-	price.Position = UDim2.fromOffset(86, 31)
+	local price = buttonText(face)
+	seat(price, 16, 86, 31, 116, 24)
 	return {
 		kind = kind,
 		root = root,
@@ -931,7 +967,7 @@ function CardArt.newButton(parent: GuiObject, kind: string): Button
 		tab = tab,
 		art = picture(face, BUTTONS[kind].art, 9, 10, 3),
 		arrow = if kind == "remove" then picture(face, BACK_ARROW, 9, 10, 3) else nil,
-		name = buttonText(face, 58, 16),
+		name = buttonText(face),
 		coin = sign(COIN),
 		robux = sign(ROBUX),
 		price = price,
@@ -955,7 +991,7 @@ function CardArt.dressButton(button: Button, look: ButtonLook)
 	end
 	local gold = not look.cancel and not buy and look.price > 0
 	button.name.Text = if look.cancel then "CANCEL" else info.name
-	button.name.Position = UDim2.fromOffset(58, if gold or buy then 7 else 18)
+	seat(button.name, 16, 58, if gold or buy then 7 else 19, 116, 24)
 	button.coin.Visible = gold
 	button.robux.Visible = buy ~= nil
 	button.price.Visible = gold or buy ~= nil
@@ -963,7 +999,7 @@ function CardArt.dressButton(button: Button, look: ButtonLook)
 	button.price.TextColor3 = if buy then WHITE elseif look.poor then CardArt.RED else CardArt.CREAM
 	button.uses.Visible = not look.cancel and (buy ~= nil or look.left > 0)
 	button.uses.Text = if buy then "+" .. buy.uses else tostring(look.left)
-	button.uses.TextSize = if buy then 16 elseif look.pop then 32 else 24
+	seat(button.uses, if buy then 16 elseif look.pop then 32 else 24, button.width - TAB, 0, TAB - 4, FACE_HEIGHT)
 	button.uses.TextColor3 = if look.pop then CardArt.CREAM else WHITE
 	local z = if look.pulse then 8 else 4
 	setVisible(button.glow, look.cancel)
@@ -979,11 +1015,9 @@ function CardArt.newOddsButton(parent: GuiObject): Plate
 	local plate = newPlate(parent, 84)
 	Piksele.wypuklosc(plate.face, 4)
 	picture(plate.face, DIE, 28, 5, 2)
-	local name = buttonText(plate.face, 0, 16)
-	name.Position = UDim2.fromOffset(0, 34)
-	name.Size = UDim2.fromOffset(plate.width, 20)
-	name.TextXAlignment = Enum.TextXAlignment.Center
+	local name = text(plate.face, 16, WHITE, 2)
 	name.Text = "ODDS"
+	seat(name, 16, 0, 32, plate.width, 24)
 	return plate
 end
 function CardArt.dressOddsButton(plate: Plate, hover: number, pressed: boolean)
