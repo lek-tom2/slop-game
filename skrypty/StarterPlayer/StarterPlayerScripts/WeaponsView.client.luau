@@ -2,7 +2,8 @@
 -- StarterPlayerScripts.WeaponsView: draws the weapons of all players. The server (SSS.Weapons) counts the hits and sends the
 -- beginning of every attack through RS.WeaponEvents; from there each player's own computer moves the blade and the hand.
 -- A weapon is seen only while it attacks, between the attacks there is nothing at the player.
--- The children of this script: Scythe, Spear and Boulders go with their player, Clock, Flask and Flying (shurikens and cards) do not;
+-- The children of this script: Scythe, Spear, Boulders and Revolver go with their player, Clock, Flask and Flying (shurikens, cards,
+-- bullets) do not;
 -- Halves = enemies killed by a weapon, Effects = pixels, dust and sparks, Art = models and pictures from RS.WeaponMeshes.
 -- Who has which weapon is in the attribute "Loadout" of the player (SSS.Ataki). Which enemy was hurt or killed, and by which
 -- weapon, comes from MobyWidok through RS.MobSignals.
@@ -20,6 +21,7 @@ local Effects = require(script:WaitForChild("Effects")) :: any
 local Flask = require(script:WaitForChild("Flask")) :: any
 local Flying = require(script:WaitForChild("Flying")) :: any
 local Halves = require(script:WaitForChild("Halves")) :: any
+local Revolver = require(script:WaitForChild("Revolver")) :: any
 local Scythe = require(script:WaitForChild("Scythe")) :: any
 local Spear = require(script:WaitForChild("Spear")) :: any
 
@@ -37,7 +39,7 @@ Halves.load(folder)
 
 ---------------------------------------------------------------- who has which weapon
 -- the weapons that go with their player; Clock, Flask and Flying draw the others for everybody
-local VIEWS: { [string]: any } = { Boulders = Boulders, Scythe = Scythe, Spear = Spear }
+local VIEWS: { [string]: any } = { Boulders = Boulders, Revolver = Revolver, Scythe = Scythe, Spear = Spear }
 type Carrier = { has: { [string]: boolean }, views: { [string]: any } } -- both by the name of the weapon
 local carriers: { [Player]: Carrier } = {}
 
@@ -108,12 +110,12 @@ events.OnClientEvent:Connect(function(look)
 		Flask.attack(look, if root then root.Position else look.from)
 	elseif look.weapon == "Flying" then
 		Flying.news(look)
-	elseif look.thrown then
-		Flying.throw(look)
 	else
 		local carrier, root = carriers[look.owner], rootOf(look.owner)
 		local view = carrier and carrier.views[look.weapon]
-		if view and root then
+		if look.thrown then -- out of a gun, or straight from the player
+			Flying.throw(look, if view and root then view:shoot(look, root.Position) else nil)
+		elseif view and root then
 			ground.FilterDescendantsInstances = { root.Parent :: Instance, folder }
 			view:attack(look, workspace:Raycast(root.Position, Vector3.new(0, -6, 0), ground) ~= nil)
 		end
@@ -131,6 +133,7 @@ local LOOKS: { [string]: { sparks: string, few: number?, chips: string?, pixels:
 	Cards = { sparks = "RedStar", pixels = "RedUp", way = "split" },
 	Flask = { sparks = "AcidDrop", few = 3, pixels = "AcidUp", way = "melt" },
 	Boulders = { sparks = "Star", chips = "Stone", pixels = "Dust", way = "fling" },
+	Revolver = { sparks = "Star", chips = "Steel", pixels = "FireUp", way = "throw" },
 }
 
 local function sparks(name: string, mob: any, count: number)

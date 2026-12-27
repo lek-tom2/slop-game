@@ -36,8 +36,8 @@ B.LEVELS = {
 --   damage, attackSpeed, critChance, critDamage, size (of weapons), speed, gold, luck (better cards and chest items come more
 --   often), exp (more crystals), difficulty (more enemies, and they come faster), armor (less damage taken)
 -- Numbers: health, shield, regen (HP per second), lifesteal (HP per 100 hits), projectiles, jumps, healPerKill
--- Only from the cards of a weapon, numbers: bounces (at how many more enemies it jumps), pierce (through how many enemies it goes
---   before it stops)
+-- Only from the cards of a weapon: projectileSpeed (a part, like damage), and the numbers bounces (at how many more enemies it jumps)
+--   and pierce (through how many enemies it goes before it stops)
 -- The cards of a weapon count only for this weapon, scrolls and items for all of them.
 -- Every percent is a part of the base, never percentage points, and all percents of one stat only add up, wherever they come from:
 -- base x (1 + scrolls + items + cards of the weapon). With 15% +10% makes 16.5%, and one more +10% makes 18%.
@@ -45,7 +45,7 @@ B.LEVELS = {
 -- 0.07 is "+7% crit chance", simply added, so two of them make 14% of hits a crit.
 local PERCENT = {
 	damage = true, attackSpeed = true, critChance = true, critDamage = true, size = true, speed = true,
-	gold = true, luck = true, exp = true, difficulty = true, armor = true,
+	gold = true, luck = true, exp = true, difficulty = true, armor = true, projectileSpeed = true,
 }
 
 ---------------------------------------------------------------- cards after a new level
@@ -68,6 +68,7 @@ B.CARD_TEXT = {
 	speed = "+{speed} move speed",
 	projectiles = "+{projectiles|projectile}",
 	size = "+{size} size",
+	projectileSpeed = "+{projectileSpeed} projectile speed",
 	bounces = "+{bounces|bounce}",
 	pierce = "+{pierce} pierce",
 	lifesteal = "+{lifesteal} HP per 100 hits",
@@ -160,6 +161,16 @@ B.UPGRADES = {
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
 			projectiles = { 1, 1, 1, 2 }, critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
+		},
+	},
+	Revolver = {
+		name = "Revolver", icon = "Revolver", weapon = true, max = 10,
+		text = "One gun, its bullets jump between enemies",
+		words = { projectiles = "+{projectiles|bullet}", projectileSpeed = "+{projectileSpeed} bullet speed" },
+		stats = {
+			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, bounces = { 1, 1, 2, 3 },
+			projectileSpeed = { 0.2, 0.3, 0.4, 0.6 }, projectiles = { 1, 1, 1, 2 },
+			critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
 		},
 	},
 	Boulders = {

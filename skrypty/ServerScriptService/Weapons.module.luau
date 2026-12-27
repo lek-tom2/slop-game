@@ -6,7 +6,8 @@
 --   Shuriken: flies straight and hits one enemy; with a card it jumps on to the next ones.
 --   Cards: a card flies straight and stops in the first enemy; with a card for it, it goes through more of them.
 --   Flask: thrown into a crowd, breaks there and leaves a puddle of acid that hurts everyone inside again and again.
--- More projectiles = more spears, shurikens, cards or flasks in one attack, each one at its own enemy or crowd.
+--   Revolver: always one gun; it turns to one enemy after another and shoots a bullet at each, the bullets jump on to the next ones.
+-- More projectiles = more spears, shurikens, cards, flasks or bullets in one attack, each one at its own enemy or crowd.
 -- Who has which weapon and what the upgrades give comes from SSS.PlayerStats, the numbers without upgrades are in Config
 -- (child of this script). The players draw the weapons themselves (StarterPlayerScripts.WeaponsView).
 -- The module requires neither Moby, Mapa nor PlayerStats, it gets their functions in Weapons.new, so it can be tested alone.
@@ -63,6 +64,7 @@ local GO_ON = 0.25 -- seconds: for a shorter break than that stones do not go aw
 local AHEAD = 1 -- radians: the first stone comes so far in front of the nearest enemy
 local MAX_SPIN = 20 -- radians per second: faster than that nobody could see a stone
 local SAME = 0.1 -- seconds: stones never hit the same enemy more often, however many there are
+local GUN = Vector3.new(0, 1.2, 0) -- from the middle of the player to the height the bullets leave the gun at
 local TAU = 2 * math.pi
 
 function Weapons.new(world: World)
@@ -295,6 +297,21 @@ local function alive(self: System, enemy: any): boolean
 	return table.find(self.world.enemiesInRadius(enemy.Position, 0), enemy) ~= nil
 end
 
+-- the nearest enemy that something can jump or be shot at: nobody it has already hit, and if possible nobody that another one
+-- of the same attack goes at
+local function another(self: System, from: Vector3, radius: number, hit: { [any]: boolean }, together: { [any]: boolean }): any
+	local best, bestDistance = nil, math.huge
+	for _, enemy in self.world.enemiesInRadius(from, radius) do
+		if not hit[enemy] then
+			local distance = (enemy.Position - from).Magnitude + (if together[enemy] then 1000 else 0)
+			if distance < bestDistance and clearLine(self, from, enemy.Position) then
+				best, bestDistance = enemy, distance
+			end
+		end
+	end
+	return best
+end
+
 ---------------------------------------------------------------- the beginning of an attack; false = nobody to attack
 -- shot = { weapon, owner, root, config, stats, memory }
 local FIRE: { [string]: (self: System, shot: any) -> boolean } = {}
@@ -405,7 +422,7 @@ function FIRE.Spear(self, shot)
 	return true
 end
 
--- a shuriken or a card in the air
+-- a shuriken, a card or a bullet in the air
 local function throw(self: System, shot: any, from: Vector3, target: Vector3, more: { [string]: any }): any
 	local c, stats = shot.config, shot.stats
 	local points, length = flight(self, from, target, c.flight)
@@ -567,6 +584,42 @@ function FIRE.Boulders(self, shot)
 	return true
 end
 
+-- The gun turns to its enemies once around, beginning with the nearest one, and not back and forth. When there are more bullets
+-- than enemies, some get two. The bullets come out in UPDATE.Revolver.
+function FIRE.Revolver(self, shot)
+	local c, stats = shot.config, shot.stats
+	local from = shot.root.Position + GUN
+	local count = countOf(self, shot)
+	local own = ownEnemies(self, from, c.range, count, { 1.6, c.width * stats.size })
+	if #own == 0 then
+		return false
+	end
+	local first = math.atan2(own[1].z, own[1].x)
+	local list, together = {}, {} -- together = who the bullets of this attack go at now
+	for i = 1, count do
+		local e = own[(i - 1) % #own + 1]
+		list[i] = { enemy = e.enemy, turn = (math.atan2(e.z, e.x) - first) % TAU }
+		together[e.enemy] = true
+	end
+	table.sort(list, function(a, b)
+		return a.turn < b.turn
+	end)
+	local targets, directions = {}, {}
+	for i, e in list do
+		targets[i], directions[i] = e.enemy, (e.enemy.Position - from).Unit
+	end
+	local draw = math.min(c.drawTime, stats.cooldown / 4)
+	local gap = math.min(c.gap, (stats.cooldown - draw) / count) -- the last bullet is out before the next attack
+	table.insert(self.attacks, {
+		weapon = shot.weapon, owner = shot.owner, root = shot.root, stats = stats, age = 0, hit = {},
+		config = c, targets = targets, together = together, draw = draw, gap = gap, shots = 0,
+	})
+	self.world.show({
+		weapon = shot.weapon, owner = shot.owner, cooldown = stats.cooldown, directions = directions, draw = draw, gap = gap,
+	})
+	return true
+end
+
 ---------------------------------------------------------------- every frame of an attack; true = it is over
 local UPDATE: { [string]: (self: System, attack: any) -> boolean } = {}
 
@@ -657,28 +710,21 @@ function UPDATE.Cards(self, card)
 	return card.flown >= card.length
 end
 
--- the next enemy for a shuriken: the nearest one it has not hit yet, if possible nobody that another one of this throw goes at
+-- to the next enemy
 local function jump(self: System, star: any): boolean
-	local best, bestDistance = nil, math.huge
-	for _, enemy in self.world.enemiesInRadius(star.at, star.jump) do
-		if not star.hit[enemy] then
-			local distance = (enemy.Position - star.at).Magnitude + (if star.together[enemy] then 1000 else 0)
-			if distance < bestDistance and clearLine(self, star.at, enemy.Position) then
-				best, bestDistance = enemy, distance
-			end
-		end
-	end
+	local best = another(self, star.at, star.jump, star.hit, star.together)
 	if not best then
 		return false
 	end
 	local radius = math.min(best.Size.X, best.Size.Z) / 2
 	star.goal, star.together[best] = best, true
-	star.from, star.age = star.at, 0
+	star.age = 0
 	star.time = math.max(0.03, ((best.Position - star.at).Magnitude - radius * 0.5) / star.speed)
 	table.insert(self.news.bounces, { star.id, star.at, best.Position, star.time })
 	return true
 end
 
+-- hits one enemy and jumps on to the next ones
 function UPDATE.Shuriken(self, star)
 	local goal = star.goal
 	if goal then -- in a jump
@@ -698,6 +744,9 @@ function UPDATE.Shuriken(self, star)
 			return star.flown >= star.length
 		end
 		strike(self, star, first.enemy)
+		if star.target then -- the others may go at him now, if it was not him
+			star.together[star.target] = nil
+		end
 		star.flown = math.min(before + math.max(0, first.along), star.flown)
 		star.at = WeaponMotion.along(star.points, star.flown)
 	end
@@ -766,6 +815,35 @@ function UPDATE.Boulders(self, ring)
 	return false
 end
 
+-- the gun, and in the air every one of its bullets
+function UPDATE.Revolver(self, gun)
+	if gun.points then
+		return UPDATE.Shuriken(self, gun)
+	elseif not self.world.playerAlive(gun.owner) then
+		return true
+	end
+	while gun.shots < #gun.targets and gun.age >= gun.draw + gun.shots * gun.gap do
+		gun.shots += 1
+		local c, card = gun.config, self.world.card
+		local from = gun.root.Position + GUN
+		local target = gun.targets[gun.shots]
+		if not alive(self, target) then
+			target = another(self, from, c.range, {}, gun.together)
+		end
+		if target then
+			gun.together[target] = true
+			local speed = c.speed * (1 + card(gun.owner, gun.weapon, "projectileSpeed"))
+			local bullet = throw(self, gun, from, target.Position, {
+				left = c.bounces + card(gun.owner, gun.weapon, "bounces"), jump = c.jump, together = gun.together, target = target, speed = speed,
+			})
+			self.world.show({
+				weapon = gun.weapon, owner = gun.owner, shot = gun.shots, speed = speed, size = gun.stats.size, thrown = { bullet },
+			})
+		end
+	end
+	return gun.shots == #gun.targets
+end
+
 ---------------------------------------------------------------- for SSS.Ataki
 -- Starts every attack whose time has come. Call once per frame for each living player who may attack.
 -- root = HumanoidRootPart of the player.
@@ -788,8 +866,9 @@ end
 function Weapons.update(self: System, dt: number)
 	self.time += dt
 	local attacks = self.attacks
-	local count, alive = #attacks, 0
-	for i = 1, count do
+	local i, alive = 0, 0
+	while i < #attacks do -- a gun adds its bullets on the way
+		i += 1
 		local attack = attacks[i]
 		attack.age += dt
 		-- the character is gone when its player left the game or began a new life
@@ -798,8 +877,8 @@ function Weapons.update(self: System, dt: number)
 			attacks[alive] = attack
 		end
 	end
-	for i = count, alive + 1, -1 do
-		attacks[i] = nil
+	for k = i, alive + 1, -1 do
+		attacks[k] = nil
 	end
 	local news = self.news
 	if #news.bounces > 0 or #news.stops > 0 then

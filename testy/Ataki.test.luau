@@ -163,7 +163,7 @@ function tests.every_weapon_can_be_the_first_one_and_kills()
 end
 
 function tests.cards_for_bounces_and_pierce_work()
-	for weapon, stat in { Shuriken = "bounces", Cards = "pierce" } do
+	for weapon, stat in { Shuriken = "bounces", Cards = "pierce", Revolver = "bounces" } do
 		freshWorld()
 		require("BalanceConfig").LEVELS.startWeapon = weapon
 		local player = join()
@@ -173,8 +173,10 @@ function tests.cards_for_bounces_and_pierce_work()
 			line[i] = enemy(4 + 5 * i, 0)
 		end
 		run(0.6)
+		local config = require("Config")[weapon]
+		local last = 3 + (config.bounces or config.pierce) -- a revolver has one bounce without any card
 		for i, e in line do
-			assert(#e.hits == (if i <= 3 then 1 else 0), `{weapon}, enemy {i}: {#e.hits} hits`)
+			assert(#e.hits == (if i <= last then 1 else 0), `{weapon}, enemy {i}: {#e.hits} hits`)
 		end
 	end
 end
@@ -523,12 +525,12 @@ function tests.the_balance_panel_changes_the_weapons()
 			assert(stat.label ~= string.upper(string.match(stat.id, "%w+$") :: string) or stat.label == "DAMAGE" or stat.label == "REACH" or stat.label == "RADIUS" or stat.label == "BOUNCES", stat.id .. " has no name")
 		end
 	end
-	for weapon, count in { SCYTHE = 5, CLOCK = 10, SPEAR = 7, SHURIKEN = 10, CARDS = 9, BOULDERS = 9 } do
+	for weapon, count in { SCYTHE = 5, CLOCK = 10, SPEAR = 7, SHURIKEN = 10, CARDS = 9, BOULDERS = 9, REVOLVER = 12 } do
 		assert(pages[weapon] == count, `{weapon} has {pages[weapon]}`)
 	end
 	assert(byId["Upgrades/Clock/size/4"].page == "WEAPON CARDS" and byId["Upgrades/Clock/size/4"].label == "SIZE, LEGENDARY")
 	local start = byId["Levels/startWeapon"]
-	assert(start.value == "Scythe" and table.concat(start.options, ",") == "Boulders,Cards,Clock,Flask,Scythe,Shuriken,Spear" and start.names[3] == "CLOCK")
+	assert(start.value == "Scythe" and table.concat(start.options, ",") == "Boulders,Cards,Clock,Flask,Revolver,Scythe,Shuriken,Spear" and start.names[3] == "CLOCK")
 
 	events.OnServerEvent:Fire(player, "set", { ["Weapons/Scythe/damage"] = 50, ["Weapons/Scythe/arc"] = 9999, ["Levels/startWeapon"] = "Clock" })
 	local config = require("Weapons").Config
