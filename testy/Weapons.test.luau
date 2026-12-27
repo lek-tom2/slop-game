@@ -3,7 +3,6 @@ local Weapons = require("Weapons")
 local OWNER = "player"
 local DT = 1 / 60
 local Config = Weapons.Config
-local NO_CRIT = { critChance = 0, critDamage = 0 }
 
 -- a slime unless other numbers are given: 5 studs wide, its middle 2.5 studs above the ground
 local function enemy(x, z, more)
@@ -51,14 +50,14 @@ local function setup(enemies, more)
 		projectiles = function()
 			return more.projectiles or 0
 		end,
-		hit = function(owner, e, damage, crit)
+		hit = function(owner, e, damage, bonus)
 			assert(not e.dead, "hit a dead enemy")
 			e.hits += 1
 			e.taken += damage
 			e.hp -= damage
 			e.owner = owner
 			table.insert(e.times, test.time)
-			table.insert(test.hits, { enemy = e, damage = damage, crit = crit, time = test.time })
+			table.insert(test.hits, { enemy = e, damage = damage, bonus = bonus, time = test.time })
 			e.dead = e.hp <= 0
 		end,
 		show = function(look)
@@ -99,7 +98,7 @@ function tests.config_is_complete()
 	for id, c in Config do
 		assert(#c.name > 0 and c.damage > 0 and c.cooldown > 0, id)
 	end
-	assert(Config.Scythe and Config.Clock)
+	assert(Config.Scythe and Config.Clock and Config.Spear and Config.Shuriken and Config.Cards)
 end
 
 ---------------------------------------------------------------- scythe
@@ -176,8 +175,8 @@ function tests.scythe_upgrades()
 	near(close.taken, Config.Scythe.damage * 1.75)
 	assert(far.hits == 1, "a bigger scythe reaches further")
 	near(t.shown[1].size, 1.35)
-	near(t.hits[1].crit.critChance, 0.3)
-	near(t.hits[1].crit.critDamage, 0.5)
+	near(t.hits[1].bonus.critChance, 0.3)
+	near(t.hits[1].bonus.critDamage, 0.5)
 
 	-- the attack speed shortens the time between the cuts and, less, the cut itself
 	local slow, fast = setup({ enemy(8, 0) }), setup({ enemy(8, 0) }, { cards = { Scythe = { attackSpeed = 1 } } })
@@ -337,7 +336,226 @@ function tests.clock_lies_on_the_ground()
 	near(open(function(x) return if x > 18 then -40 else 0 end, 15).up.Y, 1)
 end
 
----------------------------------------------------------------- both
+function tests.every_hit_says_which_weapon_it_was()
+	for weapon in Config do
+		local t = setup({ around(0, 9) }, { level = { [weapon] = 1 } })
+		t.once()
+		assert(#t.hits >= 1 and t.hits[1].bonus.weapon == weapon, weapon)
+	end
+end
+
+---------------------------------------------------------------- what goes at its own enemy: spears, shurikens and cards
+local AIMED = { "Spear", "Shuriken", "Cards" }
+
+function tests.every_projectile_goes_at_its_own_enemy()
+	for _, weapon in AIMED do
+		-- three sides, on each of them somebody stands behind somebody
+		local first = { around(10, 9), around(130, 10), around(250, 11) }
+		local behind = { around(10, 15.5), around(130, 15.5), around(250, 15.5) }
+		local all = table.clone(first)
+		table.move(behind, 1, 3, 4, all)
+		local t = setup(all, { level = { [weapon] = 1 }, projectiles = 2 })
+		t.once()
+		for i, e in first do
+			assert(e.hits == 1, `{weapon}: the nearest one on the side {i} has {e.hits} hits`)
+		end
+		local look = t.shown[1]
+		assert(#(look.spears or look.thrown) == 3 and look.weapon == weapon and look.owner == OWNER)
+	end
+end
+
+function tests.more_projectiles_help_against_one_enemy_too()
+	for _, weapon in AIMED do
+		local e = around(20, 10)
+		local t = setup({ e }, { level = { [weapon] = 1 }, projectiles = 4 })
+		t.once()
+		local look = t.shown[1]
+		assert(#(look.spears or look.thrown) == 5)
+		-- the shurikens without their own enemy fly beside him in a fan
+		assert(e.hits >= (if weapon == "Shuriken" then 1 else 3), `{weapon}: {e.hits} hits`)
+	end
+end
+
+function tests.never_more_projectiles_than_the_config_says()
+	for _, weapon in AIMED do
+		local all = {}
+		for i = 1, 12 do
+			all[i] = around(i * 30, 10)
+		end
+		local t = setup(all, { level = { [weapon] = 1 }, projectiles = 30 })
+		t.once()
+		assert(#(t.shown[1].spears or t.shown[1].thrown) == Config[weapon].maxCount)
+	end
+end
+
+---------------------------------------------------------------- spear
+function tests.spear_goes_through_everyone_in_the_line()
+	local line = { around(30, 6), around(30, 11), around(33, 16) }
+	local others = { around(30, 22), around(60, 10), around(210, 6.5), around(-10, 9) }
+	local all = table.clone(line)
+	table.move(others, 1, #others, #all + 1, all)
+	local t = setup(all, { level = { Spear = 1 } })
+	t.once()
+	for i, e in line do
+		assert(e.hits == 1 and e.taken == Config.Spear.damage, `in the line {i}: {e.hits} hits`)
+	end
+	for i, e in others do
+		assert(e.hits == 0, `not in the line {i}: {e.hits} hits`)
+	end
+	assert(line[1].times[1] <= line[2].times[1] and line[2].times[1] <= line[3].times[1])
+	assert(line[3].times[1] - line[1].times[1] <= Config.Spear.stabTime + DT)
+end
+
+function tests.spear_goes_with_the_player_and_with_size_and_speed()
+	local far = around(0, 19.5)
+	local t = setup({ around(0, 8), far }, { level = { Spear = 1 } })
+	t.once()
+	assert(far.hits == 0)
+	t = setup({ around(0, 8), far }, { level = { Spear = 1 }, cards = { Spear = { size = 0.3, attackSpeed = 3 } } })
+	t.once()
+	assert(far.hits == 1)
+	near(t.shown[1].reach, Config.Spear.reach * 1.3)
+	near(t.shown[1].time, math.max(0.06, Config.Spear.stabTime / 2))
+	near(t.shown[1].cooldown, Config.Spear.cooldown / 4)
+	-- the player runs away from the enemy during the stab, the spear goes with him
+	local e = around(0, 17)
+	t = setup({ e }, { level = { Spear = 1 } })
+	t.step(DT)
+	t.root.Position = Vector3.new(-6, 3, 0)
+	t.run(0.5, true)
+	assert(e.hits == 0)
+end
+
+---------------------------------------------------------------- cards
+function tests.card_stops_in_the_first_enemy_and_later_goes_through_more()
+	for pierce = 0, 3 do
+		local line = {}
+		for i = 1, 5 do
+			line[i] = around(-40, 3 + i * 5)
+		end
+		local t = setup(line, { level = { Cards = 1 }, cards = { Cards = { pierce = pierce } } })
+		t.once()
+		for i, e in line do
+			assert(e.hits == (if i <= pierce + 1 then 1 else 0), `pierce {pierce}, enemy {i}: {e.hits} hits`)
+		end
+		-- the players are told where it has stopped
+		local stop = t.shown[2]
+		assert(stop.weapon == "Flying" and #stop.bounces == 0 and #stop.stops == 2 and stop.stops[1] == t.shown[1].thrown[1].id)
+		local place = 8 + pierce * 5 - 2.2 -- the way begins 2.2 studs from the player
+		assert(math.abs(stop.stops[2] - place) < 2.6, `stopped after {stop.stops[2]} studs, the enemy is after {place}`)
+	end
+end
+
+function tests.card_needs_time_to_fly()
+	local e = around(0, 24)
+	local t = setup({ e }, { level = { Cards = 1 } })
+	t.once()
+	local way = 24 - 2.2 - 2.5 * 0.55
+	assert(math.abs(e.times[1] - DT - way / Config.Cards.speed) <= 2 * DT)
+end
+
+function tests.card_that_hits_nobody_ends_at_the_end_of_its_way()
+	local e = around(0, 20)
+	local t = setup({ e }, { level = { Cards = 1 } })
+	t.step(DT)
+	e.Position = Vector3.new(0, 2.5, 30) -- it is somewhere else before the card comes
+	local late = enemy(Config.Cards.flight + 8, 0)
+	table.insert(t.enemies, late)
+	t.run(2, true)
+	assert(e.hits == 0 and late.hits == 0 and #t.shown == 1 and #t.system.attacks == 0)
+end
+
+function tests.slow_frames_do_not_let_a_card_jump_over_anybody()
+	local line = { around(0, 7), around(0, 12), around(0, 17) }
+	local t = setup(line, { level = { Cards = 1 }, cards = { Cards = { pierce = 1 } } })
+	t.step(DT)
+	t.step(0.4, true)
+	assert(line[1].hits == 1 and line[2].hits == 1 and line[3].hits == 0)
+end
+
+---------------------------------------------------------------- shuriken
+function tests.shuriken_hits_one_and_does_not_split()
+	local all = { around(0, 10), around(25, 14), around(-25, 14), around(0, 16) }
+	local t = setup(all, { level = { Shuriken = 1 } })
+	t.once()
+	assert(#t.hits == 1 and t.hits[1].enemy == all[1])
+	assert(#t.shown[1].thrown == 1 and #t.shown[2].bounces == 0)
+end
+
+function tests.shuriken_bounces_to_the_nearest_ones()
+	local all = { around(0, 9), around(0, 18), enemy(18, 9), enemy(18, 20), enemy(18, 60) }
+	for bounces = 0, 5 do
+		for _, e in all do
+			e.hits = 0
+		end
+		local t = setup(all, { level = { Shuriken = 1 }, cards = { Shuriken = { bounces = bounces } } })
+		t.once(2)
+		for i, e in all do
+			-- the last one is too far away for a jump
+			assert(e.hits == (if i <= math.min(bounces + 1, 4) then 1 else 0), `{bounces} bounces, enemy {i}: {e.hits} hits`)
+		end
+		local jumps, stops = 0, 0
+		for i = 2, #t.shown do
+			jumps += #t.shown[i].bounces
+			stops += #t.shown[i].stops / 2
+		end
+		assert(jumps == math.min(bounces, 3) and stops == 1, `{bounces} bounces: {jumps} jumps, {stops} stops`)
+	end
+end
+
+function tests.shuriken_goes_on_when_somebody_else_was_faster()
+	local first, second, third = around(0, 10), around(0, 24), enemy(24, 14)
+	local t = setup({ first, second, third }, { level = { Shuriken = 1 }, cards = { Shuriken = { bounces = 1 } } })
+	t.step(DT)
+	while #t.hits == 0 do
+		t.step(DT, true)
+	end
+	second.dead = true -- killed by another weapon while the shuriken is on the way to it
+	t.run(1, true)
+	assert(first.hits == 1 and third.hits == 1, "it had one bounce and has to hit somebody with it")
+end
+
+function tests.shurikens_of_one_throw_jump_at_different_enemies()
+	local all = { around(0, 12), around(120, 12), enemy(12, 12), enemy(4, 20) }
+	local t = setup(all, { level = { Shuriken = 1 }, projectiles = 1, cards = { Shuriken = { bounces = 1 } } })
+	t.once()
+	for i, e in all do
+		assert(e.hits == 1, `enemy {i}: {e.hits} hits`)
+	end
+end
+
+---------------------------------------------------------------- the ground under what flies
+function tests.what_is_thrown_follows_the_ground()
+	-- a ramp up from x = 12 to 28, then level, a wall at x = 60
+	local function ground(x)
+		return if x > 60 then 40 else math.clamp(x - 12, 0, 16)
+	end
+	local up, top = enemy(20, 0), enemy(30, 0)
+	up.Position, top.Position = Vector3.new(20, 8 + 2.5, 0), Vector3.new(30, 16 + 2.5, 0)
+	local t = setup({ up, top }, { level = { Cards = 1 }, cards = { Cards = { pierce = 5 } }, ground = ground })
+	t.once()
+	assert(up.hits == 1 and top.hits == 1, `{up.hits} and {top.hits} hits on the ramp`)
+	-- thrown from the top down a cliff it does not dive
+	local points
+	t = setup({ enemy(8, 0, { Position = Vector3.new(8, 22.5, 0) }) }, {
+		level = { Cards = 1 }, ground = function(x) return if x < 12 then 20 else 0 end,
+	})
+	t.root.Position = Vector3.new(0, 23, 0)
+	t.once()
+	points = t.shown[1].thrown[1].points
+	for i = 2, #points - 1 do
+		assert(points[i].Y - points[i + 1].Y <= 3.01, "too steep down")
+	end
+	-- into a wall
+	t = setup({ enemy(50, 0) }, { level = { Cards = 1 }, ground = ground })
+	t.root.Position = Vector3.new(40, 19, 0)
+	t.enemies[1].Position = Vector3.new(50, 18.5, 0)
+	t.once()
+	points = t.shown[1].thrown[1].points
+	assert(points[#points].X <= 60)
+end
+
+---------------------------------------------------------------- all weapons
 function tests.nothing_goes_through_the_ground()
 	local hill = function(x) return if x > 7 and x < 9 then 40 else 0 end
 	for _, weapon in { "Scythe", "Clock" } do

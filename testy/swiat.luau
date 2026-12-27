@@ -98,12 +98,12 @@ function MODULES.Moby()
 		end
 		return result
 	end
-	function Moby.obrazenia(enemy, damage, player, crit)
+	function Moby.obrazenia(enemy, damage, player, crit, weapon)
 		if enemy.hp <= 0 then
 			return nil
 		end
 		enemy.hp -= damage
-		table.insert(enemy.hits, { damage = damage, player = player, crit = crit, time = world.time })
+		table.insert(enemy.hits, { damage = damage, player = player, crit = crit, weapon = weapon, time = world.time })
 		if enemy.hp <= 0 then
 			Moby.Zabity.Event:Fire(enemy, "Kulak", enemy.Position, player)
 		end

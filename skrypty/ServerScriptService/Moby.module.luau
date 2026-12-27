@@ -148,6 +148,7 @@ local moby = {} -- [Part] = { rodzaj, hp, nastepnyAtak }
 ---------------------------------------------------------------- przesyłanie do graczy
 -- wzory brył (rozmiar i kolor jak w grze) dla MobyWidok; numer rodzaju idzie w pakiecie
 local RepS = game:GetService("ReplicatedStorage")
+local MobSignals = require(RepS:WaitForChild("MobSignals")) -- lista broni, wspólna dla serwera i graczy
 local function zdalne(klasa, nazwa)
 	local z = RepS:FindFirstChild(nazwa) or Instance.new(klasa)
 	z.Name = nazwa
@@ -202,6 +203,11 @@ local SIEC_CO = 0.05 -- 20 razy na sekundę
 local SIEC_SKALA = 32 -- pozycja w 1/32 studsa (mapa ma ±640, mieści się do ±1023)
 local NA_PAKIET = 64 -- 10 bajtów na moba; pakiet bez gwarancji może mieć najwyżej 900 bajtów
 local doWysylki, nrWysylki = 0, 0
+-- usun i blysk niosą też broń: do numeru moba (do 65535) dochodzi 65536 razy jej miejsce na liście
+local WEAPON_CODE: { [string]: number } = setmetatable({}, { __index = function() return 0 end }) :: any
+for i, weapon in MobSignals.WEAPONS do
+	WEAPON_CODE[weapon] = i * 65536
+end
 local zdarzenia = { usun = {}, blysk = {}, rzut = {}, wszystko = false }
 local function idMoba(d)
 	return d.nr % 65536
@@ -265,8 +271,8 @@ local function wyslijZdarzenia()
 	local z = zdarzenia
 	if #z.usun > 0 or next(z.blysk) or #z.rzut > 0 or z.wszystko then
 		local blyski = {}
-		for id in z.blysk do
-			table.insert(blyski, id)
+		for id, code in z.blysk do
+			table.insert(blyski, id + code)
 		end
 		zdarzenia = { usun = {}, blysk = {}, rzut = {}, wszystko = false }
 		ZDARZENIA:FireAllClients(z.usun, blyski, z.rzut, z.wszystko)
@@ -344,8 +350,9 @@ local function stworz(nazwa, pozycja)
 	return p
 end
 
--- crit = trafienie krytyczne: zmienia tylko wygląd liczby. Zwraca true, gdy mob zginął, false, gdy żyje, nil, gdy już go nie było
-function M.obrazenia(mob, ile, zabojca, crit)
+-- crit = trafienie krytyczne: zmienia tylko wygląd liczby. weapon = nazwa broni z MobSignals.WEAPONS (albo nil): gracze rysują
+-- po niej iskry i rozcięcie. Zwraca true, gdy mob zginął, false, gdy żyje, nil, gdy już go nie było
+function M.obrazenia(mob, ile, zabojca, crit, weapon)
 	local d = moby[mob]
 	if not d then
 		return nil
@@ -358,12 +365,12 @@ function M.obrazenia(mob, ile, zabojca, crit)
 	if d.hp <= 0 then
 		local poz = mob.Position
 		moby[mob] = nil
-		table.insert(zdarzenia.usun, idMoba(d))
+		table.insert(zdarzenia.usun, idMoba(d) + WEAPON_CODE[weapon or ""])
 		mob:Destroy()
 		M.Zabity:Fire(mob, d.rodzaj, poz, zabojca)
 		return true
 	end
-	zdarzenia.blysk[idMoba(d)] = true -- krótki błysk u graczy (MobyWidok)
+	zdarzenia.blysk[idMoba(d)] = WEAPON_CODE[weapon or ""] -- krótki błysk u graczy (MobyWidok)
 	return false
 end
 

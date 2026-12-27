@@ -9,7 +9,6 @@ local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local CardArt = require(RS:WaitForChild("CardArt"))
-local CardOdds = require(RS:WaitForChild("CardOdds"))
 local CardShow = require(RS:WaitForChild("CardShow"))
 local CardSounds = require(RS:WaitForChild("CardSounds"))
 
@@ -150,8 +149,8 @@ local function pointed(): number
 		return if mouseMoved then CardShow.at(at) else 0
 	elseif input == Enum.PreferredInput.Gamepad then
 		local selected = GuiService.SelectedObject
-		if CardOdds.isOpen() then
-			local button = CardOdds.closeButton()
+		if CardShow.oddsList().isOpen() then
+			local button = CardShow.oddsList().closeButton()
 			if not (selected and selected:IsDescendantOf(button.Parent :: Instance)) then
 				GuiService.SelectedObject = button
 			end

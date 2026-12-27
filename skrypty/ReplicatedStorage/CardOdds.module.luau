@@ -1,13 +1,28 @@
 --!strict
--- ReplicatedStorage.CardOdds: the list that opens with ODDS next to SHUFFLE: how likely every quality and every card is.
--- Uses of SHUFFLE can be bought for Robux, and Roblox wants the chances of a paid draw to be shown before it, as numbers that
--- add up to 100% (https://create.roblox.com/docs/production/monetization/paid-random-items). SSS.Loot counts them.
+-- ReplicatedStorage.CardOdds: the list of chances: every quality, every card and every item from chests. The window with cards
+-- opens it with ODDS next to SHUFFLE, the chest window with a click on a REMOVE that is bought or has to be bought first.
+-- Uses of SHUFFLE and REMOVE can be bought for Robux, and Roblox wants the chances of everything they change to be shown before
+-- it, as numbers that add up to 100% (https://create.roblox.com/docs/production/monetization/paid-random-items). SSS.LootOdds
+-- counts them.
 local RS = game:GetService("ReplicatedStorage")
 local Piksele = require(RS:WaitForChild("Piksele")) :: any
 local CardArt = require(RS:WaitForChild("CardArt"))
 
--- one quality, or the cards that give a new weapon (without a color); the chances are ready to be written
-export type Group = { name: string, color: Color3?, chance: string, cards: { { name: string, chance: string, text: string? } } }
+type Entry = { name: string, chance: string, text: string?, color: Color3? }
+-- one quality, the cards that give a new weapon (without a color) or the items from chests (without a chance of the whole
+-- group); the chances are ready to be written
+export type Group = { name: string, color: Color3?, chance: string?, cards: { Entry } }
+
+export type Tool = { left: number, buy: CardArt.Offer? } -- REMOVE as the server describes it
+export type List = {
+	-- cards = how many are dealt, nil when there are none on the table; first = the group that is shown first; tool = what the
+	-- button under the list is: REMOVE with its uses, or BUY when none are left
+	open: (groups: { Group }, cards: number?, first: number?, tool: Tool?) -> (),
+	close: () -> (),
+	isOpen: () -> boolean,
+	closeButton: () -> TextButton, -- for a gamepad, which has to begin somewhere
+	place: (x: number, y: number) -> (), -- where its middle is
+}
 
 local CardOdds = {}
 
@@ -18,26 +33,18 @@ local LIST_Y, LIST_HEIGHT = 98, 248
 local COLUMN = (WIDTH - 2 * MARGIN - 24) / 2
 local LETTER, SMALL = 14, 10 -- how wide the letters are (RS.CardArt): names and chances, and everything under them
 local LINE, SMALL_LINE = 18, 12 -- from one line of these letters to the next
+local SHOP = CardArt.BUTTON_HEIGHT + 14 -- the panel with a button under the list is so much taller
+CardOdds.WIDTH, CardOdds.HEIGHT = WIDTH + 8, HEIGHT + SHOP + 8 -- with its outline
 local TEXT = Color3.fromRGB(226, 230, 246)
 local DIM = Color3.fromRGB(160, 168, 200)
+local CHESTS = Color3.fromRGB(176, 112, 52)
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
-local NOTE = { -- up = how far the middle of the line is from the bottom of the panel
-	{ up = 59, text = "REMOVE TAKES A CARD OUT OF THIS RUN," },
-	{ up = 46, text = "SO THE OTHERS COME MORE OFTEN." },
-	{ up = 29, text = "PROBABILITIES ARE ROUNDED; TOTAL OF DISPLAYED" }, -- these are the words of Roblox
-	{ up = 16, text = "INDIVIDUAL PROBABILITIES MAY NOT EQUAL 100%." },
+local NOTE = { -- y = the middle of the line
+	{ y = 355, text = "REMOVE SETS THE CHANCE OF A CARD OR AN ITEM TO 0%" }, -- its effect in numbers, Roblox wants this too
+	{ y = 368, text = "FOR THIS RUN. THE OTHERS SHARE ITS CHANCE." },
+	{ y = 385, text = "PROBABILITIES ARE ROUNDED; TOTAL OF DISPLAYED" }, -- these are the words of Roblox
+	{ y = 398, text = "INDIVIDUAL PROBABILITIES MAY NOT EQUAL 100%." },
 }
-
-type Tab = { plate: Frame, color: Color3 }
-
-local curtain: TextButton -- a click next to the panel closes it
-local panel: Frame
-local row: Frame -- of the tabs
-local list: Frame
-local header: TextLabel
-local cross: TextButton
-local groups: { Group } = {}
-local tabs: { Tab } = {} -- one for each group
 
 -- one line, in the middle of the height of this place
 local function label(
@@ -72,32 +79,33 @@ local function cut(text: string, longest: number): { string }
 	return lines
 end
 
-local function button(parent: GuiObject, x: number, y: number, w: number, h: number, color: Color3, click: () -> ()): (Frame, TextButton)
-	local f: Frame = Piksele.kostka(parent, color, UDim2.fromOffset(x, y), UDim2.fromOffset(w, h))
-	Piksele.wypuklosc(f, 4)
+-- an invisible button over all of this place
+local function hitArea(parent: GuiObject, click: () -> ()): TextButton
 	local hit = Instance.new("TextButton")
 	hit.BackgroundTransparency = 1
 	hit.Text = ""
 	hit.Size = UDim2.fromScale(1, 1)
-	hit.ZIndex = f.ZIndex + 1
+	hit.ZIndex = parent.ZIndex + 1
 	hit.Activated:Connect(function()
 		click()
 	end)
-	hit.Parent = f
-	return f, hit
+	hit.Parent = parent
+	return hit
+end
+local function button(parent: GuiObject, x: number, y: number, w: number, h: number, color: Color3, click: () -> ()): (Frame, TextButton)
+	local f: Frame = Piksele.kostka(parent, color, UDim2.fromOffset(x, y), UDim2.fromOffset(w, h))
+	Piksele.wypuklosc(f, 4)
+	return f, hitArea(f, click)
 end
 
--- shows the cards of one group in two columns
-local function show(number: number)
+-- the entries of one group in two columns
+local function fill(list: Frame, entries: { Entry })
 	list:ClearAllChildren()
-	for i, tab in tabs do
-		tab.plate.BackgroundColor3 = tab.color:Lerp(Piksele.PANEL, if i == number then 0.25 else 0.7)
-	end
 	local rows, height = {}, 0
-	for i, card in groups[number].cards do
-		local lines = if card.text then cut(card.text, COLUMN // SMALL - 1) else {}
+	for i, entry in entries do
+		local lines = if entry.text then cut(entry.text, COLUMN // SMALL - 1) else {}
 		local tall = LINE + (if #lines > 0 then #lines * SMALL_LINE + 4 else 0)
-		rows[i] = { card = card, lines = lines, height = tall }
+		rows[i] = { entry = entry, lines = lines, height = tall }
 		height += tall
 	end
 	local second, left = 0, 0 -- the row that begins the second column and the height of the first one: nearly a half
@@ -115,8 +123,8 @@ local function show(number: number)
 		if i == second then
 			x, y = COLUMN + 24, 0
 		end
-		label(list, x, y, COLUMN, line, LETTER, TEXT, string.upper(row.card.name), LEFT)
-		label(list, x, y, COLUMN, line, LETTER, CardArt.CREAM, row.card.chance, RIGHT)
+		label(list, x, y, COLUMN, line, LETTER, row.entry.color or TEXT, string.upper(row.entry.name), LEFT)
+		label(list, x, y, COLUMN, line, LETTER, CardArt.CREAM, row.entry.chance, RIGHT)
 		for n, text in row.lines do
 			label(list, x, y + line + (n - 1) * smallLine, COLUMN, smallLine, SMALL, DIM, text, LEFT)
 		end
@@ -124,49 +132,10 @@ local function show(number: number)
 	end
 end
 
-function CardOdds.isOpen(): boolean
-	return curtain ~= nil and curtain.Visible
-end
-function CardOdds.close()
-	if CardOdds.isOpen() then
-		curtain.Visible = false
-	end
-end
--- count = how many cards are dealt
-function CardOdds.open(newGroups: { Group }, count: number)
-	groups = newGroups
-	header.Text = if count == 1 then "CHANCES FOR THE CARD" else `CHANCES FOR EACH OF THE {count} CARDS`
-	row:ClearAllChildren()
-	table.clear(tabs)
-	local width = (WIDTH - 2 * MARGIN - (#groups - 1) * GAP) / #groups
-	local letter = LETTER
-	for _, group in groups do
-		letter = math.clamp((width - 12) // #group.name, 8, letter)
-	end
-	for i, group in groups do
-		local plate = button(row, (i - 1) * (width + GAP), 0, width, TAB_HEIGHT, CardArt.GOLD, function()
-			show(i)
-		end)
-		label(plate, 0, 6, width, 16, letter, Color3.new(1, 1, 1), string.upper(group.name), CENTER)
-		label(plate, 0, 24, width, 16, letter, CardArt.CREAM, group.chance, CENTER)
-		tabs[i] = { plate = plate, color = group.color or CardArt.NEW_WEAPON }
-	end
-	show(1)
-	curtain.Visible = true
-end
-
--- for a gamepad, which has to begin somewhere
-function CardOdds.closeButton(): TextButton
-	return cross
-end
-
--- x, y = its middle
-function CardOdds.place(x: number, y: number)
-	panel.Position = UDim2.fromOffset(x, y)
-end
-
-function CardOdds.build(stage: GuiObject, z: number)
-	curtain = Instance.new("TextButton")
+-- Makes a closed list in this frame. With click it has a button under the list, which calls it; outlines are for the letters on
+-- that button (CardArt.setScale).
+function CardOdds.new(stage: GuiObject, z: number, click: (() -> ())?, outlines: CardArt.Outlines?): List
+	local curtain = Instance.new("TextButton") -- a click next to the panel closes it
 	curtain.Name = "Odds"
 	curtain.Text = ""
 	curtain.AutoButtonColor = false
@@ -177,28 +146,109 @@ function CardOdds.build(stage: GuiObject, z: number)
 	curtain.Size = UDim2.fromScale(1, 1)
 	curtain.ZIndex = z
 	curtain.Visible = false
-	curtain.Activated:Connect(function()
-		CardOdds.close()
-	end)
+	local function close()
+		curtain.Visible = false
+	end
+	curtain.Activated:Connect(close)
 	curtain.Parent = stage
-	panel = Piksele.kostka(curtain, Piksele.PANEL, UDim2.new(), UDim2.fromOffset(WIDTH, HEIGHT))
+
+	local panel: Frame = Piksele.kostka(curtain, Piksele.PANEL, UDim2.new(), UDim2.fromOffset(WIDTH, HEIGHT + if click then SHOP else 0))
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Active = true -- a click on the panel does not close it
 	Piksele.obrys(panel, CardArt.EDGE, 4)
 	Piksele.wypuklosc(panel, 4)
-	header = label(panel, 0, 8, WIDTH, 28, 16, CardArt.GOLD, "", CENTER)
-	local plate, hit = button(panel, WIDTH - 40, 8, 28, 28, Color3.fromRGB(205, 58, 54), CardOdds.close)
-	label(plate, 0, 0, 28, 28, 16, Color3.new(1, 1, 1), "X", CENTER)
-	cross = hit
+	local header = label(panel, 0, 8, WIDTH, 28, 16, CardArt.GOLD, "", CENTER)
+	local corner, cross = button(panel, WIDTH - 40, 8, 28, 28, Color3.fromRGB(205, 58, 54), close)
+	label(corner, 0, 0, 28, 28, 16, Color3.new(1, 1, 1), "X", CENTER)
 	local function area(y: number, height: number): Frame
 		local f = Piksele.kostka(panel, Color3.new(), UDim2.fromOffset(MARGIN, y), UDim2.fromOffset(WIDTH - 2 * MARGIN, height))
 		f.BackgroundTransparency = 1
 		return f
 	end
-	row, list = area(TAB_Y, TAB_HEIGHT), area(LIST_Y, LIST_HEIGHT)
+	local tabRow, list = area(TAB_Y, TAB_HEIGHT), area(LIST_Y, LIST_HEIGHT)
 	for _, line in NOTE do
-		label(panel, 0, HEIGHT - line.up - 6, WIDTH, 12, SMALL, DIM, line.text, CENTER)
+		label(panel, 0, line.y - 6, WIDTH, 12, SMALL, DIM, line.text, CENTER)
 	end
+
+	local shop: { CardArt.Button } = {} -- one of them is seen
+	local shown: Tool? = nil
+	local hover, pressed = false, false
+	local function dressShop()
+		for _, b in shop do
+			local tool = shown
+			b.root.Visible = tool ~= nil and b.kind == (if tool.buy then "buy" else "remove")
+			if tool and b.root.Visible then
+				CardArt.dressButton(b, { price = 0, left = tool.left, buy = tool.buy, hover = if hover then 1 else 0, pressed = pressed })
+			end
+		end
+	end
+	for _, kind in if click then { "buy", "remove" } else {} do
+		local new = CardArt.newButton(panel, kind, outlines)
+		new.root.Position = UDim2.fromOffset(WIDTH / 2, HEIGHT)
+		table.insert(shop, new)
+		local hit = hitArea(new.root, click :: () -> ())
+		local function look(over: boolean, down: boolean)
+			return function()
+				hover, pressed = over, down
+				dressShop()
+			end
+		end
+		hit.MouseEnter:Connect(look(true, false))
+		hit.MouseLeave:Connect(look(false, false))
+		hit.MouseButton1Down:Connect(look(true, true))
+		hit.MouseButton1Up:Connect(look(true, false))
+	end
+
+	local groups: { Group } = {}
+	local tabs: { { plate: Frame, color: Color3 } } = {} -- one for each group
+	local dealt: number? = nil
+	local function show(number: number)
+		for i, tab in tabs do
+			tab.plate.BackgroundColor3 = tab.color:Lerp(Piksele.PANEL, if i == number then 0.25 else 0.7)
+		end
+		header.Text = if not groups[number].chance
+			then "CHANCES FOR THE NEXT CHEST"
+			elseif not dealt then "CHANCES FOR EACH CARD OF THE NEXT LEVEL"
+			elseif dealt == 1 then "CHANCES FOR THE CARD"
+			else `CHANCES FOR EACH OF THE {dealt} CARDS`
+		fill(list, groups[number].cards)
+	end
+	local function open(newGroups: { Group }, cards: number?, first: number?, tool: Tool?)
+		groups, dealt, shown = newGroups, cards, tool
+		tabRow:ClearAllChildren()
+		table.clear(tabs)
+		local width = (WIDTH - 2 * MARGIN - (#groups - 1) * GAP) / #groups
+		local letter = LETTER
+		for _, group in groups do
+			letter = math.clamp((width - 12) // #group.name, 8, letter)
+		end
+		for i, group in groups do
+			local plate = button(tabRow, (i - 1) * (width + GAP), 0, width, TAB_HEIGHT, CardArt.GOLD, function()
+				show(i)
+			end)
+			label(plate, 0, if group.chance then 6 else 15, width, 16, letter, Color3.new(1, 1, 1), string.upper(group.name), CENTER)
+			if group.chance then
+				label(plate, 0, 24, width, 16, letter, CardArt.CREAM, group.chance, CENTER)
+			end
+			tabs[i] = { plate = plate, color = group.color or if group.chance then CardArt.NEW_WEAPON else CHESTS }
+		end
+		show(math.clamp(first or 1, 1, #groups))
+		dressShop()
+		curtain.Visible = true
+	end
+	return {
+		open = open,
+		close = close,
+		isOpen = function()
+			return curtain.Visible
+		end,
+		closeButton = function()
+			return cross
+		end,
+		place = function(x, y)
+			panel.Position = UDim2.fromOffset(x, y)
+		end,
+	}
 end
 
 return CardOdds

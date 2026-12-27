@@ -9,7 +9,8 @@ return {
 	products = { remove = 0, skip = 0, shuffle = 0 },
 
 	-- Roblox calls a SHUFFLE bought for Robux a paid random item: https://create.roblox.com/docs/production/monetization/paid-random-items
-	-- A player from a country that forbids them cannot buy it, and the ones he already has wait. The ODDS button has to show the
-	-- chances before every purchase and every use. REMOVE makes the other cards more likely, so it is treated the same way.
+	-- A player from a country that forbids them cannot buy it, and the ones he already has wait. He has to be able to see the
+	-- chances before every purchase and every use of a bought one: under the cards with ODDS, in the chest window a click on
+	-- REMOVE shows them first. REMOVE makes the other cards and items more likely, so it is treated the same way as SHUFFLE.
 	random = { remove = true, skip = false, shuffle = true },
 }

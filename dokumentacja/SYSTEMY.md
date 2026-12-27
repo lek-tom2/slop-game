@@ -9,7 +9,7 @@ Opis powstał z kodu w `skrypty/` w wersji v0.1. Gdy opis i kod się różnią, 
 3. Moby pojawiają się wokół graczy coraz szybciej i liczniej (`Moby`).
 4. Gracz zaczyna z kosą, a następne bronie bierze z kart. Bronie atakują same (`Weapons`). Zabity mob daje od razu złoto i licznik zabitych, a exp zostaje w kryształku (`Kulki`).
 5. Po levelu gracz wybiera 1 z 3 kart. Karty i otwarta skrzynia **zatrzymują grę wszystkim graczom**, aż gracz wybierze.
-6. Śmierć zeruje graczowi level, karty, użycia przycisków pod kartami, przedmioty, złoto i cenę skrzyni. Użycia kupione za Robuxy zostają. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
+6. Śmierć zeruje graczowi level, karty, przedmioty, złoto, cenę skrzyni i użycia przycisków REMOVE, SKIP i SHUFFLE, a to, co wyrzucił, może przyjść znowu. Użycia kupione za Robuxy zostają. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
 
 ## Serwer (`ServerScriptService`)
 
@@ -81,19 +81,20 @@ Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
 
 Levele, karty, złoto, przedmioty i skrzynie. Liczby i opisy są w `BalanceConfig`. Co gracz ma i ile mu to daje, liczy `PlayerStats`, a co wypada, losuje `Loot`. Na końcu pliku jest blok panelu admina i panelu balansu (beta).
 
-- **Bronie:** kosa (Scythe) i zegar (Clock). Bieg zaczyna się z kosą (`LEVELS.startWeapon`), a każdą następną broń daje jej pierwsza karta. `Ataki` woła w każdej klatce `weapons:fire` i `weapons:update`, resztę robi `Weapons` (niżej). Dzida, shuriken i karty do rzucania dopiero powstaną.
+- **Bronie:** kosa (Scythe), zegar (Clock), dzida (Spear), shuriken (Shuriken) i karty do rzucania (Cards). Bieg zaczyna się z kosą (`LEVELS.startWeapon`), a każdą następną broń daje jej pierwsza karta. `Ataki` woła w każdej klatce `weapons:fire` i `weapons:update`, resztę robi `Weapons` (niżej).
 - **Karty za level** są w `BalanceConfig.UPGRADES`. To 15 pism (scrolls), z których każde daje jedną statystykę wszystkim broniom gracza naraz, i karty broni: pierwsza daje broń, a następne ulepszają tylko ją. Tę samą kartę można brać wiele razy, każde wzięcie to jeden jej level.
 - **Jakość karty:** Uncommon, Rare, Epic albo Legendary (`CARD_RARITIES`, szanse 60, 28, 10 i 2). Lepsza daje większe liczby. Karta broni w lepszej jakości daje też więcej różnych statystyk naraz.
-- **Przyciski pod kartami:** REMOVE (ta karta nie przyjdzie już do końca biegu, a wybór się kończy), SKIP (koniec wyboru bez karty) i SHUFFLE (inne karty). Każdy działa 5 razy na bieg: 2 razy za darmo, potem za 20, 40 i 80 złota (`LEVELS.buttons`). Gdy użycia się skończą, można dokupić następne za Robuxy (niżej, „Zakupy”). Kupione użycie idzie dopiero wtedy, gdy nie ma już użyć z tego biegu albo gdy brakuje złota, i nic wtedy nie kosztuje.
+- **Przyciski pod kartami:** REMOVE (ta karta nie przyjdzie już do końca biegu, a wybór się kończy), SKIP (koniec wyboru bez karty) i SHUFFLE (inne karty). Każdy działa 5 razy na bieg: 2 razy za darmo, potem za 20, 40 i 80 złota (`LEVELS.buttons`). Gdy użycia się skończą, można dokupić następne za Robuxy (niżej, „Zakupy”). Kupione użycie idzie dopiero wtedy, gdy nie ma już użyć z tego biegu albo gdy brakuje złota, i nic wtedy nie kosztuje. REMOVE jest też w oknie skrzyni i ma z tym spod kart jeden wspólny licznik.
 - **Sloty:** 4 na bronie i 4 na pisma (`LEVELS.slots`). Gdy sloty są pełne, przychodzą tylko karty, które gracz już ma. Przedmioty ze skrzyń nie mają limitu.
 - **Szczęście** (pismo Luck) działa tak samo na karty i na skrzynie: każda następna rzadkość staje się (1 + szczęście) razy częstsza względem poprzedniej. Przy 100% druga jest 2 razy, trzecia 4 razy, a Legendary 8 razy częstsza względem najgorszej.
 - **Więcej expa** (pismo Exp): mob zostawia więcej kryształków, każdy z całym swoim expem. 30% to w 30% przypadków drugi kryształek, a 130% to zawsze drugi i czasem trzeci.
 - **Ekwipunek u gracza:** serwer wysyła go atrybutem `Loadout` (JSON: bronie, przedmioty, pisma, statystyki). Po każdej zmianie tego, co gracz ma, wywołaj `refreshStats`: ustawia też zdrowie, tarczę i atrybuty dla innych skryptów.
 - **Exp na kolejny level:** `5 + level * 5`.
-- **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
+- **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej. Karty za level, który wpadł przy otwartej skrzyni, czekają, aż gracz zamknie jej okno.
+- **REMOVE i TAKE w skrzyni:** TAKE daje przedmiot, a REMOVE go wyrzuca i do końca biegu nie wypadnie on już temu graczowi z żadnej skrzyni. Takie same przedmioty, które gracz już ma, zostają. Gdy wyrzuci wszystkie przedmioty jednej rzadkości, jej szansę przejmują pozostałe. Ostatniego przedmiotu, jaki może wypaść, wyrzucić nie można.
 - **Przedmioty:** 12 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
 - **Co daje karta albo przedmiot,** mówią pola wpisu w `BalanceConfig`, u obu te same (`damage`, `attackSpeed`, `critChance`, `speed`, `armor` i reszta, lista jest tam w komentarzu). Nowy przedmiot albo pismo z takich pól nie potrzebuje kodu.
-- Pisma Damage, Attack Speed, Crit Chance, Crit Damage, Projectiles i Lifesteal oraz przedmioty Lucky Pebble, Blade, Hourglass, Quiver i obrażenia z Crown działają tylko na bronie. Liczba pocisków (Projectiles i Quiver) nic nie daje kosie, a zegarów jest dzięki niej więcej.
+- Pisma Damage, Attack Speed, Crit Chance, Crit Damage, Projectiles i Lifesteal oraz przedmioty Lucky Pebble, Blade, Hourglass, Quiver i obrażenia z Crown działają tylko na bronie. Liczba pocisków (Projectiles i Quiver) nic nie daje kosie, a pozostałych broni jest dzięki niej więcej naraz.
 
 #### Okno kart (`LevelUp`)
 
@@ -102,11 +103,22 @@ Serwer wysyła `(cards, level, buttons, note, odds)`:
 - `cards[i]` to `{ id, typ, icon, tytul, opis, level, rarity, color }`. `typ` to `"bron"` albo `"ulepszenie"`, `opis` ma po jednej linii na statystykę, a `level` mówi, który raz gracz weźmie tę kartę (1: jeszcze jej nie ma). Karta, która dopiero daje broń, nie ma `rarity` ani `color`. Kart może być mniej niż 3.
 - `buttons.remove`, `buttons.skip` i `buttons.shuffle` to `{ left, price, buy }`. `left` to użycia z tego biegu razem z kupionymi, a `price` to złoto za następne (0: za darmo). `buy` to `{ robux, uses }`, czyli za ile i ile użyć można teraz kupić. Jest tylko przy `left` 0, a gdy go wtedy nie ma, nie ma też przycisku.
 - `note` mówi, dlaczego przyszły te same karty: `"limit"` albo `"poor"` (za mało złota), gdy serwer odmówił przycisku, `"bought"`, gdy zakup jest zapisany, i `"cancelled"`, gdy nic nie kupiono. Zwykle to `nil`, czyli nowe karty.
-- `odds` to lista szans dla przycisku ODDS (`LootOdds`): grupy `{ name, color, chance, cards }`, a w nich `{ name, chance, text }`, wszystko jako gotowe napisy. Razem dają 100% i dotyczą każdej z kart w oknie. Lista przychodzi tylko wtedy, gdy REMOVE albo SHUFFLE można kupić albo gdy gracz ma ich kupione użycia.
+- `odds` to lista szans dla przycisku ODDS (`LootOdds`): grupy `{ name, color, chance, cards }`, a w nich `{ name, chance, text }`, wszystko jako gotowe napisy. Razem dają 100% i dotyczą każdej z kart w oknie. Za nimi jest jeszcze grupa `Chests`, bez `chance`: szanse na przedmioty z następnej skrzyni, bo ten sam REMOVE zmienia i karty, i skrzynie. Lista przychodzi tylko wtedy, gdy REMOVE albo SHUFFLE można kupić, gdy gracz ma ich kupione użycia albo gdy w tym biegu wyrzucił już coś kupionym REMOVE.
 
 Gracz odsyła numer karty, którą bierze, albo `("remove", numer)`, `("skip")`, `("shuffle")`, a `("buy", nazwa przycisku)` prosi o okno zakupu Robloxa. Okno zamyka się po wzięciu karty, REMOVE i SKIP, a gdy gracz dostał kilka leveli naraz, następne karty przychodzą od razu. Po SHUFFLE przychodzą nowe karty z tym samym `level`.
 
 Miejsca, do których karta trafia na ekranie: `PlayerGui.LoadoutHUD.Left`, w nim `Weapon1`-`Weapon4` i `Upgrade1`-`Upgrade4`. Atrybut `Card` to `id` tego, co jest w slocie, a pusty go nie ma.
+
+#### Okno skrzyni (`Lup`)
+
+Serwer wysyła `(item, note)`:
+
+- `item` to `{ nazwa, rzadkosc, opis, kolor, poziom, kolory, ikona, remove, odds }`. `poziom` to numer rzadkości, a `kolory` to kolory wszystkich rzadkości po kolei.
+- `remove` to przycisk REMOVE, z tymi samymi polami co `buttons.remove` pod kartami. Nie ma go przy ostatnim przedmiocie, jaki może wypaść. Bez niego, albo gdy nie ma użyć i nie można ich kupić, w oknie jest samo TAKE.
+- `odds` to ta sama lista szans co pod kartami. Przychodzi tylko wtedy, gdy następne użycie REMOVE jest kupione albo trzeba je dopiero kupić, bo gracz musi je najpierw zobaczyć (niżej, „Zakupy”).
+- `note` znaczy to samo co przy kartach: `"limit"`, `"poor"`, `"bought"` albo `"cancelled"`, a przedmiot jest ten sam co przedtem. `nil` to nowa skrzynia.
+
+Gracz odsyła `"zabierz"` (TAKE), `"remove"` albo `"buy"`, czyli prośbę o okno zakupu Robloxa. Innych odpowiedzi serwer nie słucha.
 
 #### Nowa broń i nowa karta
 
@@ -127,9 +139,12 @@ Liczy, kiedy broń atakuje i kogo trafia. Liczby bez ulepszeń są w module `Con
 
 - **Kosa:** jedno szybkie cięcie łukiem (156°) w stronę najbliższego wroga, na zmianę z prawej i z lewej. Każdy obrywa raz, w chwili, gdy ostrze minie jego środek. Cięcie idzie za graczem i pochyla się na rampie.
 - **Zegar:** otwiera się w losowym miejscu wśród wrogów, wskazówka robi jeden obrót i tnie każdego w środku raz, a potem zegar znika. Kilka zegarów staje w różnych miejscach, dopóki jest tyle miejsc. Moby na niego nie patrzą, zawsze idą na gracza, dlatego otwiera się tam, gdzie wróg za chwilę będzie (`lead`). Na rampie leży równo z ziemią.
+- **Dzida:** dźga od gracza przez wszystkich w jednej linii i wraca. Więcej pocisków to więcej dzid naraz, każda w stronę innego wroga. Dopiero gdy dzid jest więcej niż wrogów, kilka dźga obok siebie.
+- **Shuriken:** leci prosto w wroga i trafia jednego. Ulepszenie `bounces` każe mu potem skakać do następnych, najwyżej na `jump` studów, i nigdy drugi raz do tego samego. Skok zawsze trafia, bo shuriken leci za swoim wrogiem.
+- **Karty:** karta leci prosto i zatrzymuje się na pierwszym wrogu. Ulepszenie `pierce` mówi, przez ilu wrogów przeleci, zanim się zatrzyma. Shurikeny i karty też lecą każda w innego wroga.
 - **Bez wroga w zasięgu** broń nie atakuje i nie czeka całego odstępu, tylko próbuje znowu co 0,1 s. Wroga zasłoniętego ziemią nie wybiera, a kosa też go nie trafia.
 - **Szybkość ataku** skraca odstęp (najmniej 0,2 s) i sam atak: obrót wskazówki tak samo, a cięcie kosy słabiej, żeby było je widać.
-- **Ruch jest wspólny:** gdzie w danej chwili jest ostrze i wskazówka, mówi serwerowi i graczom ten sam moduł `WeaponMotion`. Do graczy idzie tylko początek ataku (`WeaponEvents`), resztę każdy liczy u siebie.
+- **Ruch jest wspólny:** gdzie w danej chwili jest ostrze i wskazówka, mówi serwerowi i graczom ten sam moduł `WeaponMotion`. Do graczy idzie tylko początek ataku (`WeaponEvents`), resztę każdy liczy u siebie. O tym, co leci, serwer dosyła wiadomość `Flying`: gdzie shuriken albo karta się zatrzymuje i do kogo shuriken skacze.
 - **Pauza:** wystarczy nie wołać `fire` i `update`, bo czas broni płynie tylko z `update`.
 - **Testy:** `testy/Weapons.test.luau` sprawdza same bronie, a `testy/Ataki.test.luau` cały `Ataki` z kartami, statystykami i panelem balansu. `sh testy/studio.sh Weapons > testy.luau` skleja kod, który uruchamia się w Studio, w trybie edycji, w pasku poleceń. Moby, ziemia, gracze i zakupy są tam udawane, więc miejsce się nie zmienia.
 
@@ -140,7 +155,7 @@ Liczy, kiedy broń atakuje i kogo trafia. Liczby bez ulepszeń są w module `Con
 - **Kryt:** na start 5% szans i 2 razy większe obrażenia (`PLAYER.critChance`, `PLAYER.critDamage`), karty dodają do obu.
 - **Wampiryzm** to szansa, że trafienie odda 1 HP (`PLAYER.lifestealHeal`). Powyżej 100% oddaje czasem 2.
 - **`PlayerShield`** to tarcza, czyli punkty, które biorą obrażenia przed HP. Gdy przez 5 s nic nie trafi gracza, wraca sama, cała w 4 s (`PLAYER.shieldDelay`, `PLAYER.shieldTime`). W pauzie czas stoi. Punkty są w atrybutach gracza `Shield` i `MaxShield`.
-- **`Loot`** losuje karty i przedmioty: najpierw rzadkość, ze szczęściem gracza, potem jedną z rzeczy, które ją mają. `Loot.odds` liczy dokładne szanse tego, co przyniesie `Loot.cards`, z tych samych wzorów, a `LootOdds` robi z nich napisy dla okna. Gdy zmienisz losowanie kart, zmień też `Loot.odds`, bo Roblox wymaga prawdziwych szans.
+- **`Loot`** losuje karty i przedmioty: najpierw rzadkość, ze szczęściem gracza, potem jedną z rzeczy, które ją mają. Dokładne szanse tego, co przyniosą `Loot.cards` i `Loot.item`, liczą z tych samych wzorów `Loot.odds` i `Loot.itemOdds`, a `LootOdds` robi z nich napisy dla okien. Gdy zmienisz losowanie, zmień też liczenie szans, bo Roblox wymaga prawdziwych.
 
 ### Zakupy (`Purchases`)
 
@@ -150,7 +165,7 @@ Gdy skończą się użycia REMOVE, SKIP albo SHUFFLE, gracz może kupić 3 nast�
 - **Nic nie liczy się dwa razy i nic nie ginie.** Serwer nigdy nie zapisuje tego, co sam pamięta. Każdy zakup i każde użycie to osobna zmiana ze swoim numerem, dodawana przez `UpdateAsync` do tego, co jest akurat zapisane, a zmiana, której numer już jest w `done`, przepada. Dlatego nie szkodzi powtórzony zakup, ten sam zakup na dwóch serwerach, zgubiona odpowiedź ani nieudane wczytanie, i dlatego nie ma tu blokady sesji.
 - **Kolejność:** Roblox dostaje potwierdzenie zakupu dopiero po zapisie. Gdy zapis się nie udaje, serwer próbuje dalej, coraz rzadziej, najwyżej co 10 s. Zamykany serwer czeka do 25 s, a czego nie zdąży, to Roblox zgłosi przy następnym wejściu gracza.
 - **Kto może kupować:** gracz, którego zapis się wczytał. Tam, gdzie prawo zabrania płatnego losowania (`PolicyService`), nie ma sprzedaży SHUFFLE i REMOVE, a kupione wcześniej użycia czekają. SKIP można kupić wszędzie.
-- **Szanse:** Roblox uznaje kupione przetasowanie za płatny losowy przedmiot, więc przed zakupem i przed użyciem gracz musi móc zobaczyć szanse w procentach. Robi to przycisk ODDS.
+- **Szanse:** Roblox uznaje kupione przetasowanie za płatny losowy przedmiot, więc przed zakupem i przed użyciem gracz musi móc zobaczyć szanse w procentach. Pod kartami robi to przycisk ODDS. W oknie skrzyni właściciel chce tylko dwóch przycisków, więc REMOVE, którego następne użycie jest kupione albo trzeba je kupić, najpierw pokazuje listę szans, a zużywa je albo kupuje dopiero przycisk pod nią. Użycia z biegu, darmowe i za złoto, działają od razu.
 - **Nowa wersja zapisu** wymaga podniesienia `VERSION` i przepisania starych wpisów w `read`. Wpisu, którego gra nie zna, nie rusza.
 - **Inne produkty** mogą mieć własną funkcję: `MarketplaceService:BindReceiptHandler` z listą ich numerów.
 - **Test w Studio** nie kosztuje Robuxów. Bez włączonego Studio Access to API Services kupione użycia działają do końca testu.
@@ -206,10 +221,10 @@ Liczba wyskakuje nad trafionym mobem i nad graczem, którego coś zraniło. Modu
 | `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop na wyczucie, lot, dodatkowe skoki, własna grawitacja gracza. Opis niżej. |
 | `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`), podczas pisania na czacie oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Ustawia też widok z Megabonka: pole widzenia 85°, 21 studsów odległości na start, punkt patrzenia 7,5 studsa nad stopami i krótkie ugięcie przy lądowaniu. Obrót jest bardzo lekko wygładzony: widok jest za myszą o `CAMERA_DELAY` (0,03 s), tak samo przy każdej liczbie klatek. Wymaga ustawień miejsca, których skrypt nie może zmienić: w `StarterPlayer` wyłączone `EnableMouseLockOption`, a `DevTouchCameraMovementMode` i `DevComputerCameraMovementMode` na `Classic` (tryb Follow sam obraca kamerę, a to dawałoby prędkość za darmo; wygładzanie też jest zrobione pod Classic). |
 | `MobyHUD` | Górny pasek: czas, złoto, zabite moby, cena następnej skrzyni, level i exp. |
-| `WeaponsView` | Rysuje bronie wszystkich graczy: kosę przy prawej ręce, jej cięcie z zieloną smugą, zegary na ziemi, piksele, pył i iskry. Kto ma kosę, czyta z atrybutu `Loadout`, początek ataku dostaje z `WeaponEvents`, a ruch liczy z `WeaponMotion`. Wroga zabitego ostrzem przecina na pół (`Halves`): moba z kośćmi rozrywa w pasie, a slime ma do tego dwie gotowe połówki. Golem tylko rozsypuje się na piksele. Które trafienie jest od której broni, zgaduje z miejsca i chwili, bo serwer tego nie wysyła. Naraz rysuje najwyżej 14 zegarów i 12 rozciętych wrogów (na dotyku 5), nadmiar rani tak samo, ale go nie widać. W środku są jeszcze `Scythe`, `Clock`, `Effects` (cząstki) i `Art` (kopie modeli z `WeaponMeshes`). |
+| `WeaponsView` | Rysuje bronie wszystkich graczy: kosę przy prawej ręce, dzidy z lewej strony, karty w lewej ręce, shurikeny za nogami, zegary na ziemi, a do tego smugi, piksele, pył i iskry. Kto ma jaką broń, czyta z atrybutu `Loadout`, początek ataku dostaje z `WeaponEvents`, a ruch liczy z `WeaponMotion`. Od której broni jest trafienie, mówi `MobSignals`. Zabitych rysuje `Halves`: kosa i zegar przecinają w pasie, karta rozdziela z góry na dół, a dzida i shuriken odrzucają do tyłu. Golem tylko rozsypuje się na piksele. Naraz rysuje najwyżej 14 zegarów, 24 lecące shurikeny i karty (na dotyku 12) i 12 zabitych (na dotyku 5), nadmiar rani tak samo, ale go nie widać. W środku są `Scythe`, `Spear`, `Hand` (to, co czeka na rzut), `Clock`, `Flying` (to, co leci), `Halves`, `Effects` (cząstki) i `Art` (kopie modeli z `WeaponMeshes`). |
 | `CardWindow` | Okno, w którym po levelu wybiera się kartę: myszą, palcem, klawiszami 1, 2, 3 albo padem. Słucha serwera i gracza, a rysuje je `CardShow`. Opis niżej. |
 | `LoadoutHUD` | Lewy górny róg: 4 sloty broni, 4 sloty pism, pod nimi HP i tarcza. Na dole przedmioty ze skrzyń bez limitu (kolejne rzędy rosną w górę). Statystyki są w wysuwanej zakładce przy prawej krawędzi: otwiera ją najechanie myszką (na dotyku tapnięcie, na padzie krzyżak w górę), bez przycisku i bez pauzy. Wyłącza domyślny pasek życia Robloksa. Pasek tarczy pokazuje, ile punktów z `MaxShield` zostało (`Shield`), bez liczby: punkty tarczy i procent pancerza są w statystykach. Ikonki bierze z `GameIcons`, a gdy obrazka jeszcze nie ma, w slocie są dwie litery nazwy. |
-| `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
+| `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. Gdy serwer odmówi REMOVE, a okno już się zamknęło, pokazuje ten sam przedmiot jeszcze raz. Nowa postać zamyka okno. |
 | `Fog` | Mgła wokół gracza, na testach. Do około 200 studsów jest czysto, potem błękitna mgła stopniowo gęstnieje, a od 384 (`FOG_FULL`) nic nie widać. Od 480 (`HIDE_FROM`) ozdoby i skrzynki nie są rysowane i nie rzucają cienia, a kolizje zostają. Włącza ją i wyłącza atrybut `Fog` na `workspace` (przycisk FOG w panelu admina), a stan na start ustawia `ON` w skrypcie. Inne skrypty czytają z `FogHideFrom`, ile studsów od gracza nic już nie widać (brak atrybutu: mgły nie ma). Oba atrybuty są tylko u klienta. Odległości są w `MapConfig`. Lekka mgła zaczyna się `FADE` studsów przed pełną; `FADE` pasuje do gęstości (`LOOK.Density`), więc zmieniaj je razem. Rzadka mgła na długim odcinku daje miękkie przejście, a gęsta na krótkim (0,82 i 90) robi na ziemi i klifach ciemną, ostrą krawędź. `LOOK.Offset` większy od 0 zostawia góry jako blade kształty na tle nieba. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `DamageNumbersView` | Rysuje liczby obrażeń: białe nad mobami, złote przy krycie, nad graczem czerwone (HP) i niebieskie (tarcza). Moba znajduje po atrybucie `Id` na kopii z `MobyWidok`, a liczba zabijającego ciosu zostaje tam, gdzie mob zginął. Napisy są w jednym ScreenGui, stoją na całych pikselach i wracają do użycia. Naraz jest ich nad mobami najwyżej 60 (`MAX`), na dotyku 30. |
@@ -225,7 +240,7 @@ W `StarterCharacterScripts` jest jeszcze `Health`, zwykły Script (serwer): odda
 
 Talia wachluje się na dole ekranu i rozdaje karty, a te odwracają się od najgorszej do najlepszej. Potem gracz bierze kartę albo używa przycisku. Karta leci do swojego slotu w `LoadoutHUD`, wyrzucona przez REMOVE rozrywa się i rozsypuje na piksele, przy SKIP karty zwiewa wiatr, a przy SHUFFLE wracają do talii, która się tasuje i rozdaje nowe.
 
-- **Podział:** `CardWindow` otwiera i zamyka okno, słucha serwera, klawiszy, myszy i pada, i mówi serwerowi, co gracz wybrał. Reszta to moduły w `ReplicatedStorage`: `CardShow` (przebieg animacji), `CardArt` (karty i przyciski z klocków `Piksele`), `CardFx` (piksele, promienie, blask, smugi, trzęsienie), `CardSounds` (dźwięki) i `CardOdds` (lista szans).
+- **Podział:** `CardWindow` otwiera i zamyka okno, słucha serwera, klawiszy, myszy i pada, i mówi serwerowi, co gracz wybrał. Reszta to moduły w `ReplicatedStorage`: `CardShow` (przebieg animacji), `CardArt` (karty i przyciski z klocków `Piksele`), `CardFx` (piksele, promienie, blask, smugi, trzęsienie), `CardSounds` (dźwięki) i `CardOdds` (lista szans). Przyciski z `CardArt` i listę z `CardOdds` ma też okno skrzyni, więc zmiana ich wyglądu widoczna jest w obu.
 - **Każda chwila wynika z samego czasu:** `CardShow` pamięta, kiedy okno się otworzyło i kiedy gracz coś wybrał, a `draw()` rysuje chwilę `t`. Nie ma tweenów ani osobnych pętli, a gdy okno jest zamknięte, nic nie działa. Zmiana czasu fazy to zmiana liczby na górze pliku.
 - **Czasy i dźwięki należą do siebie.** Dźwięki są zrobione pod czasy z `CardShow`, a `CardSounds` mówi, gdzie w pliku jest każdy z nich i o ile wcześniej musi ruszyć. Zmieniaj jedno razem z drugim.
 - **Serwer dowiaduje się o wyborze chwilę po kliknięciu** (`TELL`: karta 0,48 s, SKIP 0,22 s, REMOVE 0,72 s), bo od tego momentu gra rusza dalej, a animacja ma być wtedy prawie skończona. SHUFFLE idzie od razu, a gdy karty z serwera się spóźniają, potasowana talia na nie czeka.
@@ -263,13 +278,13 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - `Piksele`: klocki pikselowego UI i czcionka Arcade (najostrzejsza w rozmiarach 8, 16, 24, 32).
 - `PasekHUD`: wygląd górnego paska.
 - `DamageNumbersConfig`: kolory, wielkość, czas, ruch i limity liczb obrażeń.
-- `GameIcons`: ikonki broni i pism dla HUD-u i kart, wycięte z dużych obrazków (`SHEETS`: numer obrazka i nazwy po kolei). `GameIcons.apply(imageLabel, nazwa)` zwraca `false`, gdy takiej nie ma. Oba obrazki są w grupie: `WeaponIcons` (pięć broni, także te, których jeszcze nie ma w grze) i `ScrollIcons` (pisma).
-- `WeaponMotion`: gdzie w danej chwili jest ostrze kosy i wskazówka zegara, to samo dla `Weapons` i `WeaponsView`.
-- `MobSignals`: dwa miejsca na funkcje, `hit(mob)` i `killed(mob)`. Woła je `MobyWidok`, a wpisuje się w nie `WeaponsView`. `killed` zwraca `true`, gdy zabrał ciało moba i sam je usunie.
+- `GameIcons`: ikonki broni i pism dla HUD-u i kart, wycięte z dużych obrazków (`SHEETS`: numer obrazka i nazwy po kolei). `GameIcons.apply(imageLabel, nazwa)` zwraca `false`, gdy takiej nie ma. Oba obrazki są w grupie: `WeaponIcons` (pięć broni) i `ScrollIcons` (pisma).
+- `WeaponMotion`: gdzie w danej chwili jest ostrze kosy, wskazówka zegara i czubek dzidy, to samo dla `Weapons` i `WeaponsView`.
+- `MobSignals`: dwa miejsca na funkcje, `hit(mob, broń)` i `killed(mob, broń)`. Woła je `MobyWidok`, a wpisuje się w nie `WeaponsView`. Serwer wysyła z trafieniem numer broni na liście `WEAPONS`, więc nową broń dopisz na jej końcu. `killed` zwraca `true`, gdy zabrał ciało moba i sam je usunie.
 - `CardShow`, `CardArt`, `CardFx`, `CardSounds`, `CardOdds`: okno kart, opis przy „Okno kart (`CardWindow`)”.
 - `CardWindowConfig`: numer pliku `CardWindowSounds`, czyli wszystkich 43 dźwięków okna kart, jeden po drugim.
 - `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
-- `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz są w tabeli `TIMES` na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inne), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `beforeOpen` od pokazania okna do OPEN (raz w całości, potem w pętli od `loopFrom`), `open1`-`open4` od OPEN, `itemLoop` w pętli, dopóki widać przedmiot. Po DROP / TAKE wszystko milknie w `CLOSE_FADE`, a same przyciski nie mają dźwięku. `beforeOpen` i `open1`-`open4` to fragmenty jednego wgranego pliku (`region`, w sekundach), bo Roblox ogranicza liczbę wgrań. Fragment musi mieć ustawione `TimePosition` na swój początek, inaczej dźwięk, który się jeszcze wczytuje, rusza od początku pliku. `M.preload()` zostawia w `SoundService` po jednym dźwięku z każdego pliku, bez tego każdy nowy spóźnia się o około 0,4 s.
+- `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz są w tabeli `TIMES` na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inne), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Pod nim są REMOVE i TAKE, takie jak pod kartami. Po REMOVE przedmiot dostaje czerwony krzyżyk i rozpada się na piksele, a wybór idzie do serwera dopiero wtedy (`REMOVED`), bo od tej chwili gra rusza dalej. `ster.update(item, note)` pokazuje nowy stan przycisku przy tym samym przedmiocie, na przykład po zakupie. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `beforeOpen` od pokazania okna do OPEN (raz w całości, potem w pętli od `loopFrom`), `open1`-`open4` od OPEN, `itemLoop` w pętli, dopóki widać przedmiot. Po REMOVE / TAKE wszystko milknie w `CLOSE_FADE`, a same przyciski nie mają dźwięku. `beforeOpen` i `open1`-`open4` to fragmenty jednego wgranego pliku (`region`, w sekundach), bo Roblox ogranicza liczbę wgrań. Fragment musi mieć ustawione `TimePosition` na swój początek, inaczej dźwięk, który się jeszcze wczytuje, rusza od początku pliku. `M.preload()` zostawia w `SoundService` po jednym dźwięku z każdego pliku, bez tego każdy nowy spóźnia się o około 0,4 s.
 - `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawionym `icon` w `BalanceConfig.ITEMS` pokazuje obrazek po wylosowaniu, bez obwódki.
 - `CrystalSound`: dźwięk zbierania kryształków, słyszy go tylko zbierający. Przy zbieraniu pod rząd ton rośnie, a po 0,8 s przerwy zaczyna od początku. Fioletowy kryształek gra dwoma głosami, czerwony czterema. Najwyżej około 20 kryształków na sekundę ma dźwięk, nadmiar czeka do 0,58 s albo milczy (exp liczy się zawsze). Głośność: `M.VOLUME`.
 - `CrystalMerge`: dwie animacje, w których jeden kryształek wlatuje w drugi, i losowanie między nimi. Każda to jeden wpis w `ANIMATIONS`: ile trwa i jak rysować oba kryształki oraz piksele w danej chwili. Piksele widać do 120 studsów od kamery.
@@ -284,14 +299,14 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | Nazwa | Kierunek | Do czego |
 | --- | --- | --- |
 | `LevelUp` | w obie strony | karty do wyboru i przyciski pod nimi, a z powrotem to, co wybrał gracz (opis w „Okno kart”) |
-| `Lup` | w obie strony | łup ze skrzyni i `zabierz` albo `wyrzuc` |
+| `Lup` | w obie strony | łup ze skrzyni i przycisk REMOVE, a z powrotem to, co wybrał gracz (opis w „Okno skrzyni”) |
 | `Admin` | w obie strony | panel admina (beta): przyciski do serwera, a do gracza wymiary hitboxów i koła uderzeń golema |
 | `MobyRuch` (Unreliable), `MobyZdarzenia` | serwer do klienta | moby, tworzone przy starcie gry |
 | `GolemAttacks` | serwer do klienta | który golem zaczął który atak, tworzone przy starcie gry |
 | `Knockback` | serwer do klienta | cios moba: punkt, od którego odepchnąć gracza, tworzone przy starcie gry |
 | `KulkiZdarzenia` | w obie strony | kryształki, tworzone przy starcie gry |
 | `BalanceEvents` | w obie strony | panel balansu (beta): lista liczb i zmiany, tworzone przy starcie gry |
-| `WeaponEvents` | serwer do klienta | początek ataku broni, który trzeba narysować: czyj, gdzie, w którą stronę, jak duży i jak długi, tworzone przy starcie gry |
+| `WeaponEvents` | serwer do klienta | początek ataku broni, który trzeba narysować: czyj, gdzie, w którą stronę, jak duży i jak długi, oraz dalszy los shurikenów i kart w locie (`Flying`), tworzone przy starcie gry |
 | `DamageNumbers` (Unreliable) | serwer do klienta | ile obrażeń zadał i dostał ten gracz, tworzone przy starcie gry |
 
 Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `Shield`, `MaxShield`, `Difficulty`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Loadout`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina. `ReplicatedStorage.BalanceShared` (Configuration, tworzona przy starcie gry) ma po jednym atrybucie na każdą zmienioną liczbę, którą czytają też skrypty graczy.
@@ -302,7 +317,7 @@ Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
 - `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem`, niewidoczna bryła do zderzeń. `Slime` robi `budowanie/SlimeBones.build.luau`: to siatka 135729340252293, czyli dawna 82173984265647 z dodanymi kośćmi do skoku.
 - `ReplicatedStorage.GolemModels`: dwa modele golema z kośćmi, animacjami, pyłem i iskrami. Razem z bryłą `Moby.Golem` robi je `budowanie/GolemEnemy.build.luau` z pełnowymiarowych modeli w `ServerStorage.GolemyAnimowane`. Animacje WALK, GROUND SLAM i LEAP SLAM: Golem 1 ma 129699941194720, 100088740420972 i 119180710498843, a Golem 5 ma 102321797328613, 81245853920282 i 132419030944408.
-- `ReplicatedStorage.WeaponMeshes`: kosa, tarcza i wskazówki zegara, połówki slime'a i płaskie obrazki smug. Robi je `budowanie/WeaponMeshes.build.luau` z siatek i obrazków z grupy (numery są w tym skrypcie), można go uruchamiać ponownie.
+- `ReplicatedStorage.WeaponMeshes`: kosa, tarcza i wskazówki zegara, dzida, shuriken i karta ze swoimi smugami (`Trail`), połówki czterech mobów i płaskie obrazki smug. Robi je `budowanie/WeaponMeshes.build.luau` z siatek i obrazków z grupy (numery są w tym skrypcie), można go uruchamiać ponownie.
 - `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w wersji 192 z historii miejsca, w `ServerStorage.KopiaBudowle` (później usuniętym).
 - `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25`.
 - `ReplicatedStorage.MobyWychodzenie.Pyl`: ParticleEmitter z pikselowym pyłem (obrazek 136726216905675, ten sam co przy golemach z animacjami, tylko mniejszy, Lifetime 0,3-0,55 s). Bez niego moby wychodzą z ziemi bez pyłu.
@@ -336,4 +351,6 @@ Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 - Świecenie z wgranego obrazka (`EmissiveMaskContent` w `SurfaceAppearance`) da się założyć tylko w edytorze, działająca gra tego nie umie. Dlatego świecące modele stoją gotowe w `WeaponMeshes`, a gra je kopiuje.
 - `Decal` z wgranym obrazkiem i wgranym świeceniem naraz nie rysuje się w edytorze. Płaskie obrazki, które mają świecić, rób na `SurfaceGui` z `LightInfluence` 0, tak jak smugi broni. Mgła ich nie zasłania, więc ustaw `MaxDistance`.
 - `ContentProvider:PreloadAsync` pomija obrazki z `SurfaceAppearance`: przychodzą, dopiero gdy model pierwszy raz się narysuje. Dlatego `WeaponsView.Art` trzyma głęboko pod ziemią małe kopie modeli broni.
+- `Trail` nie pokazuje obrazka zrobionego w edytorze (`EditableImage`), jest wtedy biały. Potrzebuje wgranego. Góra obrazka jest tam, gdzie część jest teraz, a dół na końcu smugi.
+- Zminimalizowane okno Studio rysuje ciemny obraz. Do zdjęć okno musi być otwarte, może stać za innymi.
 - Miejsce ma włączone StreamingEnabled: dalekie części mogą nie istnieć u gracza.

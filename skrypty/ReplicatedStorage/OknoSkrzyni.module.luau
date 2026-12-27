@@ -6,24 +6,33 @@
 --   4) z każdym uderzeniem kolejna rzadkość, od Common do wylosowanej: snopy w jej kolorze, a nad skrzynią
 --      przeskakują przedmioty; poprzedni przedmiot rozpada się na piksele
 --   5) w wylosowanej rzadkości przeskakiwanie zwalnia i na ostatniej nucie staje na wylosowanym przedmiocie
---   6) odsłona: błysk, promienie, gwiazda, nazwa i opis pisane po literze, DROP / TAKE; dźwięk w pętli
+--   6) odsłona: błysk, promienie, gwiazda, nazwa i opis pisane po literze, REMOVE / TAKE; dźwięk w pętli
+--   7) REMOVE: czerwony krzyż uderza w przedmiot, a ten rozpada się na piksele
 -- Czasy pochodzą z dźwięków otwierania (TIMES): każda rzadkość ma swój, a zegar animacji pilnuje pozycji w dźwięku.
 -- Kliknięcie albo dotknięcie w trakcie 2-5 (i ster.skip()) od razu przechodzi do 6.
 -- Wygląd 8-bitowy: ramki, czcionka i cząstki z pikseli (RS.Piksele); sama skrzynia to model 3D (tak chce Tomek).
 --
 -- dane: { nazwa, rzadkosc, opis, kolor, poziom = 1..4, kolory = { kolory wszystkich rzadkości }, ikona = "" }
 --   ikona: "" = emotka (beta); "rbxassetid://..." = obrazek wylosowanego przedmiotu.
--- opcje: { wybor = function("zabierz" | "wyrzuc") end, closed = function() end (okno zniknęło),
---   autoOtworz = sekundy (tylko do testów) }
--- Zwraca sterowanie: { tempo = 1 (0 zatrzymuje animację, np. do zrzutów), zamknij = function() end,
---   skip = function() end (od razu pokazuje przedmiot) }
+--   remove = { left, price, buy } from the server, like the buttons under the cards; without it, or when no use is left and none
+--     can be bought, there is only TAKE. odds = groups for RS.CardOdds, when the next use is a bought one or has to be bought: a
+--     click on REMOVE shows them first, and the button under them removes the item or buys.
+-- opcje: { wybor = function("zabierz" | "remove" | "buy") end (after "buy" the window stays), closed = function() end (okno
+--   zniknęło), gold = function() end (how much he has), revealed = true (the item is shown at once), autoOtworz = sekundy
+--   (tylko do testów) }
+-- Zwraca sterowanie: { tempo = 1 (0 zatrzymuje animację, np. do zrzutów), skip = function() end (od razu pokazuje przedmiot),
+--   update = function(dane, note) end (REMOVE has changed: "limit" or "poor" = the server did not let him use it, "bought" or
+--   "cancelled" = after the window of Roblox), isLeaving = function() end (he has chosen), close = function() end (at once) }
 local ContentProvider = game:GetService("ContentProvider")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
 local RS = game:GetService("ReplicatedStorage")
 local ModelSkrzyni = require(RS:WaitForChild("ModelSkrzyni"))
 local Piksele = require(RS:WaitForChild("Piksele"))
 local ItemIcons = require(RS:WaitForChild("ItemIcons"))
+local CardArt = require(RS:WaitForChild("CardArt"))
+local CardOdds = require(RS:WaitForChild("CardOdds"))
 local siatka = Piksele.siatka
 
 local M = {}
@@ -56,16 +65,21 @@ local FLIGHT_TIME = 0.2 -- item flying out of the chest
 local WARNING_TIME = 0.12 -- chest shivering before the next rarity
 local SLOW_SWAPS = { 1, 2, 2, 2, 3, 3 } -- last pauses between items, in notes; short sounds use only the final ones
 local SLOW_SHARE = 0.75 -- the longest part of the drawn rarity these pauses may take
-local BUTTONS_AT = 0.9 -- DROP / TAKE, after the reveal
+local BUTTONS_AT = 0.9 -- REMOVE / TAKE, after the reveal
 local BUTTONS_AFTER_SKIP = 0.45
-local SKIP_GUARD = 0.25 -- a double click on OPEN does not skip
+local SKIP_GUARD = 0.25 -- a double click on OPEN does not skip, one on REMOVE does not press the button under the list
 local LOOP_FADE = 0.5 -- the looped sound grows while the opening sound fades out
 local WAIT_FADE = 0.15 -- the looped sound of the closed chest goes quiet after OPEN
-local CLOSE_FADE = 0.05 -- all sounds of the window stop after DROP / TAKE, this short fade only prevents a crackle
+local CLOSE_FADE = 0.05 -- all sounds of the window stop after REMOVE / TAKE, this short fade only prevents a crackle
+-- after a click on REMOVE: the cross hits the item, the item falls apart, the window closes
+local STAMP, FALL_APART, REMOVED = 0.08, 0.24, 0.55
+local JOLT = 0.32 -- a button shakes when he has too little gold
 
 local UNIT = PW / 200 -- 1 pixel of the preview animation
 local ITEM_POS = Vector2.new(SX, 262)
 local ITEM_SIZE = 76
+local BUTTON_X = 112 -- REMOVE and TAKE, so far from the middle
+local BUTTON_Y = (PASEK_H + 3 - CardArt.BUTTON_HEIGHT) / 2
 local REVEAL_SCALE = 1.2
 local BEAM_BLOCKS, BEAM_LENGTH, BEAM_WIDTH = 7, 520, 46
 local RING_SQUARES = 28
@@ -591,13 +605,39 @@ function M.pokaz(rodzic, dane, opcje)
 		BackgroundColor3 = Color3.fromRGB(3, 12, 12),
 		ZIndex = 61,
 	})
-	local NIEBIESKI = Color3.fromRGB(45, 135, 235)
-	local CZERWONY = Color3.fromRGB(215, 55, 50)
-	local bOtworz, sOtworz = przycisk(pasek, "OPEN", NIEBIESKI, 220)
+	local bOtworz, sOtworz = przycisk(pasek, "OPEN", Color3.fromRGB(45, 135, 235), 220)
 	bOtworz.Position = UDim2.fromScale(0.5, 0.5)
-	local bWyrzuc = przycisk(pasek, "DROP", CZERWONY, 180)
-	local bZabierz = przycisk(pasek, "TAKE", NIEBIESKI, 180)
-	bWyrzuc.Visible, bZabierz.Visible = false, false
+	-- the same buttons as under the cards; they come up in revealFrame
+	local outlines = CardArt.newOutlines() -- of letters, they follow the scale of this window
+	local function cardButton(kind)
+		local button = CardArt.newButton(pasek, kind, outlines)
+		local hit = Instance.new("TextButton")
+		hit.Name = kind
+		hit.BackgroundTransparency = 1
+		hit.Text = ""
+		hit.AnchorPoint = Vector2.new(0.5, 0.5)
+		hit.Position = UDim2.fromScale(0.5, 0.5)
+		hit.Size = UDim2.new(1, 8, 1, 8)
+		hit.ZIndex = 62
+		hit.Parent = button.root
+		local b = { button = button, hit = hit, over = false, down = false, light = 0 }
+		hit.MouseEnter:Connect(function()
+			b.over = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch -- a finger does not leave
+		end)
+		hit.MouseLeave:Connect(function()
+			b.over, b.down = false, false
+		end)
+		hit.MouseButton1Down:Connect(function()
+			b.down = true
+		end)
+		hit.MouseButton1Up:Connect(function()
+			b.down = false
+		end)
+		return b
+	end
+	local bRemove, bTake = cardButton("remove"), cardButton("take")
+	local cross = CardArt.newCross(panel) -- falls on the item after REMOVE
+	cross.root.ZIndex = 59
 
 	-- błysk na cały panel
 	local blysk = ramka(panel, {
@@ -763,7 +803,7 @@ function M.pokaz(rodzic, dane, opcje)
 	end
 
 	at(0, function()
-		openSound = graj("open" .. poziom)
+		openSound = not opcje.revealed and graj("open" .. poziom) or nil
 		neon = ModelSkrzyni.czesc(model, "Part", Vector3.new(ModelSkrzyni.SZER - 0.3, 0.1, D - 0.3), CFrame.new(0, H - 0.03, 0), tierColor(1), Enum.Material.Neon)
 		table.insert(czesci, { neon, neon.CFrame, false })
 		setNeon(tierColor(1))
@@ -889,10 +929,7 @@ function M.pokaz(rodzic, dane, opcje)
 		skipArea.Visible = true
 	end
 	-- jumps to the reveal, in the sound too
-	ster.skip = function()
-		if faza ~= "otwiera" or t - openTime < SKIP_GUARD then
-			return
-		end
+	local function skip()
 		skipping, skipped = true, true
 		while events[nextEvent][1] < revealTime do
 			events[nextEvent][2]()
@@ -904,6 +941,11 @@ function M.pokaz(rodzic, dane, opcje)
 			openSound.TimePosition = openSoundStart + revealTime
 		end
 		bOtworz.Visible = false
+	end
+	ster.skip = function()
+		if faza == "otwiera" and t - openTime >= SKIP_GUARD then
+			skip()
+		end
 	end
 	skipArea.MouseButton1Down:Connect(function()
 		ster.skip()
@@ -920,8 +962,11 @@ function M.pokaz(rodzic, dane, opcje)
 			task.spawn(opcje.wybor, w)
 		end
 	end
-	ster.zamknij = function()
-		zamknij(nil)
+	ster.isLeaving = function()
+		return wybrano
+	end
+	ster.close = function()
+		calosc:Destroy()
 	end
 
 	bOtworz.MouseButton1Click:Connect(function()
@@ -932,13 +977,82 @@ function M.pokaz(rodzic, dane, opcje)
 	local function buttonsAt()
 		return skipped and BUTTONS_AFTER_SKIP or BUTTONS_AT
 	end
-	bWyrzuc.MouseButton1Click:Connect(function()
-		if faza == "odslona" and t - tFazy > buttonsAt() then
-			zamknij("wyrzuc")
+
+	-- REMOVE: its uses are shared with the one under the cards
+	local remove, odds = dane.remove, dane.odds
+	local removedAt = nil -- when he clicked it
+	local boughtAt, refusedAt = -10, -10
+	local fellApart, stamped = false, false
+	local list, listStage, listScale, listAt -- see openList
+	local function canChoose()
+		return faza == "odslona" and t - tFazy > buttonsAt() and not removedAt and not (list and list.isOpen())
+	end
+	local function hasRemove()
+		return remove ~= nil and (remove.left > 0 or remove.buy ~= nil)
+	end
+	local function tooPoor()
+		return remove.left > 0 and remove.price > (opcje.gold and opcje.gold() or math.huge)
+	end
+
+	-- What REMOVE changes, in numbers, and under it REMOVE itself or BUY. It is made when he opens it for the first time.
+	local listOutlines = CardArt.newOutlines()
+	local function placeList()
+		local size = rodzic.AbsoluteSize
+		local scale = math.clamp(math.min((size.X - 24) / CardOdds.WIDTH, (size.Y - 24) / CardOdds.HEIGHT), 0.1, 1)
+		listScale.Scale = scale
+		listStage.Size = UDim2.fromScale(1 / scale, 1 / scale)
+		CardArt.setScale(scale, listOutlines)
+		list.place(size.X / scale / 2, size.Y / scale / 2)
+	end
+	local function openList()
+		if not list then
+			listStage = ramka(calosc, { BackgroundTransparency = 1, ZIndex = 90 })
+			listScale = Instance.new("UIScale")
+			listScale.Parent = listStage
+			list = CardOdds.new(listStage, 90, function()
+				if t - listAt < SKIP_GUARD or removedAt then
+					return
+				elseif remove.buy then
+					opcje.wybor("buy")
+				else
+					list.close()
+					removedAt = t
+				end
+			end, listOutlines)
+		end
+		placeList()
+		listAt = t
+		list.open(odds, nil, #odds, remove) -- the items from chests are the last group
+	end
+	ster.update = function(new, note)
+		remove, odds = new.remove, new.odds
+		if list and list.isOpen() then
+			if remove and odds then
+				openList() -- after a purchase BUY is REMOVE
+			else
+				list.close()
+			end
+		end
+		if note == "bought" then
+			boughtAt = t
+		elseif note ~= "cancelled" then
+			refusedAt = t
+		end
+	end
+
+	bRemove.hit.Activated:Connect(function()
+		if not canChoose() or not hasRemove() then
+			return
+		elseif odds then
+			openList()
+		elseif tooPoor() then
+			refusedAt = t
+		else
+			removedAt = t
 		end
 	end)
-	bZabierz.MouseButton1Click:Connect(function()
-		if faza == "odslona" and t - tFazy > buttonsAt() then
+	bTake.hit.Activated:Connect(function()
+		if canChoose() then
 			zamknij("zabierz")
 		end
 	end)
@@ -1057,6 +1171,72 @@ function M.pokaz(rodzic, dane, opcje)
 		end
 	end
 
+	local function drawButton(b, x, up, look, dt)
+		b.light = math.clamp(b.light + (b.over and dt or -dt) / 0.1, 0, 1)
+		b.button.root.Visible = up > 0
+		if up > 0 then
+			b.button.root.Position = UDim2.fromOffset(x, siatka(BUTTON_Y + 90 * (1 - outBack(up)) - 3 * b.light, 1))
+			look.hover, look.pressed = b.light, b.down
+			CardArt.dressButton(b.button, look)
+		end
+	end
+	local function drawButtons(ft, dt)
+		local gone = removedAt and t - removedAt or 0
+		local up = klamra((ft - buttonsAt()) / 0.3) * (1 - klamra((gone - 0.1) / 0.15))
+		local both = hasRemove()
+		drawButton(bTake, SX + (both and BUTTON_X or 0), up, { price = 0 }, dt)
+		if both then
+			local no = t - refusedAt
+			local jolt = no < JOLT and siatka(math.sin(no * 62) * 9 * (1 - no / JOLT), 1) or 0
+			drawButton(bRemove, SX - BUTTON_X + jolt, up, {
+				price = remove.price,
+				left = removedAt and remove.left - 1 or remove.left,
+				buy = remove.buy,
+				poor = not removedAt and tooPoor(),
+				pop = removedAt ~= nil or t - boughtAt < 0.22,
+			}, dt)
+		else
+			bRemove.button.root.Visible = false
+		end
+	end
+
+	-- after a click on REMOVE: a cross hits the item, the item falls apart into pixels, then the window closes
+	local function removeFrame(ft)
+		local k = klamra(ft / STAMP)
+		cross.root.Position = item.Position
+		cross.root.Rotation = 20 * (1 - k)
+		cross.scale.Scale = 2.7 - 1.7 * k
+		CardArt.fadeCross(cross, (0.35 + 0.65 * k) * (1 - klamra((ft - FALL_APART) / 0.1)))
+		if k >= 1 and not stamped then
+			stamped = true
+			startShake(10, 0.24)
+		end
+		if ft >= FALL_APART and not fellApart then
+			fellApart = true
+			local pos = Vector2.new(item.Position.X.Offset, item.Position.Y.Offset)
+			burst(pos, 60, kolor, 80, 420, 700)
+			startRing(pos, 8, 26, 0.18, 0.26)
+		end
+		if fellApart then
+			local rest = 1 - klamra((ft - FALL_APART) / 0.15)
+			item.Visible = false
+			star.Visible = rest > 0
+			starScale.Scale *= rest
+			for _, r in rays do
+				r.frame.BackgroundTransparency = 1 - 0.55 * rest
+			end
+			for _, o in orbiters do
+				o.Visible = false
+			end
+			for _, l in { lRzadkosc, lNazwa, lOpis } do
+				l.TextTransparency, l.TextStrokeTransparency = 1 - rest, 1 - rest
+			end
+		end
+		if ft >= REMOVED then
+			zamknij("remove")
+		end
+	end
+
 	-- the item is known: name, description, buttons
 	local function revealFrame(ft, dt)
 		local gone = klamra(ft / 0.2)
@@ -1098,15 +1278,13 @@ function M.pokaz(rodzic, dane, opcje)
 			loopSound.Volume = DZWIEKI.itemLoop.glosnosc * klamra(ft / LOOP_FADE)
 		end
 
-		-- przyciski wjeżdżają od dołu
-		local kb = klamra((ft - buttonsAt()) / 0.3)
-		bWyrzuc.Visible, bZabierz.Visible = kb > 0, kb > 0
-		local yb = PASEK_H / 2 + 90 * (1 - outBack(kb))
-		bWyrzuc.Position = UDim2.fromOffset(PW / 2 - 100, yb)
-		bZabierz.Position = UDim2.fromOffset(PW / 2 + 100, yb)
+		drawButtons(ft, dt)
+		if removedAt then
+			removeFrame(t - removedAt)
+		end
 
 		doIskry -= dt
-		if doIskry <= 0 then
+		if doIskry <= 0 and not fellApart then
 			doIskry = 0.16 - 0.025 * poziom
 			local a, r = los(0, math.pi * 2), los(70, 130)
 			iskra(ITEM_POS.X + math.cos(a) * r, ITEM_POS.Y + math.sin(a) * r, math.random() < 0.5 and kolor or BIALY, los(5, 10))
@@ -1126,6 +1304,12 @@ function M.pokaz(rodzic, dane, opcje)
 		end
 		t += dt
 		local baza = skalaBazowa()
+		if baza ~= outlines.scale then
+			CardArt.setScale(baza, outlines)
+		end
+		if list and list.isOpen() then
+			placeList()
+		end
 		local przes, kat, uniesienie = CFrame.identity, 0, 0
 
 		if faza == "wejscie" or faza == "czeka" then -- podskoki i kołysanie przed otwarciem
@@ -1215,9 +1399,14 @@ function M.pokaz(rodzic, dane, opcje)
 	skalaOkna.Scale = 0.6 * skalaBazowa()
 	ustawSkrzynie(CFrame.new(), 0)
 	polaczenie = RunService.Heartbeat:Connect(klatka)
-	waitSound = graj("beforeOpen")
-	if waitSound then
-		waitSound.Looped = true
+	if opcje.revealed then
+		open()
+		skip()
+	else
+		waitSound = graj("beforeOpen")
+		if waitSound then
+			waitSound.Looped = true
+		end
 	end
 	calosc.Destroying:Connect(function()
 		if polaczenie.Connected then

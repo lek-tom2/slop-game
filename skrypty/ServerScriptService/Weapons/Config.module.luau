@@ -25,4 +25,42 @@ return {
 		turnTime = 0.5, -- one turn of the hand; upgrades of the attack speed shorten it
 		lead = 16, -- studs per second the enemies run towards the player: the clock opens where they will be, not where they are
 	},
+	-- stabs through everyone in a line and comes back; more projectiles = more spears at the same time, each at its own enemy
+	Spear = {
+		name = "Spear",
+		damage = 16,
+		cooldown = 1.15,
+		count = 1,
+		maxCount = 5, -- the look has places for 5
+		reach = 16, -- from the player to its point at the end of a stab
+		width = 0.7, -- half of the width of the blade
+		stabTime = 0.1, -- from the player to the end; upgrades of the attack speed shorten it too, but less
+	},
+	-- flies at the nearest enemy and hits one; more projectiles = more shurikens, each at its own enemy; a card can make it bounce
+	Shuriken = {
+		name = "Shuriken",
+		damage = 10,
+		cooldown = 0.7,
+		count = 1,
+		maxCount = 5,
+		bounces = 0, -- how many more enemies it hits, one after another
+		jump = 17, -- a bounce goes at an enemy at most this far away
+		range = 27, -- thrown at an enemy at most this far away
+		flight = 34, -- and gone after this way
+		speed = 82, -- studs per second
+		width = 0.7, -- half of its width
+	},
+	-- stops in the first enemy, a card can make it go through more of them; more projectiles = more cards, each at its own enemy
+	Cards = {
+		name = "Cards",
+		damage = 10,
+		cooldown = 0.7,
+		count = 1,
+		maxCount = 5,
+		pierce = 0, -- through how many enemies it goes before it stops in the next one
+		range = 25,
+		flight = 34,
+		speed = 60,
+		width = 0.7,
+	},
 }

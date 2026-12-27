@@ -9,6 +9,8 @@ local templates = RS:WaitForChild("WeaponMeshes")
 export type Model = {
 	part: MeshPart,
 	look: SurfaceAppearance?,
+	trail: Trail?, -- the light it leaves behind
+	ends: { [Attachment]: Vector3 }, -- both sides of the trail at scale 1
 	middle: Vector3, -- of the part, in the space of the model at scale 1
 	size: Vector3, -- of the part at scale 1
 	scale: number,
@@ -47,8 +49,14 @@ end
 ---------------------------------------------------------------- models
 function Art.model(name: string): Model
 	local part = templates:WaitForChild(name):Clone() :: MeshPart
+	local ends = {}
+	for _, child in part:GetChildren() do
+		if child:IsA("Attachment") then
+			ends[child] = child.Position
+		end
+	end
 	return {
-		part = part, look = part:FindFirstChildOfClass("SurfaceAppearance"),
+		part = part, look = part:FindFirstChildOfClass("SurfaceAppearance"), trail = part:FindFirstChildOfClass("Trail"), ends = ends,
 		middle = part:GetAttribute("Middle") :: Vector3, size = part.Size, scale = 1, glow = 1,
 	}
 end
@@ -58,8 +66,26 @@ function Art.place(model: Model, frame: CFrame, scale: number): CFrame
 	if math.abs(model.scale - scale) > 1e-4 then
 		model.scale = scale
 		model.part.Size = model.size * scale
+		for attachment, position in model.ends do
+			attachment.Position = position * scale
+		end
 	end
 	return frame * CFrame.new(model.middle * scale)
+end
+
+function Art.show(model: Model, visible: boolean)
+	local transparency = if visible then 0 else 1
+	if model.part.Transparency ~= transparency then
+		model.part.Transparency = transparency
+	end
+end
+
+-- Whether the model leaves light behind. What is already in the air disappears by itself.
+function Art.shine(model: Model, on: boolean)
+	local trail = model.trail
+	if trail and trail.Enabled ~= on then
+		trail.Enabled = on
+	end
 end
 
 -- how much the bright places of the model shine, 1 = a little

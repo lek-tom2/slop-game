@@ -7,6 +7,7 @@ local RS = game:GetService("ReplicatedStorage")
 local WeaponMotion = require(RS:WaitForChild("WeaponMotion")) :: any
 local Art = require(script.Parent:WaitForChild("Art")) :: any
 local Effects = require(script.Parent:WaitForChild("Effects")) :: any
+local part = WeaponMotion.part
 
 local TAU = 2 * math.pi
 local RADIUS = 11.4 -- studs, of the models
@@ -16,8 +17,7 @@ local LINGER = 0.13 -- the trail falls apart so long after the turn
 local CLOSE = 0.24 -- and so long the whole clock
 local TAIL = 0.42 -- the trail shows where the hand was in this last part of the turn
 local LONGEST = 3.25 -- radians, the trail in its frames 0-9; in 10-15 it falls apart
-local LATE, EARLY = 0.25, 0.06 -- the news about a hit comes at most this much after the turn or before it
-local EDGE = 2.5 -- studs: enemies are drawn a moment late, so one that has just been hit may still be seen outside
+local EDGE = 5 -- studs: from the edge of a clock to the middle of an enemy it may still have hit
 local MOST = 14 -- clocks drawn at once; what is above that still hurts, but nobody would see it in such a crowd
 
 type Set = { face: any, long: any, short: any, trail: any, wave: any, fade: any }
@@ -36,17 +36,6 @@ local home: Instance
 local spare: { Set } = {}
 local open: { Open } = {}
 
-local function part(x: number, from: number, to: number): number
-	return math.clamp((x - from) / (to - from), 0, 1)
-end
-
-local function show(model: any, visible: boolean)
-	local transparency = if visible then 0 else 1
-	if model.part.Transparency ~= transparency then
-		model.part.Transparency = transparency
-	end
-end
-
 local function newSet(): Set
 	local set = {
 		face = Art.model("ClockFace"), long = Art.model("LongHand"), short = Art.model("ShortHand"),
@@ -56,7 +45,7 @@ local function newSet(): Set
 		thing.part.Parent = home
 	end
 	for _, model in { set.face, set.long, set.short } do
-		show(model, false)
+		Art.show(model, false)
 		model.part.CastShadow = false
 	end
 	return set
@@ -84,7 +73,7 @@ end
 local function close(clock: Open)
 	local set = clock.set
 	for _, model in { set.face, set.long, set.short } do
-		show(model, false)
+		Art.show(model, false)
 	end
 	for _, flat in { set.trail, set.wave, set.fade } do
 		Art.frame(flat, nil)
@@ -137,7 +126,7 @@ function Clock.update(dt: number, move: (BasePart, CFrame) -> ())
 			particles(clock, before, full, turned)
 		end
 
-		show(set.face, off == 0)
+		Art.show(set.face, off == 0)
 		if off == 0 then
 			Art.glow(set.face, 1 + 0.7 * (1 - part(x, 0, 0.25)))
 			move(set.face.part, Art.place(set.face, place * CFrame.new(0, level, 0) * CFrame.Angles(0, 1.5 * (1 - on) ^ 3, 0), scale))
@@ -150,8 +139,8 @@ function Clock.update(dt: number, move: (BasePart, CFrame) -> ())
 
 		local handScale = scale * math.max(0.05, 1 - off)
 		local hand = place * CFrame.new(0, HAND, 0) * CFrame.Angles(0, -turned, 0)
-		show(set.long, true)
-		show(set.short, true)
+		Art.show(set.long, true)
+		Art.show(set.short, true)
 		Art.glow(set.long, if u > 0 and u < 1 then 1.8 else 1)
 		move(set.long.part, Art.place(set.long, hand, handScale))
 		move(set.short.part, Art.place(set.short, place * CFrame.new(0, SHORT_HAND, 0) * CFrame.Angles(0, clock.short, 0), handScale))
@@ -177,35 +166,23 @@ function Clock.update(dt: number, move: (BasePart, CFrame) -> ())
 	end
 end
 
--- What a clock does to an enemy in this place, as in Scythe.blow; nil = no clock could have hit it.
-function Clock.blow(enemy: Vector3, radius: number): any
-	local best, bestAngle, bestAge = nil, 0, math.huge
+-- which way a hand went through an enemy in this place; nil = there is no clock any more
+function Clock.direction(enemy: Vector3): Vector3?
+	local best, bestAge = nil, math.huge
 	for _, clock in open do
-		local over = clock.openTime + clock.time
-		if clock.age >= clock.openTime - EARLY and clock.age < over + LATE then
-			local place = clock.place
-			local to = place:PointToObjectSpace(enemy)
-			if math.sqrt(to.X * to.X + to.Z * to.Z) < clock.radius + radius + EDGE then
-				local angle = math.atan2(to.X, -to.Z) % TAU
-				local turned = WeaponMotion.turn((clock.age - clock.openTime) / clock.time) * TAU
-				-- of two clocks it is the one whose hand has just passed here
-				local age = if turned >= angle - 0.4 then turned - angle else TAU
-				if age < bestAge then
-					best, bestAngle, bestAge = clock, angle, age
-				end
+		local place = clock.place
+		local to = place:PointToObjectSpace(enemy)
+		if math.sqrt(to.X * to.X + to.Z * to.Z) < clock.radius + EDGE then
+			local angle = math.atan2(to.X, -to.Z) % TAU
+			local turned = WeaponMotion.turn((clock.age - clock.openTime) / clock.time) * TAU
+			-- of two clocks it is the one whose hand has just passed here
+			local age = if turned >= angle - 0.4 then turned - angle else TAU
+			if age < bestAge then
+				best, bestAge = place.RightVector * math.cos(angle) - place.LookVector * math.sin(angle), age
 			end
 		end
 	end
-	if not best then
-		return nil
-	end
-	local place, c, s = best.place, math.cos(bestAngle), math.sin(bestAngle)
-	local out = place.RightVector * s + place.LookVector * c
-	return {
-		push = (place.RightVector * c - place.LookVector * s) * 10 + Vector3.new(0, 5, 0),
-		normal = (Vector3.yAxis + out * 0.22).Unit,
-		sparks = "Star", pixels = "GoldUp",
-	}
+	return best
 end
 
 return Clock

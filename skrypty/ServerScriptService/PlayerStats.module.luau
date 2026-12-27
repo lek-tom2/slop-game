@@ -188,7 +188,8 @@ function PlayerStats.heal(player: Player, hp: number)
 end
 
 -- bonus = what only this weapon has: { critChance = 0.1, critDamage = 0.5 }, both can be missing
-export type Bonus = { critChance: number?, critDamage: number? }
+-- weapon = its name in RS.MobSignals.WEAPONS, so that the players draw this hit in the right way
+export type Bonus = { critChance: number?, critDamage: number?, weapon: string? }
 function PlayerStats.rollDamage(player: Player, base: number, bonus: Bonus?): (number, boolean)
 	local more: Bonus = bonus or {}
 	local damage = base * PlayerStats.damage(player)
@@ -202,7 +203,7 @@ end
 -- base = damage of the weapon itself. Hitting an enemy that is already dead does nothing.
 function PlayerStats.hit(player: Player, mob: BasePart, base: number, bonus: Bonus?): (number, boolean)
 	local damage, crit = PlayerStats.rollDamage(player, base, bonus)
-	if Moby.obrazenia(mob, damage, player, crit) == nil then
+	if Moby.obrazenia(mob, damage, player, crit, bonus and bonus.weapon) == nil then
 		return 0, false
 	end
 	PlayerStats.heal(player, PLAYER.lifestealHeal * PlayerStats.times(PlayerStats.total(player, "lifesteal")))

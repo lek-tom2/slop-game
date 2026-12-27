@@ -61,8 +61,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
   - dzida: dźga z gracza przez kilka mobów i wraca, nikt jej nie rzuca. Ma być mniejsza niż na pierwszym podglądzie. Liczba pocisków to liczba dzid naraz, a każda może iść w innego moba;
   - shuriken: zwykły, nie dzieli się na mniejsze. Więcej pocisków to więcej shurikenów. Ma mieć ulepszenie, dzięki któremu odbija się między przeciwnikami;
   - karty: zwykły rzut. Na początku nikogo nie przebijają, a ulepszenie daje coraz więcej przebitych przeciwników. Każda karta może lecieć w innego przeciwnika. Wróg zabity kartą rozdziela się na pół.
-- Kosę i zegar właściciel przyjął i kazał dodać do gry pierwsze (27.12.2026). Wygląd ma zostać taki jak na przyjętym podglądzie: modele, smugi, pył, iskry i wrogowie rozcinani na pół. Wygląd dzidy, shurikena i kart też przyjął, ale w grze ich jeszcze nie ma.
-- AI dobrało przy broniach, można to zmieniać w panelu BALANCE: wszystkie liczby broni, wartości ich kart i najwyżej 10 kart na broń. Wybór AI jest też to, że bieg zaczyna się z kosą i że między cięciami kosa wisi przy prawej ręce (na podglądzie zasłaniałaby wrogów).
+- Kosę i zegar właściciel przyjął i kazał dodać do gry pierwsze (27.12.2026). Wygląd ma zostać taki jak na przyjętym podglądzie: modele, smugi, pył, iskry i wrogowie rozcinani na pół. Wygląd dzidy, shurikena i kart przyjął tego samego dnia i też kazał je dodać.
+- AI dobrało przy broniach, można to zmieniać w panelu BALANCE: wszystkie liczby broni, wartości ich kart i najwyżej 10 kart na broń. Naraz może być najwyżej 10 zegarów, a dzid, shurikenów i kart po 5. Wybór AI jest też to, że bieg zaczyna się z kosą i że między cięciami kosa wisi przy prawej ręce (na podglądzie zasłaniałaby wrogów). Z tego samego powodu shurikeny czekają za nogami gracza, a dzidy z lewej strony. Shuriken odbija się do najbliższego wroga, którego sam jeszcze nie trafił. Zabity dzidą albo shurikenem leci do tyłu w całości i rozsypuje się.
 - Exp, levele, moby, skrzynie i przedmioty ze skrzyń zostały. Tak AI odczytało tę prośbę. Zasady niżej dotyczą też nowych broni i kart.
 - Pisma (w grze scrolls) to karty z czystymi statystykami, które dostaje się tylko za levele. To nie bronie i nie przedmioty ze skrzyń (właściciel, 27.12.2026). Jest ich 15: obrażenia, szybkość ataku, szansa na kryt, obrażenia z kryta, szybkość biegu, liczba pocisków, wampiryzm, tarcza, pancerz, maksymalne HP, regeneracja HP, więcej złota, więcej expa, trudność i szczęście. Każde ma swoją ikonkę: zwój papieru ze znakiem statystyki, który zawsze cały mieści się na papierze (właściciel, 27.12.2026).
 - Karty mają jakości jak przedmioty ze skrzyń: uncommon, rare, epic i legendary. Lepsza daje większe liczby albo więcej statystyk naraz (właściciel, 26.12.2026). Więcej pocisków na karcie broni może trafić się już na uncommon, to jego własny przykład.
@@ -108,7 +108,10 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wokół przedmiotu nie ma kwadratu, tylko obwódka w kolorze rzadkości. Common jest zielony.
 - Nad skrzynią nie ma ceny, jest na górnym pasku.
 - Dźwięki wybiera właściciel. Nie dobieraj własnych.
-- Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i DROP nie mają dźwięku i od razu ucinają muzykę. Dźwięki skrzyni grają na 70% pierwszej głośności (0,245, a `itemLoop` 0,084).
+- Dźwięk przed OPEN gra raz w całości, a potem powtarza się bez przerwy od 1/3. TAKE i REMOVE (dawniej DROP) nie mają dźwięku i od razu ucinają muzykę. Dźwięki skrzyni grają na 70% pierwszej głośności (0,245, a `itemLoop` 0,084).
+- W oknie skrzyni są tylko dwa przyciski, REMOVE i TAKE, takie same jak pod kartami. REMOVE działa jak przy kartach: przedmiot nie wypadnie już do końca biegu. Użycia REMOVE są wspólne, więc użyte przy kartach ubywa też w skrzyni i odwrotnie (właściciel, 27.12.2026).
+- Tego, że REMOVE najpierw pokazuje listę szans, gdy jego następne użycie jest kupione albo trzeba je kupić, wymagają zasady Robloxa o płatnym losowaniu. Nie usuwaj tego.
+- AI dobrało przy REMOVE w skrzyni: przedmioty, które gracz już ma, zostają, ostatniego możliwego przedmiotu nie da się wyrzucić, a przed zamknięciem okna przedmiot dostaje krzyżyk i rozpada się na piksele. Można to zmieniać.
 
 ## Liczby obrażeń
 
