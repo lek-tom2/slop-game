@@ -26,14 +26,8 @@ local MODELS: { [string]: any } = {
 		mesh = 87635163099296, picture = 94208638849653, glow = 129522175019962, middle = Vector3.zero,
 		trail = { picture = 125807422690847, from = Vector3.new(0, 0, 1.4), to = Vector3.new(0, 0, -1.4), time = 0.13 },
 	},
-	Flask = { mesh = 0, picture = 0, glow = 0, middle = Vector3.new(0, 0.88, 0.1629) },
-	FlaskGlass = { mesh = 0, picture = 0, clear = 0.3, middle = Vector3.new(0, 0.52, 0) }, -- clear = one sees through it
-	Boulder = { mesh = 0, picture = 0, glow = 0, middle = Vector3.new(0.1066, 0.0398, 0.0211) },
-	Revolver = { mesh = 0, picture = 0, glow = 0, middle = Vector3.new(0, -0.8635, -0.7976) },
-	RevolverDrum = { mesh = 0, picture = 0, glow = 0, middle = Vector3.zero },
-	RevolverHammer = { mesh = 0, picture = 0, glow = 0, middle = Vector3.new(0, 0.5535, 0.2371) },
-	Bullet = { mesh = 0, picture = 0, glow = 0, middle = Vector3.new(0, 0, -0.06) },
-	MoonBlade = { mesh = 0, picture = 0, glow = 0, middle = Vector3.new(0.0067, 0, -0.5335) },
+	Flask = { mesh = 139251858730421, picture = 107020982118768, glow = 130821443401493, middle = Vector3.new(0, 0.88, 0.1629) },
+	FlaskGlass = { mesh = 138204182221474, picture = 108100862293629, clear = 0.3, middle = Vector3.new(0, 0.52, 0) }, -- clear = one sees through it
 	-- halves of killed enemies: they get the picture of the living one. whole = height of the mesh before it was cut
 	SlimeTop = { mesh = 122843747679513, middle = Vector3.new(-0.0036, 0.3459, 0.0172), whole = 1.7767 },
 	SlimeBottom = { mesh = 139081527225834, middle = Vector3.new(0, -0.349, 0), whole = 1.7767 },
@@ -52,7 +46,7 @@ local PICTURES = {
 	ClockTrail = { picture = 100005333319735, size = 22.4, cell = 64, columns = 4, sides = { "Top" } },
 	ClockWave = { picture = 110960444217465, size = 27.2, cell = 64, columns = 4, sides = { "Top" } },
 	ClockFade = { picture = 74833856349072, size = 24, cell = 256, columns = 2, sides = { "Top" } },
-	Acid = { picture = 0, size = 17.2, cell = 64, columns = 4, sides = { "Top" } }, -- puddle: 0-7 bubbles, 8-13 falls apart, 16-23 the wave
+	Acid = { picture = 96085028132438, size = 17.2, cell = 64, columns = 4, sides = { "Top" } }, -- puddle: 0-7 bubbles, 8-13 falls apart, 16-23 the wave
 }
 local FAR = 220 -- studs from the camera; farther away the fog begins, and it does not cover these pictures
 
