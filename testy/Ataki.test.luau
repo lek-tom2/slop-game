@@ -378,9 +378,9 @@ function tests.a_real_attack_uses_the_one_sum()
 	-- the same with every hit a crit
 	config.PLAYER.critChance = 1
 	PlayerStats.addCard(player, "CritDamage", 4, { "critDamage" }) -- 30% of 2
-	PlayerStats.addCard(player, "Scythe", 4, { "critDamage" }) -- 37.5% of 2
+	PlayerStats.addCard(player, "Scythe", 4, { "critDamage" }) -- 38% of 2
 	run(1)
-	near(e.hits[2].damage, 40 * 2 * (1 + 0.3 + 0.375))
+	near(e.hits[2].damage, 40 * 2 * (1 + 0.3 + 0.38))
 	assert(e.hits[2].crit == true)
 end
 

@@ -112,7 +112,7 @@ B.UPGRADES = {
 		text = "One fast cut through everyone in front of you",
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
-			critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.125, 0.2, 0.25, 0.375 },
+			critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
 		},
 	},
 	Clock = {
@@ -130,7 +130,7 @@ B.UPGRADES = {
 		words = { projectiles = "+{projectiles|spear}" },
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
-			projectiles = { 1, 1, 1, 2 }, critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.125, 0.2, 0.25, 0.375 },
+			projectiles = { 1, 1, 1, 2 }, critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
 		},
 	},
 	Shuriken = {
@@ -139,7 +139,7 @@ B.UPGRADES = {
 		words = { projectiles = "+{projectiles|shuriken}" },
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, bounces = { 1, 1, 2, 3 },
-			projectiles = { 1, 1, 1, 2 }, critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.125, 0.2, 0.25, 0.375 },
+			projectiles = { 1, 1, 1, 2 }, critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
 		},
 	},
 	Cards = {
@@ -149,7 +149,7 @@ B.UPGRADES = {
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
 			pierce = { 1, 1, 2, 3 }, projectiles = { 1, 1, 1, 2 },
-			critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.125, 0.2, 0.25, 0.375 },
+			critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
 		},
 	},
 } :: { [string]: any }
