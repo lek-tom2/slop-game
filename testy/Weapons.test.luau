@@ -137,6 +137,27 @@ function tests.scythe_goes_from_one_side_to_the_other_and_changes_the_side()
 	end
 end
 
+function tests.size_makes_the_scythe_longer_but_not_wider()
+	local edge = Config.Scythe.arc / 2
+	for _, size in { 1, 1.5, 3 } do
+		local reach = Config.Scythe.reach * size
+		local hit = { around(0, 6), around(0, reach), around(edge - 3, reach), around(3 - edge, reach) }
+		local missed = { around(20, reach + 4), around(edge + 12, reach), around(-edge - 12, reach), around(180, 6) }
+		local all = table.clone(hit)
+		table.move(missed, 1, #missed, #all + 1, all)
+		hit[1].Position = Vector3.new(5, 2.5, 0) -- the nearest one, the cut goes towards it
+		local t = setup(all, { size = size })
+		t.once()
+		near(t.shown[1].arc, math.rad(Config.Scythe.arc))
+		for i, e in hit do
+			assert(e.hits == 1, `size {size}, inside {i}: {e.hits} hits`)
+		end
+		for i, e in missed do
+			assert(e.hits == 0, `size {size}, outside {i}: {e.hits} hits`)
+		end
+	end
+end
+
 function tests.scythe_hits_when_the_blade_is_there()
 	-- the blade as the players see it
 	local Motion = require("WeaponMotion")

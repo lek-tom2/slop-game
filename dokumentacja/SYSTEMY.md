@@ -137,7 +137,7 @@ Gracz odsyła `"zabierz"` (TAKE), `"remove"` albo `"buy"`, czyli prośbę o okno
 
 Liczy, kiedy broń atakuje i kogo trafia. Liczby bez ulepszeń są w module `Config` w środku, ulepszenia pochodzą z `PlayerStats`, a wygląd robi u każdego gracza `WeaponsView`. Moduł nie wczytuje `Moby`, `Mapa` ani `PlayerStats`, tylko dostaje ich funkcje w `Weapons.new`, dlatego da się go testować osobno.
 
-- **Kosa:** jedno szybkie cięcie łukiem (156°) w stronę najbliższego wroga, na zmianę z prawej i z lewej. Każdy obrywa raz, w chwili, gdy ostrze minie jego środek. Cięcie idzie za graczem i pochyla się na rampie.
+- **Kosa:** jedno szybkie cięcie łukiem (156°) w stronę najbliższego wroga, na zmianę z prawej i z lewej. Każdy obrywa raz, w chwili, gdy ostrze minie jego środek. Cięcie idzie za graczem i pochyla się na rampie. Rozmiar tylko wydłuża kosę: kąt jest zawsze ten sam i nic z niej nie wychodzi poza obszar, w którym trafia.
 - **Zegar:** otwiera się w losowym miejscu wśród wrogów, wskazówka robi jeden obrót i tnie każdego w środku raz, a potem zegar znika. Kilka zegarów staje w różnych miejscach, dopóki jest tyle miejsc. Moby na niego nie patrzą, zawsze idą na gracza, dlatego otwiera się tam, gdzie wróg za chwilę będzie (`lead`). Na rampie leży równo z ziemią.
 - **Dzida:** dźga od gracza przez wszystkich w jednej linii i wraca. Więcej pocisków to więcej dzid naraz, każda w stronę innego wroga. Dopiero gdy dzid jest więcej niż wrogów, kilka dźga obok siebie.
 - **Shuriken:** leci prosto w wroga i trafia jednego. Ulepszenie `bounces` każe mu potem skakać do następnych, najwyżej na `jump` studów, i nigdy drugi raz do tego samego. Skok zawsze trafia, bo shuriken leci za swoim wrogiem.
