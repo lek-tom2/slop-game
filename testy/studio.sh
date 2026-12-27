@@ -37,7 +37,7 @@ KONIEC
 if [ "$1" = Ataki ]; then
 	tr -d '\r' < testy/swiat.luau
 	for name in GolemConfig MovementConfig MobyWychodzenie; do module $name $RS/$name.module.luau; done
-	for name in BalanceConfig PlayerStats PlayerShield Loot Balance; do module $name $SSS/$name.module.luau; done
+	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Balance; do module $name $SSS/$name.module.luau; done
 	module Ataki $SSS/Ataki.server.luau
 fi
 module WeaponMotion $RS/WeaponMotion.module.luau

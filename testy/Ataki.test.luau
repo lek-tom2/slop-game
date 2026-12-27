@@ -94,6 +94,29 @@ function tests.no_shooting_stops_only_new_attacks()
 	assert(#e.hits == 2, #e.hits)
 end
 
+function tests.the_odds_list_knows_the_weapons()
+	freshWorld()
+	local player = join()
+	local function odds()
+		local sum, groups = 0, {}
+		for _, group in require("LootOdds").list(player) do
+			sum += tonumber(string.match(group.chance, "[%d%.]+")) :: number
+			groups[group.name] = {}
+			for _, card in group.cards do
+				groups[group.name][card.name] = card
+			end
+		end
+		near(sum, 100, 0.01)
+		return groups
+	end
+	local groups = odds()
+	assert(groups["New weapon"].Clock and not groups["New weapon"].Scythe, "the clock is not a new weapon")
+	assert(string.find(groups.Uncommon.Scythe.text, "damage") and not groups.Uncommon.Clock)
+	take(player, "Clock")
+	groups = odds()
+	assert(not groups["New weapon"] and groups.Uncommon.Clock, "there is no other weapon to get")
+end
+
 function tests.a_dead_player_does_not_attack_and_a_new_life_starts_again()
 	freshWorld()
 	local player = join()

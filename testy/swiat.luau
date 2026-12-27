@@ -133,6 +133,15 @@ end
 function MODULES.GolemBrain()
 	return {}
 end
+function MODULES.Purchases() -- nothing is sold in the tests and nobody has bought anything
+	local nothing = function() end
+	return {
+		start = nothing, offer = nothing, prompt = nothing, spend = nothing,
+		left = function()
+			return 0
+		end,
+	}
+end
 function MODULES.ModelSkrzyni()
 	return {
 		SZER = 4, GLEB = 3, WYS_KORPUSU = 2, WYS_CALA = 3, KAT_OTWARCIA = 1, czesc = function() end,
