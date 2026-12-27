@@ -380,8 +380,8 @@ levelUp.OnServerEvent:Connect(function(g, what, number)
 		sendCards(g)
 		return
 	end
-	if what == "remove" then
-		s.removed[card.id] = true
+	if what == "remove" and PlayerStats.cardLevel(g, card.id) == 0 then
+		s.removed[card.id] = true -- a card he already has stays in the run, so with it REMOVE does the same as SKIP
 	end
 	closeCards(g)
 end)

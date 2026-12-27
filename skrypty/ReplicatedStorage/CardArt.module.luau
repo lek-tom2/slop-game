@@ -17,6 +17,7 @@ export type Data = {
 	typ: string, -- "bron" or "ulepszenie"
 	tytul: string,
 	opis: string, -- one line for every stat
+	level: number, -- which time he takes it, 1 = he does not have it yet
 	icon: string?,
 	rarity: string?, -- a card that gives a new weapon has no quality
 	color: Color3?,
