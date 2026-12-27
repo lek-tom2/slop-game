@@ -1,10 +1,10 @@
 --!strict
--- StarterPlayerScripts.WeaponsView.Art: copies of the models and flat pictures from ReplicatedStorage.WeaponModels.
--- budowanie/WeaponModels.build.luau makes them in the editor and writes into their attributes how to use them.
+-- StarterPlayerScripts.WeaponsView.Art: copies of the models and flat pictures from ReplicatedStorage.WeaponMeshes.
+-- budowanie/WeaponMeshes.build.luau makes them in the editor and writes into their attributes how to use them.
 local ContentProvider = game:GetService("ContentProvider")
 local RS = game:GetService("ReplicatedStorage")
 
-local templates = RS:WaitForChild("WeaponModels")
+local templates = RS:WaitForChild("WeaponMeshes")
 
 export type Model = {
 	part: MeshPart,

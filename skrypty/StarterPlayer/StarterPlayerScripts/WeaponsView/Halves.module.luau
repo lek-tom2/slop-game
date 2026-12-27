@@ -2,7 +2,7 @@
 -- StarterPlayerScripts.WeaponsView.Halves: an enemy killed by a blade is cut in two. The upper half flies off, the lower one
 -- stays, then both fall apart into pixels.
 -- An enemy with bones is torn at the waist: the bone of the trunk carries the arms and the head away, so this needs no new
--- models. The slime has no waist, for it WeaponModels has the two halves of its mesh.
+-- models. The slime has no waist, for it WeaponMeshes has the two halves of its mesh.
 local UserInputService = game:GetService("UserInputService")
 local Art = require(script.Parent:WaitForChild("Art")) :: any
 local Effects = require(script.Parent:WaitForChild("Effects")) :: any

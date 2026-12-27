@@ -1,5 +1,5 @@
--- Run by hand in the editor: makes ReplicatedStorage.WeaponModels, the models and flat pictures of the weapons.
--- StarterPlayerScripts.WeaponsView draws copies of them. Safe to run again.
+-- Run by hand in the editor: makes ReplicatedStorage.WeaponMeshes, the models and flat pictures of the weapons.
+-- StarterPlayerScripts.WeaponsView draws copies of them. Safe to run again: it takes away only what it has made itself.
 -- Meshes and pictures are uploaded to the group ("ScytheModel", "ScythePicture", "ScytheGlow" and so on).
 -- The models have to stand ready in the place, because a running game may not put a glow picture on a model.
 -- The flat pictures are on SurfaceGuis: they are always bright, and a glowing Decal is not drawn before the place is saved.
@@ -25,8 +25,13 @@ local PICTURES = {
 }
 local FAR = 220 -- studs from the camera; farther away the fog begins, and it does not cover these pictures
 
+local NAME, MARK = "WeaponMeshes", "budowanie/WeaponMeshes.build"
+local old = RS:FindFirstChild(NAME)
+assert(not old or old:GetAttribute("MadeBy") == MARK, `ReplicatedStorage has another {NAME}, nothing was changed`)
+
 local folder = Instance.new("Folder")
-folder.Name = "WeaponModels"
+folder.Name = NAME
+folder:SetAttribute("MadeBy", MARK)
 
 local function still(part: BasePart, name: string)
 	part.Name = name
@@ -67,9 +72,8 @@ for name, flat in PICTURES do
 	still(part, name)
 end
 
-local old = RS:FindFirstChild("WeaponModels")
 if old then
 	old:Destroy()
 end
 folder.Parent = RS
-return `WeaponModels: {#folder:GetChildren()} models and pictures`
+return `{NAME}: {#folder:GetChildren()} models and pictures`
