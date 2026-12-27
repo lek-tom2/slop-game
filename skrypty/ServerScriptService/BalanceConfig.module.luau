@@ -13,8 +13,7 @@ B.PLAYER = {
 	regen = 0.01, -- part of the max HP that comes back every second (StarterCharacterScripts.Health)
 	speed = 16, -- MoveSpeed; he runs RUN_SPEED (RS.MovementConfig) times this
 	critChance = 0.05, -- how often a hit of a weapon is a crit...
-	critDamage = 2, -- ...and how many times more damage it does then; cards add to both
-	lifestealHeal = 1, -- HP that comes back when lifesteal works; lifesteal itself is the chance for it with every hit
+	critDamage = 2, -- ...and how many times more damage it does then; percents of scrolls are counted from these two
 	shieldDelay = 5, -- the shield starts to come back when nothing has hit him for so many seconds...
 	shieldTime = 4, -- ...and an empty one is full again after so many more
 	maxArmor = 0.8, -- armor takes away at most this part of the damage
@@ -34,15 +33,19 @@ B.LEVELS = {
 
 ---------------------------------------------------------------- what cards and items can change
 -- Both use the same names, and SSS.PlayerStats adds everything up. Parts, 0.1 = 10%:
---   damage, attackSpeed, critChance, critDamage, speed, lifesteal, gold, luck (better cards and chest items come more often),
---   exp (more crystals), difficulty (more enemies, and they come faster); armor and cooldown (time between attacks) take their
---   part of what is left each time, so they never reach 100%
--- Numbers: health, shield, regen (HP per second), projectiles, jumps, healPerKill
+--   damage, attackSpeed, critChance, critDamage, speed, gold, luck (better cards and chest items come more often), exp (more
+--   crystals), difficulty (more enemies, and they come faster), armor (less damage taken), cooldown (less time between
+--   attacks, only from items)
+-- Numbers: health, shield, regen (HP per second), lifesteal (HP per 100 hits), projectiles, jumps, healPerKill
 -- Only for weapons: size, a part too (of all weapons from a scroll, of one weapon from its own cards)
 -- Only from the cards of a weapon, for this weapon, numbers: bounces (at how many more enemies it jumps),
 --   pierce (through how many enemies it goes before it stops)
+-- A percent of a scroll is a part of the base, never percentage points, and percents of scrolls only add up: with 5% crit chance
+-- at the start two scrolls of +100% make it 15%. A stat that is 0 at the start has no base to take a percent of, so its scroll
+-- gives a number. Armor and cooldown of items take their part of what is left each time, so they never reach 100%.
+-- The crits on the cards of a weapon are different: 0.05 there is 5 percentage points more for this weapon.
 local PERCENT = {
-	damage = true, attackSpeed = true, critChance = true, critDamage = true, speed = true, lifesteal = true, armor = true,
+	damage = true, attackSpeed = true, critChance = true, critDamage = true, speed = true, armor = true,
 	gold = true, exp = true, difficulty = true, luck = true, cooldown = true, size = true,
 }
 
@@ -68,7 +71,7 @@ B.CARD_TEXT = {
 	size = "+{size} size",
 	bounces = "+{bounces|bounce}",
 	pierce = "+{pierce} pierce",
-	lifesteal = "+{lifesteal} chance to heal with a hit",
+	lifesteal = "+{lifesteal} HP per 100 hits",
 	shield = "+{shield} shield",
 	armor = "-{armor} damage taken",
 	health = "+{health} max HP",
@@ -87,15 +90,15 @@ B.CARD_TEXT = {
 B.UPGRADES = {
 	Damage = { name = "Damage", icon = "Damage", max = 99, stats = { damage = { 0.1, 0.15, 0.2, 0.3 } } },
 	AttackSpeed = { name = "Attack Speed", icon = "AttackSpeed", max = 99, stats = { attackSpeed = { 0.08, 0.12, 0.16, 0.24 } } },
-	CritChance = { name = "Crit Chance", icon = "CritChance", max = 99, stats = { critChance = { 0.05, 0.07, 0.1, 0.15 } } },
-	CritDamage = { name = "Crit Damage", icon = "CritDamage", max = 99, stats = { critDamage = { 0.2, 0.3, 0.4, 0.6 } } },
+	CritChance = { name = "Crit Chance", icon = "CritChance", max = 99, stats = { critChance = { 1, 1.4, 2, 3 } } },
+	CritDamage = { name = "Crit Damage", icon = "CritDamage", max = 99, stats = { critDamage = { 0.1, 0.15, 0.2, 0.3 } } },
 	MoveSpeed = { name = "Move Speed", icon = "MoveSpeed", max = 99, stats = { speed = { 0.05, 0.07, 0.1, 0.15 } } },
 	Projectiles = { name = "Projectiles", icon = "Projectiles", max = 5, stats = { projectiles = { 0, 1, 2, 3 } } },
 	Size = {
 		name = "Size", icon = "Size", max = 99, words = { size = "+{size} size of all weapons" },
 		stats = { size = { 0.08, 0.12, 0.16, 0.24 } },
 	},
-	Lifesteal = { name = "Lifesteal", icon = "Lifesteal", max = 99, stats = { lifesteal = { 0.05, 0.07, 0.1, 0.15 } } },
+	Lifesteal = { name = "Lifesteal", icon = "Lifesteal", max = 99, stats = { lifesteal = { 5, 7, 10, 15 } } },
 	Shield = { name = "Shield", icon = "Shield", max = 99, stats = { shield = { 10, 15, 20, 30 } } },
 	Armor = { name = "Armor", icon = "Armor", max = 99, stats = { armor = { 0.05, 0.07, 0.1, 0.15 } } },
 	MaxHP = { name = "Max HP", icon = "MaxHP", max = 99, stats = { health = { 20, 30, 40, 60 } } },

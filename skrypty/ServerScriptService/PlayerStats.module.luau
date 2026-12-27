@@ -103,19 +103,8 @@ local function fromItems(run: Run, stat: string): number
 	return sum
 end
 
--- The other way of adding: each one takes its part of what is still left (armor, shorter pauses). Returns what is left at the end.
-local function leftByScrolls(run: Run, stat: string): number
-	local left = 1
-	for id, card in run.cards do
-		local counts, values = card.got[stat], UPGRADES[id].stats[stat]
-		if counts and values and not UPGRADES[id].weapon then
-			for quality, count in counts do
-				left *= (1 - values[quality]) ^ count
-			end
-		end
-	end
-	return left
-end
+-- The other way of adding, only for items: each one takes its part of what is still left (armor, shorter pauses). Returns what is
+-- left at the end.
 local function leftByItems(run: Run, stat: string): number
 	local left = 1
 	for id, count in run.items do
@@ -139,6 +128,8 @@ function PlayerStats.cardLevel(player: Player, id: string): number
 	return if card then card.level else 0
 end
 
+-- Percents of scrolls are counted from the base and only add up: two scrolls of +10% are always +20% of what he had at the start.
+
 -- how many times more damage, attacks, speed and gold
 function PlayerStats.damage(player: Player): number
 	local run = PlayerStats.run(player)
@@ -146,7 +137,7 @@ function PlayerStats.damage(player: Player): number
 end
 function PlayerStats.attackSpeed(player: Player): number
 	local run = PlayerStats.run(player)
-	return math.max(0.01, 1 + fromScrolls(run, "attackSpeed") + fromItems(run, "attackSpeed")) / (leftByScrolls(run, "cooldown") * leftByItems(run, "cooldown"))
+	return math.max(0.01, 1 + fromScrolls(run, "attackSpeed") + fromItems(run, "attackSpeed")) / leftByItems(run, "cooldown")
 end
 function PlayerStats.size(player: Player): number -- of everything that his weapons do and throw
 	return math.max(0.1, 1 + PlayerStats.total(player, "size"))
@@ -159,14 +150,14 @@ function PlayerStats.gold(player: Player): number
 end
 
 function PlayerStats.critChance(player: Player): number
-	return PLAYER.critChance + PlayerStats.total(player, "critChance")
+	return PLAYER.critChance * math.max(0, 1 + PlayerStats.total(player, "critChance"))
 end
 function PlayerStats.critDamage(player: Player): number
-	return PLAYER.critDamage + PlayerStats.total(player, "critDamage")
+	return PLAYER.critDamage * math.max(0, 1 + PlayerStats.total(player, "critDamage"))
 end
 function PlayerStats.armor(player: Player): number -- part of the damage that it takes away
 	local run = PlayerStats.run(player)
-	return math.min(1 - leftByScrolls(run, "armor") * leftByItems(run, "armor"), PLAYER.maxArmor)
+	return math.min(1 - (1 - fromScrolls(run, "armor")) * leftByItems(run, "armor"), PLAYER.maxArmor)
 end
 function PlayerStats.maxHealth(player: Player): number
 	return math.max(1, math.round(PLAYER.health + PlayerStats.total(player, "health")))
@@ -210,7 +201,7 @@ function PlayerStats.hit(player: Player, mob: BasePart, base: number, bonus: Bon
 	if Moby.obrazenia(mob, damage, player, crit, bonus and bonus.weapon) == nil then
 		return 0, false
 	end
-	PlayerStats.heal(player, PLAYER.lifestealHeal * PlayerStats.times(PlayerStats.total(player, "lifesteal")))
+	PlayerStats.heal(player, PlayerStats.times(PlayerStats.total(player, "lifesteal") / 100)) -- it is HP per 100 hits
 	return damage, crit
 end
 
