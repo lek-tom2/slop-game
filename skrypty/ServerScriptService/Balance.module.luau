@@ -351,6 +351,8 @@ local WEAPON = {
 	{ "lead", "AIMS AHEAD OF ENEMIES AT", "STUDS/S", 0, 200 },
 	{ "flightTime", "IN THE AIR FOR", "S", 0.05, 10 },
 	{ "gap", "ONE AFTER ANOTHER EVERY", "S", 0, 10 },
+	{ "orbit", "FROM THE PLAYER", "STUDS", 1, 100 },
+	{ "spin", "GOES ROUND AT", "RAD/S", 0.1, 20 },
 	{ "duration", "STAYS FOR", "S", 0.1, 600 },
 	{ "tick", "HURTS THE SAME ENEMY EVERY", "S", 0.05, 60 },
 	{ "speed", "FLIES AT", "STUDS/S", 1, 1000 },

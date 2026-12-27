@@ -16,6 +16,7 @@ function MODULES.Art()
 		model = function(name)
 			local new = thing(models)
 			new.name = name
+			new.visible = string.sub(name, -5) ~= "Track" -- a part that nobody sees
 			return new
 		end,
 		flat = function()
@@ -45,6 +46,9 @@ function MODULES.Effects()
 	return { emit = function() end }
 end
 local Scythe, Spear, Flying, Flask = require("Scythe"), require("Spear"), require("Flying"), require("Flask")
+local Boulders = require("Boulders")
+Boulders.map = Instance.new("Folder") -- no floor: then it is 3 studs under the player
+Boulders.map.Parent = Instance.new("Folder")
 
 local function seen(): number
 	local count = 0
@@ -70,6 +74,13 @@ local function stab(count: number): any
 		spears[i] = { direction = CFrame.Angles(0, i, 0).LookVector, offset = Vector3.zero }
 	end
 	return { reach = 16, time = 0.1, spears = spears }
+end
+local function ring(more): any
+	local look = { count = 2, angle = 1, spin = 4, orbit = 7, size = 1, time = 2, goesOn = false, stays = false }
+	for key, value in more or {} do
+		look[key] = value
+	end
+	return look
 end
 -- draws until nothing is seen and returns the seconds it took
 local function untilGone(draw: () -> (), limit: number?): number
@@ -212,6 +223,96 @@ function tests.a_flask_is_seen_in_the_air_and_its_puddle_as_long_as_it_hurts()
 	end
 end
 
+-- the stones and not what draws the torn soil
+local function stones(): { any }
+	local list = {}
+	for _, model in models do
+		if model.name == "Boulder" then
+			table.insert(list, model)
+		end
+	end
+	return list
+end
+local function far(model): number
+	return ((model.at - AT) * Vector3.new(1, 0, 1)).Magnitude
+end
+
+function tests.boulders_are_seen_only_while_they_roll()
+	local boulders = Boulders.new()
+	local function draw()
+		boulders:update(DT, AT, move)
+	end
+	draw()
+	assert(seen() == 0, "before the first attack")
+	for _, count in { 2, 5, 3 } do
+		boulders:attack(ring({ count = count }), true)
+		draw()
+		assert(seen() == count and #stones() == count, `{seen()} of {count} stones`)
+		for _, stone in stones() do
+			assert(stone.at.Y < AT.Y - 3, "it does not come out of the ground")
+		end
+		for _ = 1, 30 do
+			draw()
+		end
+		local angles = {}
+		for i, stone in stones() do
+			assert(math.abs(far(stone) - 7) < 0.01 and math.abs(stone.at.Y - (AT.Y - 3 + 1.75)) < 0.01, "it is not on its circle")
+			angles[i] = math.atan2(stone.at.Z - AT.Z, stone.at.X - AT.X)
+			local wanted = 1 + 4 * 31 * DT + (i - 1) / count * 2 * math.pi
+			assert(math.abs((angles[i] - wanted + math.pi) % (2 * math.pi) - math.pi) < 0.01, "it is not where SSS.Weapons has it")
+		end
+		local seconds = 31 * DT + untilGone(draw, 3)
+		assert(math.abs(seconds - 2) < 0.05, `seen for {seconds} s`)
+		for _, model in models do
+			assert(not model.shines, "it still tears up the ground")
+		end
+		draw()
+		assert(seen() == 0, "between the attacks")
+	end
+end
+
+function tests.fast_boulders_roll_on_and_make_room_for_more()
+	local boulders = Boulders.new()
+	local last, frames = {}, 0
+	local function draw()
+		boulders:update(DT, AT, move)
+		frames += 1
+		for _, stone in stones() do
+			local at = last[stone]
+			assert(not at or (stone.at - at).Magnitude < 1.6, "it jumps")
+			last[stone] = stone.at
+		end
+	end
+	boulders:attack(ring({ stays = true, time = 1 }), true)
+	for _ = 1, 66 do -- the next attack is a little late
+		draw()
+		assert(seen() == 2)
+	end
+	boulders:attack(ring({ stays = true, time = 1, goesOn = true, count = 3, angle = 1 + 4 }), true)
+	for _ = 1, 60 do
+		draw()
+		assert(seen() == 3)
+	end
+	local a, b, c = stones()[1].at, stones()[2].at, stones()[3].at
+	assert(math.abs((a - b).Magnitude - (b - c).Magnitude) < 0.05 and math.abs((a - b).Magnitude - (a - c).Magnitude) < 0.05, "uneven gaps")
+	-- no attack follows
+	local seconds = untilGone(draw)
+	assert(seconds > 0.3 and seconds < 1, `seen for {seconds} s more`)
+end
+
+-- in a pause nothing moves, and it does not come again and again
+function tests.boulders_wait_in_a_pause()
+	local boulders, clouds = Boulders.new(), 0
+	loaded.Effects.emit = function() clouds += 1 end
+	boulders:attack(ring(), true)
+	for _ = 1, 20 do
+		boulders:update(0, AT, move)
+	end
+	loaded.Effects.emit = function() end
+	assert(clouds <= 4, `{clouds} clouds of dust`)
+	assert(seen() == 2)
+end
+
 -- a scythe with an attack speed so high that one cut is not over when the next one begins
 function tests.fast_attacks_go_on_from_where_the_last_one_was()
 	for _, view in { Scythe.new(), Spear.new() } do
@@ -230,18 +331,21 @@ function tests.fast_attacks_go_on_from_where_the_last_one_was()
 end
 
 function tests.a_dead_player_has_no_weapons()
-	local scythe, spear = Scythe.new(), Spear.new()
-	scythe:attack(cut(), true)
-	spear:attack(stab(3), true)
-	for _, view in { scythe, spear } :: { any } do
+	local views = { Scythe.new(), Spear.new(), Boulders.new() } :: { any }
+	views[1]:attack(cut(), true)
+	views[2]:attack(stab(3), true)
+	views[3]:attack(ring(), true)
+	for _, view in views do
 		view:update(DT, AT, move)
 	end
-	assert(seen() > 3)
-	scythe:stop()
-	spear:stop()
+	assert(seen() > 5)
+	for _, view in views do
+		view:stop()
+	end
 	assert(seen() == 0)
-	scythe:destroy()
-	spear:destroy()
+	for _, view in views do
+		view:destroy()
+	end
 	assert(#models == 0 and #flats == 0, "something stays in the place")
 end
 

@@ -28,6 +28,7 @@ local MODELS: { [string]: any } = {
 	},
 	Flask = { mesh = 139251858730421, picture = 107020982118768, glow = 130821443401493, middle = Vector3.new(0, 0.88, 0.1629) },
 	FlaskGlass = { mesh = 138204182221474, picture = 108100862293629, clear = 0.3, middle = Vector3.new(0, 0.52, 0) }, -- clear = one sees through it
+	Boulder = { mesh = 87264379253199, picture = 74363611138453, middle = Vector3.new(0.1066, 0.0398, 0.0211) },
 	-- halves of killed enemies: they get the picture of the living one. whole = height of the mesh before it was cut
 	SlimeTop = { mesh = 122843747679513, middle = Vector3.new(-0.0036, 0.3459, 0.0172), whole = 1.7767 },
 	SlimeBottom = { mesh = 139081527225834, middle = Vector3.new(0, -0.349, 0), whole = 1.7767 },
@@ -48,6 +49,10 @@ local PICTURES = {
 	ClockFade = { picture = 74833856349072, size = 24, cell = 256, columns = 2, sides = { "Top" } },
 	Acid = { picture = 96085028132438, size = 17.2, cell = 64, columns = 4, sides = { "Top" } }, -- puddle: 0-7 bubbles, 8-13 falls apart, 16-23 the wave
 }
+-- What rolls over the ground and tears it up: a strip that stays where it was drawn. The picture repeats after `long` studs.
+local TRACKS = {
+	BoulderTrack = { picture = 95486933079190, wide = 2.4, long = 12.8, time = 0.95 },
+}
 local FAR = 220 -- studs from the camera; farther away the fog begins, and it does not cover these pictures
 
 local NAME, MARK = "WeaponMeshes", "budowanie/WeaponMeshes.build"
@@ -64,6 +69,20 @@ local function still(part: BasePart, name: string)
 	part.Parent = folder
 end
 
+-- a Trail between two places of a part; without a change it is a light that is always turned to the camera
+local function trailOn(part: BasePart, from: Vector3, to: Vector3, picture: number, time: number): Trail
+	local trail = Instance.new("Trail")
+	local one, other = Instance.new("Attachment"), Instance.new("Attachment")
+	one.Position, other.Position = from, to
+	one.Parent, other.Parent = part, part
+	trail.Attachment0, trail.Attachment1 = one, other
+	trail.TextureContent, trail.TextureMode = Content.fromAssetId(picture), Enum.TextureMode.Stretch
+	trail.Lifetime, trail.FaceCamera, trail.Enabled = time, true, false
+	trail.Transparency, trail.LightInfluence = NumberSequence.new(0), 0
+	trail.Parent = part
+	return trail
+end
+
 for name, model in MODELS do
 	local part = AssetService:CreateMeshPartAsync(Content.fromAssetId(model.mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
 	part:SetAttribute("Middle", model.middle)
@@ -73,23 +92,26 @@ for name, model in MODELS do
 		look.ColorMapContent = Content.fromAssetId(model.picture)
 		if model.clear then
 			look.AlphaMode, part.Transparency = Enum.AlphaMode.Transparency, model.clear
-		else
+		elseif model.glow then
 			look.EmissiveMaskContent = Content.fromAssetId(model.glow)
 		end
 		look.ResampleMode = Enum.ResamplerMode.Pixelated
 		look.Parent = part
 	end
 	if model.trail then
-		local trail = Instance.new("Trail")
-		local from, to = Instance.new("Attachment"), Instance.new("Attachment")
-		from.Position, to.Position = model.trail.from, model.trail.to
-		from.Parent, to.Parent = part, part
-		trail.Attachment0, trail.Attachment1 = from, to
-		trail.TextureContent, trail.TextureMode = Content.fromAssetId(model.trail.picture), Enum.TextureMode.Stretch
-		trail.Lifetime, trail.FaceCamera, trail.Enabled = model.trail.time, true, false
-		trail.Transparency, trail.LightInfluence = NumberSequence.new(0), 0
-		trail.Parent = part
+		trailOn(part, model.trail.from, model.trail.to, model.trail.picture, model.trail.time)
 	end
+	still(part, name)
+end
+
+for name, track in TRACKS do
+	local part = Instance.new("Part")
+	part.Size, part.Transparency, part.CastShadow = Vector3.one * 0.2, 1, false
+	part:SetAttribute("Middle", Vector3.zero) -- WeaponsView moves it like a model
+	local trail = trailOn(part, Vector3.new(-track.wide / 2, 0, 0), Vector3.new(track.wide / 2, 0, 0), track.picture, track.time)
+	trail.FaceCamera, trail.LightInfluence = false, 1
+	trail.TextureMode, trail.TextureLength, trail.MinLength = Enum.TextureMode.Static, track.long, 0.6
+	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.7, 0.9), NumberSequenceKeypoint.new(1, 0) })
 	still(part, name)
 end
 

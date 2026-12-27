@@ -26,6 +26,7 @@ export type World = {
 	projectiles: (owner: any, weapon: string) -> number, -- additional ones, for a weapon that counts them
 	hit: (owner: any, enemy: any, damage: number, weapon: string) -> (), -- damage as in Config, everything else is added there
 	card: (owner: any, weapon: string, stat: string) -> number, -- for what only the cards of a weapon give
+	playerAlive: (owner: any) -> boolean, -- what goes round a player is gone when he dies
 	show: (look: { [string]: any }) -> (), -- tells the players to draw an attack
 }
 
@@ -57,6 +58,11 @@ local CROWDS = 24 -- places a flask is compared at, taken by chance; with more o
 local LOOK_AGAIN = 0.1 -- seconds; so often a puddle looks for enemies that have come into it
 local INTO = 0.2 -- seconds: a flask breaks so far in front of running enemies that they run into the puddle, not out of it
 local DEEP = 3 -- studs: the feet of an enemy this far above or below a puddle are not in it
+local COMES, GOES = 0.13, 0.15 -- seconds: stones hurt so soon after they have begun to come, and until so long before their end
+local GO_ON = 0.25 -- seconds: for a shorter break than that stones do not go away
+local AHEAD = 1 -- radians: the first stone comes so far in front of the nearest enemy
+local MAX_SPIN = 20 -- radians per second: faster than that nobody could see a stone
+local SAME = 0.1 -- seconds: stones never hit the same enemy more often, however many there are
 local TAU = 2 * math.pi
 
 function Weapons.new(world: World)
@@ -522,6 +528,45 @@ function FIRE.Flask(self, shot)
 	return true
 end
 
+-- One ring of stones goes on as long as the next attack begins before they are gone.
+function FIRE.Boulders(self, shot)
+	local c, stats, memory = shot.config, shot.stats, shot.memory
+	local from = shot.root.Position
+	local target = nearestEnemy(self, from, c.range)
+	if not target then
+		return false
+	end
+	local ring = memory.ring
+	local goesOn = ring ~= nil and ring.root == shot.root and not ring.over
+	if goesOn then
+		for enemy, again in ring.hit do -- most of them have been dead for a long time
+			if again <= self.time then
+				ring.hit[enemy] = nil
+			end
+		end
+	else
+		ring = {
+			weapon = shot.weapon, owner = shot.owner, root = shot.root, age = 0, moved = 0, hit = {}, over = false,
+			angle = math.atan2(target.Position.Z - from.Z, target.Position.X - from.X) - AHEAD, -- of the first stone
+		}
+		memory.ring = ring
+		table.insert(self.attacks, ring)
+	end
+	ring.stats, ring.count = stats, countOf(self, shot)
+	ring.spin = math.min(MAX_SPIN, c.spin * stats.speed)
+	ring.radius = c.radius * stats.size
+	ring.orbit = c.orbit + ring.radius - c.radius
+	ring.stays = stats.cooldown < c.duration + GO_ON -- the next attack follows without a break
+	local time = if ring.stays then stats.cooldown else c.duration
+	ring.ends = ring.age + time
+	self.world.show({
+		weapon = shot.weapon, owner = shot.owner, cooldown = stats.cooldown,
+		goesOn = goesOn, stays = ring.stays, time = time, angle = ring.angle, spin = ring.spin, orbit = ring.orbit,
+		count = ring.count, size = stats.size,
+	})
+	return true
+end
+
 ---------------------------------------------------------------- every frame of an attack; true = it is over
 local UPDATE: { [string]: (self: System, attack: any) -> boolean } = {}
 
@@ -679,6 +724,46 @@ function UPDATE.Flask(self, flask)
 		end
 	end
 	return flask.age >= flask.time
+end
+
+-- The stones are in even gaps on a circle around the player. hit = when the next one may hurt an enemy again.
+function UPDATE.Boulders(self, ring)
+	local world = self.world
+	local before = ring.moved
+	local turned = ring.spin * (ring.age - before)
+	ring.moved = ring.age
+	ring.angle += turned
+	ring.over = ring.age >= ring.ends + (if ring.stays then GO_ON else 0) or not world.playerAlive(ring.owner)
+	if ring.over or ring.age < COMES or before >= ring.ends - (if ring.stays then 0 else GOES) then
+		return ring.over
+	end
+	local from, step = ring.root.Position, TAU / ring.count
+	local here = world.groundHeight(from.X, from.Z) -- when he jumps, the stones stay on the ground
+	local orbit = ring.orbit * WeaponMotion.spread(ring.age)
+	for _, enemy in world.enemiesInRadius(Vector3.new(from.X, here + ring.radius, from.Z), orbit + ring.radius) do
+		local again = ring.hit[enemy] or 0
+		if self.time >= again then
+			local x, z = enemy.Position.X - from.X, enemy.Position.Z - from.Z
+			local distance = math.max(0.1, math.sqrt(x * x + z * z))
+			local reach = ring.radius + math.min(enemy.Size.X, enemy.Size.Z) / 2 * 0.8
+			local cosine = (orbit * orbit + distance * distance - reach * reach) / (2 * orbit * distance)
+			if cosine < 1 then
+				local half = math.acos(math.max(-1, cosine)) -- a stone touches the enemy from so far before him to so far behind him
+				local past = (ring.angle - math.atan2(z, x) + half) % step -- so far the last stone has come since it began to touch him
+				if past <= turned + 2 * half then
+					local out = orbit / distance
+					local floor = WeaponMotion.rolls(here, world.groundHeight(from.X + x * out, from.Z + z * out), orbit)
+					if math.abs(enemy.Position.Y - floor - ring.radius) < enemy.Size.Y / 2 + ring.radius * 0.8 then
+						strike(self, ring, enemy)
+						-- a slow frame does not make the time to the next stone longer
+						local touched = if past <= turned then self.time - past / ring.spin else math.max(again, self.time - turned / ring.spin)
+						ring.hit[enemy] = math.max(self.time + SAME, touched + 0.95 * step / ring.spin)
+					end
+				end
+			end
+		end
+	end
+	return false
 end
 
 ---------------------------------------------------------------- for SSS.Ataki

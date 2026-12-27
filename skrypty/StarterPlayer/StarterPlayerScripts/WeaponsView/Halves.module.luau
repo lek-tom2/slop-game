@@ -1,8 +1,8 @@
 --!strict
 -- StarterPlayerScripts.WeaponsView.Halves: what happens to the body of an enemy killed by a weapon. The scythe and the clock
 -- cut it at the waist: the upper half flies off, the lower one stays. A card splits it from head to foot and the halves fall
--- apart to the sides. A spear or a shuriken throws it back in one piece. In acid it melts into the ground. A moment later
--- everything falls apart into pixels.
+-- apart to the sides. A spear or a shuriken throws it back in one piece, a boulder into the air. In acid it melts into the
+-- ground. A moment later everything falls apart into pixels.
 -- An enemy with bones is torn at the waist: the bone of the trunk carries the arms and the head away. For the slime, which
 -- has no waist, and for everyone that a card splits, WeaponMeshes has the halves of their meshes.
 local UserInputService = game:GetService("UserInputService")
@@ -16,6 +16,7 @@ local STILL = 0.04 -- seconds: for a moment a body that was cut only flashes
 local FLY, FALL, SPIN = 18, 34, 2.6 -- the upper half: studs per second up, studs it falls in the first second, radians per second
 local APART, LEAN = 5.5, 1.85 -- the halves from a card: studs and radians per second to the sides
 local BACK, BEND = 2.8, 0.5 -- thrown back: studs, and how far it bends over the blow
+local UP, DOWN, AWAY, ROLL = 24, 39, 17, 5.5 -- into the air: studs per second up, studs it falls in the first second, studs and radians per second away
 local FLAT, WIDE = 0.94, 0.55 -- in acid: how much of its height it loses, and how much wider it gets
 
 type Move = (part: BasePart, frame: CFrame) -> ()
@@ -138,6 +139,18 @@ local function throw(mob: any, direction: Vector3): ({ BasePart }, Pose)
 	end
 end
 
+local function fling(mob: any, direction: Vector3): ({ BasePart }, Pose)
+	local body = mob.czesc
+	local start = body.CFrame
+	local axis = Vector3.yAxis:Cross(direction)
+	body.Parent = home
+	return { body }, function(t, _, move)
+		local frame = turned(start, start.Position, axis, ROLL * t) + direction * (AWAY * t) + Vector3.new(0, UP * t - DOWN * t * t, 0)
+		move(body, frame)
+		return { frame.Position }
+	end
+end
+
 local function melt(mob: any, _: Vector3): ({ BasePart }, Pose)
 	local body = mob.czesc
 	local start, size = body.CFrame, body.Size
@@ -155,6 +168,7 @@ local WAYS: { [string]: { make: Way, still: number, time: number, flash: number,
 	cut = { make = cut, still = STILL, time = 0.44, flash = STILL },
 	split = { make = split, still = STILL, time = 0.54, flash = STILL },
 	throw = { make = throw, still = 0, time = 0.17, flash = 0.07 },
+	fling = { make = fling, still = 0, time = 0.6, flash = 0.08 },
 	melt = { make = melt, still = 0.05, time = 0.55, flash = 0.06, tint = Color3.fromHex("7be01e") },
 }
 

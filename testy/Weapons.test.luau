@@ -65,6 +65,9 @@ local function setup(enemies, more)
 			table.insert(test.hits, { enemy = e, damage = damage, weapon = weapon, time = test.time })
 			e.dead = e.hp <= 0
 		end,
+		playerAlive = function()
+			return not test.died
+		end,
 		show = function(look)
 			look.at = test.time
 			table.insert(test.shown, look)
@@ -103,7 +106,7 @@ function tests.config_is_complete()
 	for id, c in Config do
 		assert(#c.name > 0 and c.damage > 0 and c.cooldown > 0, id)
 	end
-	assert(Config.Scythe and Config.Clock and Config.Spear and Config.Shuriken and Config.Cards and Config.Flask)
+	assert(Config.Scythe and Config.Clock and Config.Spear and Config.Shuriken and Config.Cards and Config.Flask and Config.Boulders)
 end
 
 ---------------------------------------------------------------- scythe
@@ -724,9 +727,182 @@ function tests.flask_upgrades()
 	assert(#t.shown[1].flasks == Config.Flask.count + 1)
 end
 
+---------------------------------------------------------------- boulders
+local BOULDERS = { Boulders = 1 }
+
+-- where the middle of the nearest stone is, as the players see it, and how far from this enemy (studs, level)
+local function nearestStone(t, e, time)
+	local look
+	for _, l in t.shown do
+		look = if l.at <= time then l else look
+	end
+	local best = math.huge
+	for i = 0, look.count - 1 do
+		local angle = look.angle + look.spin * (time - look.at) + i / look.count * 2 * math.pi
+		local stone = t.root.Position + Vector3.new(math.cos(angle), 0, math.sin(angle)) * look.orbit
+		best = math.min(best, ((stone - e.Position) * Vector3.new(1, 0, 1)).Magnitude)
+	end
+	return best, look.spin * look.orbit * DT -- and how far a stone rolls in one frame
+end
+
+function tests.boulders_run_over_everyone_around_the_player()
+	local near, far = {}, {}
+	for i = 0, 7 do
+		near[i + 1] = around(i * 45, if i % 2 == 0 then 3.7 else 10) -- 3.7 = as close to the player as a slime can come
+		far[i + 1] = around(i * 45 + 20, 14)
+	end
+	local all = table.clone(near)
+	table.move(far, 1, #far, #all + 1, all)
+	local t = setup(all, { level = BOULDERS })
+	t.once(3)
+	for i, e in near do
+		assert(e.hits >= 2, `{i}: {e.hits} hits`)
+	end
+	for i, e in far do
+		assert(e.hits == 0, `too far away {i}: {e.hits} hits`)
+	end
+	assert(#t.shown == 1 and t.shown[1].count == Config.Boulders.count and #t.system.attacks == 0)
+end
+
+function tests.boulders_hit_when_a_stone_is_there()
+	local list = {}
+	for i = 0, 11 do
+		list[i + 1] = around(i * 30, 4 + i % 4 * 2)
+	end
+	for _, more in { {}, { projectiles = 3 }, { cooldown = function() return 0.7 end } } do
+		more.level = BOULDERS
+		local t = setup(list, more)
+		t.run(4)
+		assert(#t.hits > 20)
+		for _, hit in t.hits do
+			local distance, frame = nearestStone(t, hit.enemy, hit.time)
+			assert(distance < Config.Boulders.radius + 2.5 * 0.8 + frame + 0.01, `the nearest stone is {distance} studs away`)
+		end
+	end
+end
+
+function tests.every_boulder_hits_once_when_it_comes_by()
+	local c = Config.Boulders
+	for _, more in { 0, 1, 4 } do
+		local e = around(100, 7)
+		local t = setup({ e }, { level = BOULDERS, projectiles = more })
+		t.once(3)
+		local pause = 2 * math.pi / (c.count + more) / c.spin -- from one stone to the next
+		near(e.hits, (c.duration - 0.3) / pause, 1)
+		for i = 2, #e.times do
+			near(e.times[i] - e.times[i - 1], pause, 0.1 * pause + 0.02)
+		end
+	end
+	local t = setup({ around(0, 7) }, { level = BOULDERS, projectiles = 1000 })
+	t.once()
+	assert(t.shown[1].count == c.maxCount)
+end
+
+-- a short cooldown: the same stones go on, nobody is hit twice at once or left out where one attack follows the other
+function tests.fast_boulders_go_on_without_a_break()
+	local c = Config.Boulders
+	local e = around(50, 7)
+	local t = setup({ e }, { level = BOULDERS, cards = { Boulders = { attackSpeed = 1 } } })
+	t.run(8)
+	assert(#t.system.attacks == 1, "one ring")
+	for i, look in t.shown do
+		near(look.spin, c.spin * 2)
+		assert(look.stays and look.goesOn == (i > 1))
+		if i > 1 then
+			local last = t.shown[i - 1]
+			near(look.angle, last.angle + last.spin * (look.at - last.at), 1e-3)
+		end
+	end
+	local pause = math.pi / (c.spin * 2)
+	for i = 2, #e.times do
+		near(e.times[i] - e.times[i - 1], pause, 0.1 * pause + 0.02)
+	end
+	-- nobody is near any more: they go away, and later others come
+	e.Position = Vector3.new(100, 2.5, 0)
+	t.run(3)
+	assert(#t.system.attacks == 0)
+	e.Position = Vector3.new(7, 2.5, 0)
+	t.run(0.5)
+	assert(t.shown[#t.shown].goesOn == false)
+	-- at the usual speed there is a break
+	t = setup({ around(50, 7) }, { level = BOULDERS })
+	t.run(6)
+	for _, look in t.shown do
+		assert(not look.stays and not look.goesOn)
+		near(look.time, c.duration)
+	end
+end
+
+function tests.the_ring_does_not_remember_the_dead()
+	local list = {}
+	local t = setup(list, { level = BOULDERS, cooldown = function() return 0.5 end })
+	for i = 1, 200 do
+		table.insert(list, around(i * 37, 7, { hp = 1 }))
+		t.run(0.05)
+	end
+	local count = 0
+	for _ in t.system.attacks[1].hit do
+		count += 1
+	end
+	assert(count < 40, `{count} enemies in the ring`)
+end
+
+function tests.bigger_boulders_come_as_close_to_the_player_as_small_ones()
+	local c = Config.Boulders
+	local close, far = around(0, 3.7), around(180, 16)
+	local t = setup({ close, far }, { level = BOULDERS, cards = { Boulders = { size = 1.5 } } })
+	t.once(3)
+	local look = t.shown[1]
+	near(look.size, 2.5)
+	near(look.orbit - c.radius * look.size, c.orbit - c.radius)
+	assert(close.hits > 0 and far.hits > 0, `{close.hits} {far.hits}`)
+end
+
+function tests.boulders_stay_on_the_floor_of_the_player()
+	-- everybody on a ramp
+	local list = {}
+	for i = 0, 7 do
+		local e = around(i * 45, 8)
+		e.Position += Vector3.new(0, e.Position.X * 40 / 64, 0)
+		list[i + 1] = e
+	end
+	local ramp = { level = BOULDERS, ground = function(x) return x * 40 / 64 end }
+	setup(list, ramp).once(3)
+	for i, e in list do
+		assert(e.hits > 0, "on a ramp " .. i)
+	end
+	-- a cliff behind the player: nobody up there and nobody down there
+	for _, height in { 40, -40 } do
+		local here, there = enemy(6, 0), enemy(-7, 0, { Position = Vector3.new(-7, height + 2.5, 0) })
+		local t = setup({ here, there }, { level = BOULDERS, ground = function(x) return if x < -3 then height else 0 end })
+		t.once(3)
+		assert(here.hits > 0 and there.hits == 0, `{height}: {here.hits} {there.hits}`)
+	end
+	-- a hop does not lift them, and they go with the player
+	local e, later = enemy(7, 0), enemy(40, 0)
+	local t = setup({ e, later }, { level = BOULDERS })
+	t.root.Position = Vector3.new(0, 12, 0)
+	t.once(0.9)
+	assert(e.hits > 0)
+	t.root.Position = Vector3.new(33, 5, 0)
+	t.run(1, true)
+	assert(later.hits > 0)
+end
+
+function tests.boulders_are_gone_when_their_player_dies()
+	local e = enemy(7, 0)
+	local t = setup({ e }, { level = BOULDERS })
+	t.once(0.9)
+	local hits = e.hits
+	assert(hits > 0)
+	t.died = true
+	t.run(1, true)
+	assert(e.hits == hits and #t.system.attacks == 0)
+end
+
 function tests.nothing_goes_through_the_ground()
 	local hill = function(x) return if x > 7 and x < 9 then 40 else 0 end
-	for _, weapon in { "Scythe", "Clock", "Flask" } do
+	for _, weapon in { "Scythe", "Clock", "Flask", "Boulders" } do
 		local hidden = enemy(13, 0)
 		local t = setup({ hidden }, { level = { [weapon] = 1 }, ground = hill })
 		t.run(3)
@@ -803,7 +979,7 @@ function tests.players_do_not_share_anything()
 end
 
 function tests.a_new_run_or_leaving_stops_the_attacks()
-	for _, weapon in { "Scythe", "Clock", "Flask" } do
+	for _, weapon in { "Scythe", "Clock", "Flask", "Boulders" } do
 		for _, how in { "clear", "character" } do
 			local e = around(0, 9)
 			local t = setup({ e }, { level = { [weapon] = 1 } })
@@ -826,7 +1002,7 @@ function tests.kills_are_final()
 		table.insert(crowd, around(i * 23, 4 + i % 7 * 2, { hp = 20 }))
 	end
 	-- hit() in setup fails on a dead enemy
-	local t = setup(crowd, { level = { Scythe = 1, Clock = 1 }, projectiles = 3 })
+	local t = setup(crowd, { level = { Scythe = 1, Clock = 1, Boulders = 1 }, projectiles = 3 })
 	t.run(20)
 	for i, e in crowd do
 		assert(e.dead, "still alive: " .. i)
@@ -862,6 +1038,22 @@ function tests.slow_frames_do_not_make_a_puddle_weaker()
 			t.step(dt, true)
 		end
 		near(e.hits, math.ceil(Config.Flask.duration / Config.Flask.tick), 1)
+	end
+end
+
+function tests.slow_frames_do_not_make_boulders_weaker()
+	for _, how in { {}, { cooldown = function() return 0.8 end } } do
+		how.level = BOULDERS
+		local hits = {}
+		for i, dt in { 1 / 60, 1 / 20, 0.1 } do
+			local e = around(80, 7)
+			local t = setup({ e }, how)
+			for _ = 1, math.ceil(8 / dt) do
+				t.step(dt)
+			end
+			hits[i] = e.hits
+		end
+		assert(math.abs(hits[2] - hits[1]) <= hits[1] * 0.12 + 1 and math.abs(hits[3] - hits[1]) <= hits[1] * 0.2 + 1, table.concat(hits, " "))
 	end
 end
 
