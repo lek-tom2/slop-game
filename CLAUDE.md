@@ -1,6 +1,6 @@
 # slop-game: kontekst dla AI
 
-Roblox, język Luau. Gra typu survivors z zasadami roguelike: gracz biega po losowej mapie, bronie strzelają same, moby zostawiają kryształki expa, po levelu wybiera się 1 z 3 kart, a za złoto otwiera skrzynie z przedmiotami. Śmierć kończy bieg. Karty za level to pisma, czyli czyste statystyki. Broni na razie nie ma w grze: stare usunięto 26.12.2026, a nowe powstaną od zera.
+Roblox, język Luau. Gra typu survivors z zasadami roguelike: gracz biega po losowej mapie, bronie strzelają same, moby zostawiają kryształki expa, po levelu wybiera się 1 z 3 kart, a za złoto otwiera skrzynie z przedmiotami. Śmierć kończy bieg. Karty za level to pisma, czyli czyste statystyki, i karty broni. Bronie powstają od nowa: kosa i zegar już są, następne będą dzida, shuriken i karty do rzucania.
 
 Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, a szczegóły w miarę potrzeby:
 
@@ -38,6 +38,7 @@ Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, 
 - `.server.luau` to Script, `.client.luau` to LocalScript, `.module.luau` to ModuleScript.
 - `budowanie/`: skrypty uruchamiane ręcznie w edytorze, budują modele. Część jest stara, patrz SYSTEMY.md.
 - `tekstury/`: obrazki, modele `.glb` i programy, które je tworzą.
+- `testy/`: testy broni i skryptu `Ataki` na udawanym świecie. Skleja je `testy/studio.sh`, uruchamia się je w Studio.
 - `kopie/`: stare wersje, tylko do wglądu. **Nie instaluj ich i nie ucz się z nich, jak gra działa.**
 
 **Z samego repozytorium nie da się uruchomić gry.** Modele, wzory mobów i ozdób, warianty materiałów i część RemoteEventów są tylko w miejscu na Robloksie (lista w SYSTEMY.md).

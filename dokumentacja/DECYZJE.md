@@ -55,6 +55,14 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 - Wszystkie bronie i wszystkie karty za level są usunięte z gry (właściciel, 26.12.2026). Powód: trzeba je zrobić od nowa. Dotyczy to broni Boomerang, Spear, Orbit Stones, Acid Flask, Bolt, Aura i Slash, sześciu niedokończonych (Scatter Shot, Seeker, Spark Chain, Spike Mine, Meteor, Turret) oraz kart Boots, Heart, Power, Clock i Air Jump. Wcześniejszy wybór broni (Szymon, 23.12.2026) już nie obowiązuje.
 - Bronie miały zniknąć tylko z grywalnej gry. Cztery ich modele (Spear, Boomerang, Orbit Stones, Acid Flask) zostają na razie na wystawie w `workspace.WystawaBETA.WEAPONS` (właściciel, 26.12.2026).
+- Nowych broni jest na razie pięć. Właściciel wybrał je z propozycji AI i powiedział, jak mają działać (26 i 27.12.2026):
+  - kosa: jedno szybkie cięcie przed siebie albo w stronę wroga, nie krąży wokół gracza. Liczba pocisków nic jej nie daje, liczą się rozmiar, obrażenia, kryty i podobne rzeczy;
+  - zegar: pojawia się w losowym miejscu, tam gdzie są przeciwnicy, od razu tnie, raz, i znika. Ulepszenia: rozmiar, obrażenia, szybkość cięcia i liczba zegarów. Moby nigdy nie idą do zegara, zawsze na gracza;
+  - dzida: dźga z gracza przez kilka mobów i wraca, nikt jej nie rzuca. Ma być mniejsza niż na pierwszym podglądzie. Liczba pocisków to liczba dzid naraz, a każda może iść w innego moba;
+  - shuriken: zwykły, nie dzieli się na mniejsze. Więcej pocisków to więcej shurikenów. Ma mieć ulepszenie, dzięki któremu odbija się między przeciwnikami;
+  - karty: zwykły rzut. Na początku nikogo nie przebijają, a ulepszenie daje coraz więcej przebitych przeciwników. Każda karta może lecieć w innego przeciwnika. Wróg zabity kartą rozdziela się na pół.
+- Kosę i zegar właściciel przyjął i kazał dodać do gry pierwsze (27.12.2026). Wygląd ma zostać taki jak na przyjętym podglądzie: modele, smugi, pył, iskry i wrogowie rozcinani na pół. Wygląd dzidy, shurikena i kart też przyjął, ale w grze ich jeszcze nie ma.
+- AI dobrało przy broniach, można to zmieniać w panelu BALANCE: wszystkie liczby broni, wartości ich kart i najwyżej 10 kart na broń. Wybór AI jest też to, że bieg zaczyna się z kosą i że między cięciami kosa wisi przy prawej ręce (na podglądzie zasłaniałaby wrogów).
 - Exp, levele, moby, skrzynie i przedmioty ze skrzyń zostały. Tak AI odczytało tę prośbę. Zasady niżej dotyczą też nowych broni i kart.
 - Pisma (w grze scrolls) to karty z czystymi statystykami, które dostaje się tylko za levele. To nie bronie i nie przedmioty ze skrzyń (właściciel, 27.12.2026). Jest ich 15: obrażenia, szybkość ataku, szansa na kryt, obrażenia z kryta, szybkość biegu, liczba pocisków, wampiryzm, tarcza, pancerz, maksymalne HP, regeneracja HP, więcej złota, więcej expa, trudność i szczęście. Każde ma swoją ikonkę.
 - Karty mają jakości jak przedmioty ze skrzyń: uncommon, rare, epic i legendary. Lepsza daje większe liczby albo więcej statystyk naraz (właściciel, 26.12.2026).
