@@ -1,5 +1,5 @@
 -- StarterPlayerScripts.OknoSkrzyni: po otwarciu skrzynki serwer przysyła wylosowany łup (RS.Lup),
--- tu pokazujemy okno z animacją (ReplicatedStorage.OknoSkrzyni) i odsyłamy wybór: "zabierz" / "wyrzuc".
+-- tu pokazujemy okno z animacją (ReplicatedStorage.OknoSkrzyni) i odsyłamy wybór: "zabierz" / "remove".
 -- Dopóki okno jest na ekranie, gracz nie skacze, a spacja pomija animację (kliknięcie i dotyk obsługuje samo okno).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -49,19 +49,27 @@ local function setWindow(w)
 	setJumping(player.Character, w == nil)
 end
 
-player.CharacterAdded:Connect(function(character)
-	character:WaitForChild("Humanoid")
-	if window then -- a new character can jump by default
-		setJumping(character, false)
+player.CharacterAdded:Connect(function()
+	if window then -- he has died and a new run begins: the server has forgotten this chest
+		window.close()
 	end
 end)
 
-lup.OnClientEvent:Connect(function(d)
-	if type(d) ~= "table" or d.komunikat then
+-- note = why the same item comes again: "limit" or "poor" when the server did not let him use REMOVE, "bought" or "cancelled"
+-- after Roblox's window with a purchase; nil = a new chest
+lup.OnClientEvent:Connect(function(d, note)
+	if note and window and not window.isLeaving() then
+		window.update(d, note)
 		return
+	elseif note == "bought" or note == "cancelled" then
+		return -- his choice is already on the way to the server
 	end
 	local w
 	w = OknoSkrzyni.pokaz(gui, d, {
+		revealed = note ~= nil, -- his window has closed too early, because the server still waits for a choice
+		gold = function()
+			return player:GetAttribute("Zloto") or 0
+		end,
 		wybor = function(wybor)
 			lup:FireServer(wybor)
 		end,

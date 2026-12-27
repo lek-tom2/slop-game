@@ -47,12 +47,16 @@ folder.Parent = workspace
 
 ---------------------------------------------------------------- stan graczy
 -- [Player] = { otwarte = ile skrzyń, zlotoDokladne = z ułamkami, karty = z czego teraz wybiera, doWyboru = ile razy jeszcze
--- wybierze, used = ile razy użył przycisków pod kartami (bez kupionych użyć), removed = karty wyrzucone na stałe ([id] = true),
--- odds = szanse w procentach dla tych kart, lup = przedmiot w otwartym oknie skrzyni }
+-- wybierze, used = ile razy użył przycisków (bez kupionych użyć; REMOVE pod kartami i w oknie skrzyni liczy się razem), removed i
+-- removedItems = karty i przedmioty wyrzucone na stałe ([id] = true), paidRemove = któryś z nich wyrzucił kupionym użyciem, odds =
+-- szanse w procentach dla otwartego okna, lup = { item, rarity }, przedmiot w otwartym oknie skrzyni i numer jego rzadkości }
 local stan = {}
 
 local function nowyStan()
-	return { otwarte = 0, zlotoDokladne = 0, karty = nil, doWyboru = 0, used = { remove = 0, skip = 0, shuffle = 0 }, removed = {} }
+	return {
+		otwarte = 0, zlotoDokladne = 0, karty = nil, doWyboru = 0,
+		used = { remove = 0, skip = 0, shuffle = 0 }, removed = {}, removedItems = {}, paidRemove = false,
+	}
 end
 
 -- pauza: moby stoją, dopóki ktoś wybiera kartę albo ma otwarte okno skrzynki
@@ -217,8 +221,9 @@ local function cardForWindow(card)
 	}
 end
 
--- A button under the cards: how many uses he has, the gold for the next one, and whether that one was bought for Robux. The uses
--- of this run go first, for free and then for gold. A bought one goes when they are over or when he has too little gold.
+-- A button under the cards, REMOVE is in the chest window too: how many uses he has, the gold for the next one, and whether that
+-- one was bought for Robux. The uses of this run go first, for free and then for gold. A bought one goes when they are over or when
+-- he has too little gold.
 local function nextUse(g, name)
 	local buttons, used = LEVELS.buttons, stan[g].used[name]
 	local ofRun, bought = math.max(buttons.uses - used, 0), Purchases.left(g, name)
@@ -230,11 +235,40 @@ local function nextUse(g, name)
 	return ofRun + bought, price, false
 end
 
--- the chances for the ODDS button of the window; counted again only for other cards or other luck
+-- he uses it: a bought use goes or he pays with gold. Returns why he cannot: "limit" or "poor"
+local function use(g, name)
+	local left, price, bought = nextUse(g, name)
+	if left == 0 then
+		return "limit"
+	elseif not pay(g, price) then
+		return "poor"
+	elseif bought then
+		Purchases.spend(g, name)
+		stan[g].paidRemove = stan[g].paidRemove or name == "remove"
+	else
+		stan[g].used[name] += 1
+	end
+	return nil
+end
+
+-- he wants to buy more uses of it; false = he cannot
+local function buy(g, name)
+	return stan[g].used[name] ~= nil and nextUse(g, name) == 0 and Purchases.prompt(g, name)
+end
+
+-- the button as the windows show it
+local function buttonForWindow(g, name)
+	local left, price = nextUse(g, name)
+	return { left = left, price = price, buy = if left == 0 then Purchases.offer(g, name) else nil }
+end
+
+-- the chances for the list in the window, of the next cards and of the next chest; counted again only for other cards or other luck
 local function oddsForWindow(g)
 	local s, luck = stan[g], PlayerStats.total(g, "luck")
 	if not s.odds or s.odds.karty ~= s.karty or s.odds.luck ~= luck then
-		s.odds = { karty = s.karty, luck = luck, list = LootOdds.list(g, s.removed, s.karty) }
+		local list = LootOdds.list(g, s.removed, s.karty)
+		table.insert(list, LootOdds.chests(g, s.removedItems))
+		s.odds = { karty = s.karty, luck = luck, list = list }
 	end
 	return s.odds.list
 end
@@ -244,30 +278,21 @@ end
 -- They go out again, because if his window has closed, the game would wait for him forever
 local function sendCards(g, note)
 	local s = stan[g]
-	local cards, buttons, odds = {}, {}, nil
+	local cards, buttons, showOdds = {}, {}, s.paidRemove
 	for i, card in s.karty do
 		cards[i] = cardForWindow(card)
 	end
 	for name in s.used do
-		local left, price = nextUse(g, name)
-		local buy = if left == 0 then Purchases.offer(g, name) else nil
-		buttons[name] = { left = left, price = price, buy = buy }
-		if PurchaseConfig.random[name] and (buy or Purchases.left(g, name) > 0) then
-			odds = oddsForWindow(g)
-		end
+		buttons[name] = buttonForWindow(g, name)
+		showOdds = showOdds or PurchaseConfig.random[name] and (buttons[name].buy ~= nil or Purchases.left(g, name) > 0)
 	end
-	levelUp:FireClient(g, cards, g:GetAttribute("Level"), buttons, note, odds)
+	levelUp:FireClient(g, cards, g:GetAttribute("Level"), buttons, note, if showOdds then oddsForWindow(g) else nil)
 end
-Purchases.start(function(g, note)
-	if stan[g] and stan[g].karty then
-		sendCards(g, note)
-	end
-end)
 
 local function pokazKarty(g)
 	local s = stan[g]
-	if not s or s.karty or s.doWyboru <= 0 then
-		return
+	if not s or s.karty or s.lup or s.doWyboru <= 0 then
+		return -- with a chest open the cards come after it
 	end
 	local karty = Loot.cards(g, s.removed)
 	if #karty == 0 then
@@ -286,7 +311,7 @@ end
 
 -- he has chosen: the game goes on, or the next cards come when he got a few levels at once
 local function closeCards(g)
-	stan[g].karty = nil
+	stan[g].karty, stan[g].odds = nil, nil
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.WalkSpeed = predkoscBiegu(g)
@@ -312,8 +337,8 @@ levelUp.OnServerEvent:Connect(function(g, what, number)
 		return
 	end
 	if what == "buy" then
-		if not (s.used[number] and nextUse(g, number) == 0 and Purchases.prompt(g, number)) then
-			sendCards(g, "cancelled") -- he cannot buy it now
+		if not buy(g, number) then
+			sendCards(g, "cancelled")
 		end
 		return
 	end
@@ -321,16 +346,10 @@ levelUp.OnServerEvent:Connect(function(g, what, number)
 	if not s.used[what] or what == "remove" and not card then
 		return
 	end
-	local left, price, bought = nextUse(g, what)
-	local refused = if left == 0 then "limit" elseif not pay(g, price) then "poor" else nil
+	local refused = use(g, what)
 	if refused then
 		sendCards(g, refused)
 		return
-	end
-	if bought then
-		Purchases.spend(g, what)
-	else
-		s.used[what] += 1
 	end
 	if what == "shuffle" then
 		local cards = Loot.cards(g, s.removed, s.karty)
@@ -405,7 +424,7 @@ end
 --   - liczby dopisuje w SSS.Balance, żeby były w panelu BALANCE; do slotu na HUD i do okna kart wchodzi sama
 
 ---------------------------------------------------------------- skrzynki z przedmiotami
-local lup = RS:WaitForChild("Lup") -- serwer -> klient: okienko z łupem albo komunikat
+local lup = RS:WaitForChild("Lup") -- serwer -> klient: przedmiot i przycisk REMOVE; klient -> serwer: wybór
 local skrzynki = workspace:FindFirstChild("Skrzynki") or Instance.new("Folder")
 skrzynki.Name = "Skrzynki"
 skrzynki.Parent = workspace
@@ -493,6 +512,36 @@ local function animacjaOtwarcia(k, kolor)
 	end)
 end
 
+-- Opens the window with the item that he has drawn. With a note only the REMOVE button changes, like in sendCards; when it says
+-- "limit" or "poor" and his window has already closed, it opens again, because the game waits for his choice
+local function sendLoot(g, note)
+	local s = stan[g]
+	local p, poziom = s.lup.item, s.lup.rarity
+	local remove, odds = nil, nil
+	if Loot.canRemoveItem(p.id, s.removedItems) then
+		remove = buttonForWindow(g, "remove")
+		local _, _, bought = nextUse(g, "remove")
+		if bought or remove.buy then
+			odds = oddsForWindow(g) -- he sees them before he uses a bought REMOVE and before he buys new ones
+		end
+	end
+	local kolory = {}
+	for i, r in RZADKOSCI_P do
+		kolory[i] = r.color
+	end
+	lup:FireClient(g, {
+		nazwa = p.name,
+		rzadkosc = p.rarity,
+		opis = BalanceConfig.describe(p),
+		kolor = kolory[poziom],
+		poziom = poziom,
+		kolory = kolory,
+		ikona = p.icon or "",
+		remove = remove,
+		odds = odds,
+	}, note)
+end
+
 local function otworz(g, skrzynka)
 	local s = stan[g]
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
@@ -505,45 +554,55 @@ local function otworz(g, skrzynka)
 	s.otwarte += 1
 	g:SetAttribute("KosztSkrzynki", kosztSkrzynki(s))
 	publishLoadout(g)
-	local p, poziom = Loot.item(g)
-	local kolor = RZADKOSCI_P[poziom].color
-	-- łup czeka w oknie skrzynki: gra stoi, dopóki gracz nie kliknie ZABIERZ albo WYRZUĆ
-	s.lup = p
+	local p, poziom = Loot.item(g, s.removedItems)
+	-- łup czeka w oknie skrzynki: gra stoi, dopóki gracz nie kliknie TAKE albo REMOVE
+	s.lup = { item = p, rarity = poziom }
 	hum.WalkSpeed = 0
 	odswiezPauze()
-	animacjaOtwarcia(skrzynka, kolor)
-	local kolory = {}
-	for i, r in RZADKOSCI_P do
-		kolory[i] = r.color
-	end
-	lup:FireClient(g, {
-		nazwa = p.name,
-		rzadkosc = p.rarity,
-		opis = BalanceConfig.describe(p),
-		kolor = kolor,
-		poziom = poziom,
-		kolory = kolory,
-		ikona = p.icon or "",
-	})
+	animacjaOtwarcia(skrzynka, RZADKOSCI_P[poziom].color)
+	sendLoot(g)
 end
 
--- odpowiedź z okna skrzynki: "zabierz" daje łup, "wyrzuc" go wyrzuca; w obu razach gra rusza dalej
+-- z okna skrzynki: "zabierz" daje łup, "remove" wyrzuca go na stałe i po obu gra rusza dalej; "buy" = chce kupić użycia REMOVE
 lup.OnServerEvent:Connect(function(g, wybor)
 	local s = stan[g]
 	if not s or not s.lup then
 		return
 	end
-	local p = s.lup
-	s.lup = nil
+	local p = s.lup.item
+	local removable = Loot.canRemoveItem(p.id, s.removedItems)
 	if wybor == "zabierz" then
 		dajPrzedmiot(g, p)
+	elseif wybor == "remove" then
+		local refused = if removable then use(g, "remove") else "limit"
+		if refused then
+			sendLoot(g, refused)
+			return
+		end
+		s.removedItems[p.id] = true
+	else
+		if wybor == "buy" and not (removable and buy(g, "remove")) then
+			sendLoot(g, "cancelled")
+		end
+		return
 	end
+	s.lup, s.odds = nil, nil
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.WalkSpeed = predkoscBiegu(g)
 	end
 	odswiezPauze()
 	pokazKarty(g)
+end)
+
+-- more uses of a button are bought, or not: the window that is open shows it
+Purchases.start(function(g, note, button)
+	local s = stan[g]
+	if s and s.karty then
+		sendCards(g, note)
+	elseif s and s.lup and button == "remove" then
+		sendLoot(g, note)
+	end
 end)
 
 -- dobre miejsce na skrzynię: na mapie, nie na rampie, nie w drzewie, skale ani ruinie (Mapa.czyWolne),
