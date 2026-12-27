@@ -1,7 +1,11 @@
 --!strict
--- ServerScriptService.Weapons: what the weapons do. In the game now: Scythe and Clock. The scythe is one fast cut towards
--- the nearest enemy, the clock opens among the enemies, its hand goes round once and cuts, then the clock is gone.
--- Enemies take no notice of the clock, they always go for the player.
+-- ServerScriptService.Weapons: what the weapons do.
+--   Scythe: one fast cut towards the nearest enemy, everyone in front of the player is hit.
+--   Clock: opens among the enemies, its hand goes round once and cuts, then it is gone. Enemies take no notice of it.
+--   Spear: stabs from the player through everyone in a line and comes back.
+--   Shuriken: flies straight and hits one enemy; with a card it jumps on to the next ones.
+--   Cards: a card flies straight and stops in the first enemy; with a card for it, it goes through more of them.
+-- More projectiles = more spears, shurikens or cards in one attack, each one at its own enemy.
 -- Who has which weapon and what the upgrades give comes from SSS.PlayerStats, the numbers without upgrades are in Config
 -- (child of this script). The players draw the weapons themselves (StarterPlayerScripts.WeaponsView).
 -- The module requires neither Moby, Mapa nor PlayerStats, it gets their functions in Weapons.new, so it can be tested alone.
@@ -38,11 +42,17 @@ Weapons.Config = Config
 
 local RETRY = 0.1 -- seconds; without a target a weapon does not wait for its whole cooldown
 local MIN_COOLDOWN = 0.2 -- a weapon never attacks more often, whatever the player has
-local MIN_CUT, MIN_TURN = 0.08, 0.15 -- faster than that nobody could see the blade or the hand
+local MIN_CUT, MIN_TURN, MIN_STAB = 0.08, 0.15, 0.06 -- faster than that nobody could see the blade or the hand
 local CUT_HEIGHT = 2.9 -- studs above the ground: here the blade passes through the enemies
 local MAX_TILT = math.rad(40) -- a cut leans down or up at most this much
 local BODY = 0.7 -- this part of the width of an enemy counts when a blade passes it
 local HAND = 0.85 -- the hand of the clock reaches this part of its radius
+local STAB_FROM = 0.25 -- a stab begins with the point of the spear at this part of its reach
+local THROW_FROM = 2.2 -- studs from the middle of the player, here a shuriken or a card begins to fly
+local FLY_HEIGHT = 3.2 -- studs above the ground, behind the enemy it was thrown at
+local STEP, CLIMB, FALL = 4, 6, 3 -- the ground counts every STEP studs; what climbs more on one step is a wall, down it goes at most FALL
+local TALL = 1.5 -- studs: so far above or below an enemy something still hits it
+local FAN = math.rad(10) -- between two shurikens that have nobody of their own
 local TAU = 2 * math.pi
 
 function Weapons.new(world: World)
@@ -52,6 +62,8 @@ function Weapons.new(world: World)
 		attacks = {} :: { any }, -- the ones that are cutting right now
 		owners = {} :: { [any]: any }, -- [player] = { ready = { [weapon] = time of the next attack }, side = 1 or -1 }
 		random = Random.new(),
+		thrown = 0, -- number of everything that has been thrown: the players know it under this number
+		news = { bounces = {} :: { any }, stops = {} :: { number } }, -- about what flies, sent once per frame
 	}, Weapons)
 end
 
@@ -155,6 +167,119 @@ local function strike(self: System, attack: any, enemy: any)
 	self.world.hit(attack.owner, enemy, attack.stats.damage, attack.stats.crit)
 end
 
+-- how many spears, clocks, shurikens or cards there are in one attack
+local function countOf(self: System, shot: any): number
+	local count = shot.config.count + self.world.card(shot.owner, shot.weapon, "projectiles") + self.world.projectiles(shot.owner)
+	return math.clamp(math.floor(count), 1, shot.config.maxCount)
+end
+
+-- Who the projectiles of one attack go at: each at its own enemy, the nearest ones first, but at nobody who stands in the way
+-- of an earlier projectile, because that one hits him anyway. There can be fewer enemies than projectiles.
+-- gaps = how much room beside an enemy a line needs; the smaller number is used only when somebody is still missing.
+local function ownEnemies(self: System, from: Vector3, radius: number, count: number, gaps: { number }): { any }
+	local list = {}
+	for _, enemy in self.world.enemiesInRadius(from, radius) do
+		local x, z = enemy.Position.X - from.X, enemy.Position.Z - from.Z
+		local distance = math.sqrt(x * x + z * z)
+		table.insert(list, {
+			enemy = enemy, distance = distance, x = x, z = z, radius = math.min(enemy.Size.X, enemy.Size.Z) / 2,
+			seen = nil :: boolean?, -- not hidden behind the ground
+		})
+	end
+	table.sort(list, function(a, b)
+		return a.distance < b.distance
+	end)
+	local own = {}
+	for _, gap in gaps do
+		for _, e in list do
+			if #own >= count then
+				break
+			end
+			local free = e.seen ~= false
+			for _, o in own do
+				local along, beside = (e.x * o.x + e.z * o.z) / o.distance, math.abs(e.x * o.z - e.z * o.x) / o.distance
+				free = free and not (e == o or along > 0 and beside < e.radius * 0.8 + gap)
+			end
+			if free then
+				e.seen = clearLine(self, from, e.enemy.Position)
+				if e.seen then
+					e.distance = math.max(e.distance, 0.1)
+					table.insert(own, e)
+				end
+			end
+		end
+	end
+	return own
+end
+
+-- Where the projectiles start and at what they go. When there are more of them than enemies, the rest goes at the same ones
+-- again, beside the first ones: sides = how far from the middle of the player the first, second... one for an enemy starts.
+local function besideEachOther(own: { any }, count: number, sides: { number }): { any }
+	local result = {}
+	for i = 1, count do
+		local e = own[(i - 1) % #own + 1]
+		local side = sides[(i - 1) // #own + 1] or 0
+		local offset = Vector3.new(-e.z, 0, e.x) / e.distance * side
+		result[i] = { offset = offset, target = e.enemy.Position + offset * 0.35 }
+	end
+	return result
+end
+
+-- The way of something that is thrown: from the player to the enemy, then on along the ground until it has flown far enough or
+-- a wall is in its way.
+local function flight(self: System, from: Vector3, target: Vector3, length: number): ({ Vector3 }, number)
+	local x, z = target.X - from.X, target.Z - from.Z
+	local distance = math.sqrt(x * x + z * z)
+	if distance < 0.1 then
+		x, z, distance = 0, 1, 1
+	end
+	local direction = Vector3.new(x / distance, 0, z / distance)
+	local start = from + direction * math.min(THROW_FROM, distance / 2)
+	local points = { start, target }
+	local flown = distance - math.min(THROW_FROM, distance / 2)
+	while flown < length do
+		local step = math.min(STEP, length - flown)
+		local p = points[#points] + direction * step
+		local height = self.world.groundHeight(p.X, p.Z) + FLY_HEIGHT
+		if height - p.Y > CLIMB then
+			break
+		end
+		flown += step
+		table.insert(points, Vector3.new(p.X, math.max(height, p.Y - FALL), p.Z))
+	end
+	return points, flown
+end
+
+-- everyone something that flies touches between two places of its way, in the order it comes to them
+local function touched(self: System, a: Vector3, b: Vector3, width: number, hit: { [any]: boolean }): { any }
+	local way = b - a
+	local length = way.Magnitude
+	local direction = if length > 0.001 then way / length else Vector3.zAxis
+	local list = {}
+	for _, enemy in self.world.enemiesInRadius((a + b) / 2, length / 2 + width) do
+		if not hit[enemy] then
+			local to = enemy.Position - a
+			local radius = math.min(enemy.Size.X, enemy.Size.Z) / 2
+			local along = to:Dot(direction)
+			local beside = to - direction * along
+			local side = math.sqrt(beside.X * beside.X + beside.Z * beside.Z)
+			if along - radius * 0.55 <= length and along + radius * 0.55 >= 0
+				and side < radius * 0.8 + width and math.abs(beside.Y) < enemy.Size.Y / 2 + TALL then
+				table.insert(list, { enemy = enemy, along = along })
+			end
+		end
+	end
+	table.sort(list, function(p, q)
+		return p.along < q.along
+	end)
+	return list
+end
+
+-- is it still there
+local function alive(self: System, enemy: any): boolean
+	return table.find(self.world.enemiesInRadius(enemy.Position, 0), enemy) ~= nil
+end
+
 ---------------------------------------------------------------- the beginning of an attack; false = nobody to attack
 -- shot = { weapon, owner, root, config, stats, memory }
 local FIRE: { [string]: (self: System, shot: any) -> boolean } = {}
@@ -226,8 +351,7 @@ function FIRE.Clock(self, shot)
 	end
 
 	local clocks = {}
-	local count = c.count + self.world.card(shot.owner, shot.weapon, "projectiles") + self.world.projectiles(shot.owner)
-	for _ = 1, math.clamp(math.floor(count), 1, c.maxCount) do
+	for _ = 1, countOf(self, shot) do
 		local place = choose()
 		if not place then
 			return false -- there is nobody, and then not even the first clock has a place
@@ -248,6 +372,88 @@ function FIRE.Clock(self, shot)
 	self.world.show({
 		weapon = shot.weapon, owner = shot.owner, cooldown = stats.cooldown,
 		clocks = clocks, radius = radius, openTime = c.openTime, time = turnTime,
+	})
+	return true
+end
+
+-- several spears pass beside the player, not through him
+function FIRE.Spear(self, shot)
+	local c, stats = shot.config, shot.stats
+	local from, reach, count = shot.root.Position, c.reach * stats.size, countOf(self, shot)
+	local own = ownEnemies(self, from, reach, count, { 2.4, c.width * stats.size })
+	if #own == 0 then
+		return false
+	end
+	local time = math.max(MIN_STAB, c.stabTime / math.sqrt(stats.speed))
+	local spears = {}
+	for i, o in besideEachOther(own, count, if count > 1 then { 1.3, -1.3, 3.3, -3.3, 5.2 } else { 0 }) do
+		local direction = cutDirection(self, from + o.offset, o.target, reach)
+		spears[i] = { direction = direction, offset = o.offset }
+		table.insert(self.attacks, {
+			weapon = shot.weapon, owner = shot.owner, root = shot.root, stats = stats, age = 0, hit = {},
+			offset = o.offset, flat = Vector3.new(direction.X, 0, direction.Z).Unit, reach = reach, width = c.width * stats.size, time = time,
+		})
+	end
+	self.world.show({
+		weapon = shot.weapon, owner = shot.owner, cooldown = stats.cooldown, size = stats.size, time = time, spears = spears,
+	})
+	return true
+end
+
+-- a shuriken or a card in the air
+local function throw(self: System, shot: any, from: Vector3, target: Vector3, more: { [string]: any }): any
+	local c, stats = shot.config, shot.stats
+	local points, length = flight(self, from, target, c.flight)
+	self.thrown = self.thrown % 65535 + 1
+	local flying = {
+		weapon = shot.weapon, owner = shot.owner, root = shot.root, stats = stats, age = 0, hit = {},
+		id = self.thrown, points = points, length = length, flown = 0, at = points[1], speed = c.speed, width = c.width * stats.size,
+	} :: any
+	for key, value in more do
+		flying[key] = value
+	end
+	table.insert(self.attacks, flying)
+	return { id = flying.id, points = points }
+end
+
+function FIRE.Shuriken(self, shot)
+	local c = shot.config
+	local from = shot.root.Position
+	local count = countOf(self, shot)
+	local own = ownEnemies(self, from, c.range, count, { 1.6, c.width })
+	if #own == 0 then
+		return false
+	end
+	local thrown, together = {}, {} -- together = who the shurikens of this throw are jumping at now
+	for i = 1, count do
+		local target = own[math.min(i, #own)].enemy.Position
+		if i > #own then -- more shurikens than enemies: a small fan around the nearest one
+			local j = i - #own - 1
+			local angle = (j // 2 + 1) * (if j % 2 == 0 then 1 else -1) * FAN
+			target = from + CFrame.Angles(0, angle, 0):VectorToWorldSpace(own[1].enemy.Position - from)
+		end
+		thrown[i] = throw(self, shot, from, target, {
+			left = c.bounces + self.world.card(shot.owner, shot.weapon, "bounces"), jump = c.jump, together = together,
+		})
+	end
+	self.world.show({ weapon = shot.weapon, owner = shot.owner, cooldown = shot.stats.cooldown, speed = c.speed, thrown = thrown })
+	return true
+end
+
+function FIRE.Cards(self, shot)
+	local c, stats = shot.config, shot.stats
+	local from = shot.root.Position
+	local count = countOf(self, shot)
+	local own = ownEnemies(self, from, c.range, count, { 1.6, c.width * stats.size })
+	if #own == 0 then
+		return false
+	end
+	local thrown = {}
+	for i, o in besideEachOther(own, count, { 0, 1.8, -1.8, 3.4, -3.4 }) do
+		thrown[i] = throw(self, shot, from + o.offset, o.target, { left = c.pierce + self.world.card(shot.owner, shot.weapon, "pierce") })
+	end
+	self.world.show({
+		weapon = shot.weapon, owner = shot.owner, cooldown = stats.cooldown, speed = c.speed, size = stats.size, thrown = thrown,
 	})
 	return true
 end
@@ -294,6 +500,105 @@ function UPDATE.Clock(self, clock)
 	return u >= 1
 end
 
+-- goes with the player like the scythe; an enemy is hit when the point has reached the middle of its body
+function UPDATE.Spear(self, spear)
+	local from = spear.root.Position
+	local u = spear.age / spear.time
+	local point = spear.reach * (STAB_FROM + (1 - STAB_FROM) * WeaponMotion.stab(u))
+	local flat = spear.flat
+	for _, enemy in self.world.enemiesInRadius(from, spear.reach) do
+		if not spear.hit[enemy] then
+			local to = enemy.Position - from - spear.offset
+			local along, beside = to.X * flat.X + to.Z * flat.Z, math.abs(to.X * flat.Z - to.Z * flat.X)
+			local radius = math.min(enemy.Size.X, enemy.Size.Z) / 2
+			if along > 0 and along - radius * 0.6 <= point and beside < radius * 0.75 + spear.width and clearLine(self, from, enemy.Position) then
+				strike(self, spear, enemy)
+			end
+		end
+	end
+	return u >= 1
+end
+
+-- moves something that flies; everyone it has touched since the last frame
+local function fly(self: System, flying: any): { any }
+	local before = flying.at
+	flying.flown = math.min(flying.length, flying.speed * flying.age)
+	flying.at = WeaponMotion.along(flying.points, flying.flown)
+	return touched(self, before, flying.at, flying.width, flying.hit)
+end
+
+-- Tells the players where it has ended: its number and how many studs from its start; AT_GOAL = where its last jump ends.
+-- At the end of its whole way nobody has to be told.
+local AT_GOAL = -1
+local function stop(self: System, flying: any, flown: number): boolean
+	table.insert(self.news.stops, flying.id)
+	table.insert(self.news.stops, math.round(flown * 10) / 10)
+	return true
+end
+
+function UPDATE.Cards(self, card)
+	local before = card.flown
+	for _, t in fly(self, card) do
+		strike(self, card, t.enemy)
+		card.left -= 1
+		if card.left < 0 then
+			return stop(self, card, math.min(before + math.max(0, t.along), card.flown))
+		end
+	end
+	return card.flown >= card.length
+end
+
+-- the next enemy for a shuriken: the nearest one it has not hit yet, if possible nobody that another one of this throw goes at
+local function jump(self: System, star: any): boolean
+	local best, bestDistance = nil, math.huge
+	for _, enemy in self.world.enemiesInRadius(star.at, star.jump) do
+		if not star.hit[enemy] then
+			local distance = (enemy.Position - star.at).Magnitude + (if star.together[enemy] then 1000 else 0)
+			if distance < bestDistance and clearLine(self, star.at, enemy.Position) then
+				best, bestDistance = enemy, distance
+			end
+		end
+	end
+	if not best then
+		return false
+	end
+	local radius = math.min(best.Size.X, best.Size.Z) / 2
+	star.goal, star.together[best] = best, true
+	star.from, star.age = star.at, 0
+	star.time = math.max(0.03, ((best.Position - star.at).Magnitude - radius * 0.5) / star.speed)
+	table.insert(self.news.bounces, { star.id, star.at, best.Position, star.time })
+	return true
+end
+
+function UPDATE.Shuriken(self, star)
+	local goal = star.goal
+	if goal then -- in a jump
+		if star.age < star.time then
+			return false
+		end
+		star.at, star.together[goal] = goal.Position, nil
+		if not alive(self, goal) then -- somebody else was faster: it looks for another one, that was no bounce
+			star.hit[goal] = true
+			return not jump(self, star) and stop(self, star, AT_GOAL)
+		end
+		strike(self, star, goal)
+	else -- thrown, it has not hit anybody yet
+		local before = star.flown
+		local first = fly(self, star)[1]
+		if not first then
+			return star.flown >= star.length
+		end
+		strike(self, star, first.enemy)
+		star.flown = math.min(before + math.max(0, first.along), star.flown)
+		star.at = WeaponMotion.along(star.points, star.flown)
+	end
+	if star.left >= 1 and jump(self, star) then
+		star.left -= 1
+		return false
+	end
+	return stop(self, star, if goal then AT_GOAL else star.flown)
+end
+
 ---------------------------------------------------------------- for SSS.Ataki
 -- Starts every attack whose time has come. Call once per frame for each living player who may attack.
 -- root = HumanoidRootPart of the player.
@@ -328,6 +633,11 @@ function Weapons.update(self: System, dt: number)
 	end
 	for i = count, alive + 1, -1 do
 		attacks[i] = nil
+	end
+	local news = self.news
+	if #news.bounces > 0 or #news.stops > 0 then
+		self.world.show({ weapon = "Flying", bounces = news.bounces, stops = news.stops })
+		self.news = { bounces = {}, stops = {} }
 	end
 end
 
