@@ -1,14 +1,14 @@
 --!strict
--- StarterPlayerScripts.WeaponsView.Flying: the shurikens and cards of all players that are in the air. One that is thrown
--- leaves the place where it waited at its player (Hand) and flies the way that SSS.Weapons has sent, as fast as there. Later
--- comes the news about where it has ended or at whom a shuriken jumps next.
+-- StarterPlayerScripts.WeaponsView.Flying: the shurikens and cards of all players that are in the air. They grow while they
+-- leave their player, before that nobody sees them, and fly the way that SSS.Weapons has sent, as fast as there. Later comes
+-- the news about where one has ended or at whom a shuriken jumps next.
 local UserInputService = game:GetService("UserInputService")
 local RS = game:GetService("ReplicatedStorage")
 local WeaponMotion = require(RS:WaitForChild("WeaponMotion")) :: any
 local Art = require(script.Parent:WaitForChild("Art")) :: any
 local Effects = require(script.Parent:WaitForChild("Effects")) :: any
 
-local JOIN = 0.1 -- seconds from the place where it waited to its way
+local SMALL, GROW = 0.1, 0.08 -- it leaves its player in this part of its size and has all of it after so many seconds
 local HOP = 1.6 -- studs, so high is a jump between two enemies
 local TAIL, LONG_TAIL = 0.13, 0.22 -- seconds, how long its light stays: after a throw, and when it jumps, so that all its ways are seen
 local FADE = 5 -- studs: one that hits nobody gets small at the end of its way
@@ -42,12 +42,11 @@ local KINDS: { [string]: Kind } = {
 
 type Flight = {
 	weapon: string, id: number, model: any,
-	scale: number, waited: number, -- in the air, and this part of it at the beginning
+	scale: number,
 	points: { Vector3 }, speed: number,
 	flown: number, length: number, -- studs of the first way that are behind it, and all of them
 	struck: boolean, -- it ends in an enemy and not in the air
 	jump: { from: Vector3, to: Vector3, time: number, age: number, last: boolean }?, -- a shuriken on its way to the next enemy
-	gap: Vector3, -- from the beginning of its way to the place where it waited
 	at: Vector3, direction: Vector3, turned: number, age: number,
 	shed: Vector3, -- up to here it has already lost pixels
 }
@@ -61,8 +60,7 @@ function Flying.load(folder: Instance)
 	home = folder
 end
 
--- starts = where they are seen right now, if they are; waited = they are so much smaller there
-function Flying.throw(look: any, starts: { Vector3 }, waited: number)
+function Flying.throw(look: any)
 	for i, thrown in look.thrown do
 		if #flights >= MOST then
 			return
@@ -77,17 +75,16 @@ function Flying.throw(look: any, starts: { Vector3 }, waited: number)
 		for k = 2, #points do
 			length += ((points[k] - points[k - 1]) * Vector3.new(1, 0, 1)).Magnitude
 		end
-		local start = starts[i] or points[1]
 		local _, direction = WeaponMotion.along(points, 0)
-		model.part.CFrame = CFrame.new(start)
+		model.part.CFrame = CFrame.new(points[1])
 		model.trail:Clear() -- its light must not begin where it was the last time
 		model.trail.Lifetime = TAIL
 		Art.show(model, true)
 		Art.shine(model, true)
 		table.insert(flights, {
-			weapon = look.weapon, id = thrown.id, model = model, scale = look.size or 1, waited = waited,
+			weapon = look.weapon, id = thrown.id, model = model, scale = look.size,
 			points = points, speed = look.speed, flown = 0, length = length, struck = false, jump = nil,
-			gap = start - points[1], at = start, direction = direction, turned = i, age = 0, shed = start,
+			at = points[1], direction = direction, turned = i, age = 0, shed = points[1],
 		})
 	end
 end
@@ -109,7 +106,6 @@ function Flying.news(look: any)
 			local way = bounce[3] - flight.at
 			flight.jump = { from = flight.at, to = bounce[3], time = bounce[4], age = 0, last = false }
 			flight.direction = if way.Magnitude > 0.1 then way.Unit else flight.direction
-			flight.gap = Vector3.zero
 			flight.model.trail.Lifetime = LONG_TAIL
 		end
 	end
@@ -154,8 +150,7 @@ function Flying.update(dt: number, move: (BasePart, CFrame) -> ())
 		local kind, jump = KINDS[flight.weapon], flight.jump
 		flight.age += dt
 		flight.turned += kind.spin * dt
-		local joined = math.min(1, flight.age / JOIN)
-		local scale = flight.scale * (flight.waited + (1 - flight.waited) * joined)
+		local scale = flight.scale * math.clamp(flight.age / GROW, SMALL, 1)
 		local over
 		if jump then
 			jump.age += dt
@@ -164,8 +159,7 @@ function Flying.update(dt: number, move: (BasePart, CFrame) -> ())
 			over = jump.last and u == 1 or jump.age > jump.time + LOST
 		else
 			flight.flown = math.min(flight.length, flight.flown + flight.speed * dt)
-			local at, direction = WeaponMotion.along(flight.points, flight.flown)
-			flight.at, flight.direction = at + flight.gap * (1 - joined), direction
+			flight.at, flight.direction = WeaponMotion.along(flight.points, flight.flown)
 			over = flight.flown >= flight.length
 			if not flight.struck then
 				scale *= math.clamp((flight.length - flight.flown) / FADE, 0.05, 1)
