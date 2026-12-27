@@ -4,9 +4,16 @@
 -- cut, turn and stab take the part of the movement that is over (0-1) and return the part of the way that is done (0-1).
 local WeaponMotion = {}
 
+-- which part of the time between from and to is over at x (0-1)
+function WeaponMotion.part(x: number, from: number, to: number): number
+	return math.clamp((x - from) / (to - from), 0, 1)
+end
+
+-- slow at the beginning and at the end
 local function easeInOut(u: number): number
 	return if u < 0.5 then 2 * u * u else 1 - (2 - 2 * u) ^ 2 / 2
 end
+WeaponMotion.easeInOut = easeInOut
 
 -- blade of the scythe: from one end of the cut to the other
 function WeaponMotion.cut(u: number): number
