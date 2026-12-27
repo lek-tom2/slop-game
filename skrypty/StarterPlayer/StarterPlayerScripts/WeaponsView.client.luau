@@ -2,7 +2,7 @@
 -- StarterPlayerScripts.WeaponsView: draws the weapons of all players. The server (SSS.Weapons) counts the hits and sends the
 -- beginning of every attack through RS.WeaponEvents; from there each player's own computer moves the blade and the hand.
 -- A weapon is seen only while it attacks, between the attacks there is nothing at the player.
--- The children of this script: Scythe and Spear go with their player, Clock, Flask and Flying (shurikens and cards) do not;
+-- The children of this script: Scythe, Spear and Boulders go with their player, Clock, Flask and Flying (shurikens and cards) do not;
 -- Halves = enemies killed by a weapon, Effects = pixels, dust and sparks, Art = models and pictures from RS.WeaponMeshes.
 -- Who has which weapon is in the attribute "Loadout" of the player (SSS.Ataki). Which enemy was hurt or killed, and by which
 -- weapon, comes from MobyWidok through RS.MobSignals.
@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local MobCollision = require(RS:WaitForChild("MobCollision")) :: any -- .mobs = the table of enemies in MobyWidok
 local MobSignals = require(RS:WaitForChild("MobSignals")) :: any
 local Art = require(script:WaitForChild("Art")) :: any
+local Boulders = require(script:WaitForChild("Boulders")) :: any
 local Clock = require(script:WaitForChild("Clock")) :: any
 local Effects = require(script:WaitForChild("Effects")) :: any
 local Flask = require(script:WaitForChild("Flask")) :: any
@@ -36,7 +37,7 @@ Halves.load(folder)
 
 ---------------------------------------------------------------- who has which weapon
 -- the weapons that go with their player; Clock, Flask and Flying draw the others for everybody
-local VIEWS: { [string]: any } = { Scythe = Scythe, Spear = Spear }
+local VIEWS: { [string]: any } = { Boulders = Boulders, Scythe = Scythe, Spear = Spear }
 type Carrier = { has: { [string]: boolean }, views: { [string]: any } } -- both by the name of the weapon
 local carriers: { [Player]: Carrier } = {}
 
@@ -129,6 +130,7 @@ local LOOKS: { [string]: { sparks: string, few: number?, chips: string?, pixels:
 	Shuriken = { sparks = "Star", chips = "Steel", pixels = "SteelBits", way = "throw" },
 	Cards = { sparks = "RedStar", pixels = "RedUp", way = "split" },
 	Flask = { sparks = "AcidDrop", few = 3, pixels = "AcidUp", way = "melt" },
+	Boulders = { sparks = "Star", chips = "Stone", pixels = "Dust", way = "fling" },
 }
 
 local function sparks(name: string, mob: any, count: number)
@@ -158,7 +160,7 @@ local function directionAt(weapon: string, enemy: Vector3): Vector3
 			away, distance, nearest = to.Unit, to.Magnitude, carrier.views[weapon]
 		end
 	end
-	if weapon == "Scythe" and nearest then
+	if nearest and nearest.direction then
 		return nearest:direction(away)
 	end
 	return (if weapon == "Clock" then Clock.direction(enemy) else Flying.direction(weapon, enemy)) or away

@@ -33,6 +33,19 @@ function WeaponMotion.stab(u: number): number
 	return 0.25 + 0.75 * (0.45 * u + 0.55 * u * u)
 end
 
+-- Stones around the player come out of the ground within RISE seconds. spread: what part of the way from him to their circle is
+-- behind them after x seconds.
+WeaponMotion.RISE = 0.32
+function WeaponMotion.spread(x: number): number
+	return 1 - 0.45 * (1 - WeaponMotion.part(x, 0, WeaponMotion.RISE)) ^ 2
+end
+
+-- How high such a stone rolls. here, there = the floor under the player and under the stone, orbit = studs between them. On a
+-- ramp it goes up and down; at a cliff it stays level, in the rock or in the air, because nobody near the player is up or down there.
+function WeaponMotion.rolls(here: number, there: number, orbit: number): number
+	return if math.abs(there - here) <= orbit * 0.9 then there else here
+end
+
 -- What flies goes along a few points (over a ramp it is not a straight line) with a steady speed. Returns the place this many
 -- studs from the first point, and the direction there. The studs are counted on the ground, so a slope does not slow it down.
 function WeaponMotion.along(points: { Vector3 }, distance: number): (Vector3, Vector3)

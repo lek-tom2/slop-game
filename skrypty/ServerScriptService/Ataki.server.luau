@@ -59,6 +59,10 @@ local weapons = Weapons.new({
 	size = PlayerStats.size,
 	projectiles = PlayerStats.projectiles,
 	hit = PlayerStats.hit,
+	playerAlive = function(g)
+		local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
+		return hum ~= nil and hum.Health > 0
+	end,
 	show = function(look)
 		weaponEvents:FireAllClients(look)
 	end,

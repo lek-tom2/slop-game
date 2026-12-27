@@ -79,4 +79,17 @@ return {
 		tick = 0.3, -- so often it hurts the same enemy
 		lead = 16, -- like the clock: thrown where the enemies will be
 	},
+	-- come out of the ground, roll around the player and hit everyone in their way; more projectiles = more stones
+	Boulders = {
+		name = "Boulders",
+		damage = 12, -- to everyone, from every stone that rolls over him
+		cooldown = 2.75, -- from the coming of the stones to the next one; when it is short enough they stay without a break
+		count = 2,
+		maxCount = 8,
+		radius = 2, -- of one stone
+		orbit = 7.2, -- from the player to the middle of a stone; bigger stones roll farther out, as near to him as the small ones
+		duration = 2.35, -- so long they roll
+		spin = 4.1, -- radians per second; upgrades of the attack speed make them faster
+		range = 16, -- they come when an enemy is at most this far away
+	},
 }

@@ -34,6 +34,7 @@ local VIOLET = { "e4c4ff", "c48bff", "9f58f6", "7a34dc", "5a20b0" }
 local RED = { "ffd9c2", "ff8a6a", "ff3b35", "e2262a", "c8141f" }
 local STEEL = { "ffffff", "d5dce2", "a4aeb8" }
 local ACID = { "fdffe8", "e2ff8f", "b4f53a", "74d420", "3a9414" }
+local STONE = { "cfcfcb", "b4b6b6", "989b9e", "7d8186", "63676c" }
 -- sparks from an enemy that was hit
 local function sparks(texture: string): Kind
 	return { texture = texture, size = { 0.9, 1.6, 0.3 }, life = { 0.25, 0.55 }, speed = { 9, 26 }, spread = 80, gravity = -40, drag = 1.5 }
@@ -70,6 +71,9 @@ local KINDS: { [string]: Kind } = {
 	Acid = { texture = PIXEL, colors = { "fdffe8", "e2ff8f", "b4f53a", "74d420", "3a9414" }, size = { 0.45, 1.05, 0.4 }, life = { 0.3, 0.7 }, speed = { 10, 27 }, spread = 58, gravity = -58, drag = 0.5 },
 	AcidDrop = { texture = PIXEL, ages = ACID, size = { 0.35, 0.8, 0.3 }, life = { 0.3, 0.55 }, speed = { 5, 11 }, spread = 20, gravity = -26, drag = 0 },
 	AcidUp = { texture = PIXEL, ages = ACID, size = { 0.4, 0.9, 0.25 }, life = { 0.3, 0.7 }, speed = { 5, 14 }, spread = 30, gravity = -12, drag = 1 },
+	-- earth and leaves behind a boulder, chips from an enemy it has hit and what is left of it at the end
+	Dirt = { texture = PIXEL, colors = { "4a3a26", "6f5b3e", "83704f", "4c762f", "80aa4b" }, size = { 0.35, 0.8, 0.4 }, life = { 0.25, 0.55 }, speed = { 5, 15 }, spread = 40, gravity = -48, drag = 0 },
+	Stone = { texture = PIXEL, colors = STONE, size = { 0.4, 1, 0.45 }, life = { 0.3, 0.7 }, speed = { 7, 19 }, spread = 60, gravity = -50, drag = 0 },
 	-- from every enemy that was hit; the big ones mean a critical hit
 	GreenStar = sparks(GREEN_STAR), Star = sparks(STAR), VioletStar = sparks(VIOLET_STAR), RedStar = sparks(RED_STAR),
 	Crit = { texture = STAR, size = { 1.3, 2.4, 0.3 }, life = { 0.3, 0.6 }, speed = { 14, 37 }, spread = 80, gravity = -40, drag = 1.5 },
