@@ -64,6 +64,9 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Pociski celują także w górę i w dół.
 - Nic rzuconego ani wystrzelonego nie przechodzi przez ziemię.
 - Karty można wybierać klawiszami 1, 2, 3.
+- Okno kart ma animację „Wachlarz”: talia rozłożona w wachlarz na dole ekranu rozdaje trzy karty, a te się odwracają. Właściciel wybrał ją z sześciu pomysłów, a potem z pięciu wersji, i 27.12.2026 przyjął cały podgląd: wygląd kart i przycisków, animacje REMOVE, SKIP i SHUFFLE, lot karty do slotu i dźwięk 5.2 (orkiestra ze smyczkami, które narastają przy wyborze karty). Nie zmieniaj tego przy okazji.
+- Szarpane smyczki na końcu dźwięku się nie podobały. Wersji 4 („Magia”), 5.1 (uderzenie) i 5.3 (dzwoneczki) właściciel nie wybrał.
+- AI dobrało w oknie kart: napisy, dwa kliknięcia przy REMOVE i CANCEL, spokojniejszą animację przy wyłączonych animacjach w ustawieniach Robloxa, większe karty na telefonie i to, że na karcie nie ma jej levelu, bo nie było go na przyjętym podglądzie. Można to zmieniać.
 - Te liczby ustalił właściciel (powodu nie podał): Lucky Pebble +10% obrażeń, Light Sandals +10% szybkości, Bandage +20 max HP, Crown +60% obrażeń i +60% złota. Opis i działanie mają się zgadzać: opis tworzy się z liczb w `BalanceConfig`.
 
 ## Ruch
