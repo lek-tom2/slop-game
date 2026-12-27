@@ -1,27 +1,32 @@
 --!strict
 -- StarterPlayerScripts.WeaponsView.Hand: the shurikens or the cards of one player that wait for the next throw. There are as
--- many of them as were thrown the last time. The shurikens hang above the right shoulder and turn slowly, the cards are spread
--- like a fan in the left hand.
+-- many of them as were thrown the last time. The shurikens hang in an arc behind the legs, where they hide nobody, and turn
+-- slowly; the cards are spread like a fan in the left hand.
 local RS = game:GetService("ReplicatedStorage")
 local WeaponMotion = require(RS:WaitForChild("WeaponMotion")) :: any
 local Art = require(script.Parent:WaitForChild("Art")) :: any
 local Flying = require(script.Parent:WaitForChild("Flying")) :: any
 
-local SCALE = 0.72 -- they are a little smaller than in the air
 local EMPTY, FULL = 0.17, 0.43 -- the next ones appear in this part of the time between two throws
 
-type Kind = { model: string, place: (i: number, count: number, clock: number) -> CFrame } -- place = from the middle of the player
+type Kind = {
+	model: string,
+	scale: number, -- they are smaller than in the air
+	place: (i: number, count: number, clock: number) -> CFrame, -- from the middle of the player
+}
 local KINDS: { [string]: Kind } = {
 	Shuriken = {
-		model = "Shuriken",
-		place = function(i, _, clock)
-			return CFrame.new(1.2 + 2.1 * i, 4.6 - 0.35 * (i - 1) + math.sin(clock * 3 + i * 2) * 0.2, -0.3)
-				* CFrame.Angles(0.8, 0, 0)
+		model = "Shuriken", scale = 0.6,
+		place = function(i, count, clock)
+			local a = (i - (count + 1) / 2) * 0.66 - 0.5 -- more of them at the left, at the right is the scythe
+			return CFrame.Angles(0, a, 0)
+				* CFrame.new(0, -1.3 + math.sin(clock * 3 + i * 2) * 0.16, 3.2)
+				* CFrame.Angles(0.45, 0, 0)
 				* CFrame.Angles(0, -1.5 * clock - i, 0)
 		end,
 	},
 	Cards = {
-		model = "Card",
+		model = "Card", scale = 0.72,
 		place = function(i, count, clock)
 			local a = i - (count + 1) / 2
 			return CFrame.new(-2.4, -0.6 + math.sin(clock * 3) * 0.16, -0.8)
@@ -62,14 +67,14 @@ function Hand.count(self: Hand, count: number)
 end
 
 function Hand.attack(self: Hand, look: any)
-	Flying.throw(look, self.places)
+	Flying.throw(look, self.places, self.kind.scale)
 	self:count(#look.thrown)
 	self.size, self.age, self.cooldown = look.size or 1, 0, look.cooldown
 end
 
 function Hand.update(self: Hand, dt: number, stand: any, _: any, move: (BasePart, CFrame) -> ())
 	self.age += dt
-	local scale = self.size * SCALE * math.max(0.02, WeaponMotion.part(self.age / self.cooldown, EMPTY, FULL))
+	local scale = self.size * self.kind.scale * math.max(0.02, WeaponMotion.part(self.age / self.cooldown, EMPTY, FULL))
 	for i, model in self.models do
 		local frame = stand.turn * self.kind.place(i, #self.models, stand.clock) + stand.at
 		self.places[i] = frame.Position

@@ -30,8 +30,8 @@ type Kind = {
 }
 local SOUL = { "eafff0", "a8ffc4", "5cf09a", "28c877", "159058" }
 local GOLD = { "fffbe0", "ffe88e", "ffcf4a", "f2a928", "c47a18" }
-local VIOLET = { "ffffff", "e4c4ff", "b97aff", "8a42ee", "5a20b0" }
-local RED = { "ffffff", "ffd9c2", "ff8a6a", "ff3b35", "c8141f" }
+local VIOLET = { "e4c4ff", "c48bff", "9f58f6", "7a34dc", "5a20b0" }
+local RED = { "ffd9c2", "ff8a6a", "ff3b35", "e2262a", "c8141f" }
 local STEEL = { "ffffff", "d5dce2", "a4aeb8" }
 -- sparks from an enemy that was hit
 local function sparks(texture: string): Kind
@@ -60,8 +60,8 @@ local KINDS: { [string]: Kind } = {
 	Steel = { texture = PIXEL, colors = STEEL, size = { 0.35, 0.8, 0.4 }, life = { 0.25, 0.55 }, speed = { 8, 22 }, spread = 60, gravity = -46, drag = 0 },
 	-- off a flying card, what is left of one that has stopped, and the wound and the pixels of an enemy it has killed
 	RedBits = { texture = PIXEL, ages = RED, size = { 0.3, 0.65, 0.25 }, life = { 0.18, 0.42 }, speed = { 0, 3 }, spread = 180, gravity = -8, drag = 2 },
-	Paper = { texture = PIXEL, colors = { "ffffff", "f4ecd8", "e2d5ba", "c8141f" }, size = { 0.4, 1, 0.5 }, life = { 0.25, 0.6 }, speed = { 5, 18 }, side = Enum.NormalId.Front, spread = 55, gravity = -30, drag = 2 },
-	RedLine = { texture = PIXEL, ages = RED, size = { 0.5, 0.8, 0.4 }, life = { 0.12, 0.24 }, speed = { 0, 0 }, spread = 0, gravity = 0, drag = 0 },
+	Paper = { texture = PIXEL, colors = { "ffffff", "f4ecd8", "e2d5ba", "c8141f" }, size = { 0.35, 0.8, 0.5 }, life = { 0.25, 0.6 }, speed = { 5, 18 }, side = Enum.NormalId.Front, spread = 55, gravity = -30, drag = 2 },
+	RedLine = { texture = PIXEL, ages = { "ffffff", "ffd9c2", "ff8a6a", "ff3b35" }, size = { 0.5, 0.8, 0.4 }, life = { 0.12, 0.24 }, speed = { 0, 0 }, spread = 0, gravity = 0, drag = 0 },
 	RedUp = { texture = PIXEL, ages = RED, size = { 0.35, 0.85, 0.25 }, life = { 0.25, 0.6 }, speed = { 6, 18 }, spread = 50, gravity = -34, drag = 1 },
 	-- from every enemy that was hit; the big ones mean a critical hit
 	GreenStar = sparks(GREEN_STAR), Star = sparks(STAR), VioletStar = sparks(VIOLET_STAR), RedStar = sparks(RED_STAR),

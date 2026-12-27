@@ -41,7 +41,8 @@ local KINDS: { [string]: Kind } = {
 }
 
 type Flight = {
-	weapon: string, id: number, model: any, scale: number,
+	weapon: string, id: number, model: any,
+	scale: number, waited: number, -- in the air, and this part of it at the beginning
 	points: { Vector3 }, speed: number,
 	flown: number, length: number, -- studs of the first way that are behind it, and all of them
 	struck: boolean, -- it ends in an enemy and not in the air
@@ -60,8 +61,8 @@ function Flying.load(folder: Instance)
 	home = folder
 end
 
--- starts = where they are seen right now, if they are
-function Flying.throw(look: any, starts: { Vector3 })
+-- starts = where they are seen right now, if they are; waited = they are so much smaller there
+function Flying.throw(look: any, starts: { Vector3 }, waited: number)
 	for i, thrown in look.thrown do
 		if #flights >= MOST then
 			return
@@ -84,7 +85,7 @@ function Flying.throw(look: any, starts: { Vector3 })
 		Art.show(model, true)
 		Art.shine(model, true)
 		table.insert(flights, {
-			weapon = look.weapon, id = thrown.id, model = model, scale = look.size or 1,
+			weapon = look.weapon, id = thrown.id, model = model, scale = look.size or 1, waited = waited,
 			points = points, speed = look.speed, flown = 0, length = length, struck = false, jump = nil,
 			gap = start - points[1], at = start, direction = direction, turned = i, age = 0, shed = start,
 		})
@@ -140,7 +141,7 @@ end
 local function finish(flight: Flight)
 	local pieces = KINDS[flight.weapon].pieces
 	if flight.struck and pieces then
-		Effects.emit(pieces, CFrame.lookAlong(flight.at, -flight.direction), 30, Vector3.new(1.2, 2.6, 1.2))
+		Effects.emit(pieces, CFrame.lookAlong(flight.at, -flight.direction), 20, Vector3.new(1.2, 2.6, 1.2))
 	end
 	Art.show(flight.model, false)
 	Art.shine(flight.model, false)
@@ -154,7 +155,7 @@ function Flying.update(dt: number, move: (BasePart, CFrame) -> ())
 		flight.age += dt
 		flight.turned += kind.spin * dt
 		local joined = math.min(1, flight.age / JOIN)
-		local scale = flight.scale * (0.72 + 0.28 * joined)
+		local scale = flight.scale * (flight.waited + (1 - flight.waited) * joined)
 		local over
 		if jump then
 			jump.age += dt

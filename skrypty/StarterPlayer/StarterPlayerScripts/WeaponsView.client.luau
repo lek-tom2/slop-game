@@ -23,6 +23,7 @@ local Scythe = require(script:WaitForChild("Scythe")) :: any
 local Spear = require(script:WaitForChild("Spear")) :: any
 
 local TURNS = 9 -- how fast the weapons follow when their player turns
+local CARDS_WIDE = 2.2 -- studs: the cards are in the left hand, so the spears wait farther away from it
 local FLAT = Vector3.new(1, 0, 1)
 local TAU = 2 * math.pi
 
@@ -50,6 +51,7 @@ local VIEWS: { [string]: (home: Instance) -> any } = {
 type Carrier = {
 	views: { [string]: any }, -- [weapon]
 	yaw: number?, -- which way the player looks, a moment late
+	left: number, -- how much room the cards take, also a moment late
 	clock: number, -- seconds, for the slow movement of what waits
 }
 local carriers: { [Player]: Carrier } = {}
@@ -81,7 +83,7 @@ local function addPlayer(player: Player)
 	if carriers[player] then
 		return
 	end
-	carriers[player] = { views = {}, yaw = nil, clock = math.random() * 10 }
+	carriers[player] = { views = {}, yaw = nil, left = 0, clock = math.random() * 10 }
 	player:GetAttributeChangedSignal("Loadout"):Connect(function()
 		readLoadout(player)
 	end)
@@ -215,16 +217,19 @@ local function move(part: BasePart, frame: CFrame)
 	parts[count], frames[count] = part, frame
 end
 
--- where a player is for the views: at = the middle, turn = which way they look, clock = for slow movement up and down
-type Stand = { at: Vector3, turn: CFrame, clock: number }
+-- where a player is for the views: at = the middle, turn = which way they look, left = room for the cards in the left hand,
+-- clock = for slow movement up and down
+type Stand = { at: Vector3, turn: CFrame, left: number, clock: number }
 local function standOf(carrier: Carrier, root: BasePart, dt: number): Stand
 	local look = root.CFrame.LookVector
 	local yaw = math.atan2(-look.X, -look.Z)
 	local old = carrier.yaw or yaw
-	old += ((yaw - old + math.pi) % TAU - math.pi) * (1 - math.exp(-TURNS * dt))
+	local share = 1 - math.exp(-TURNS * dt)
+	old += ((yaw - old + math.pi) % TAU - math.pi) * share
 	carrier.yaw = old
+	carrier.left += ((if carrier.views.Cards then CARDS_WIDE else 0) - carrier.left) * share
 	carrier.clock += dt
-	return { at = root.Position, turn = CFrame.Angles(0, old, 0), clock = carrier.clock }
+	return { at = root.Position, turn = CFrame.Angles(0, old, 0), left = carrier.left, clock = carrier.clock }
 end
 
 RunService.PreRender:Connect(function(dt)

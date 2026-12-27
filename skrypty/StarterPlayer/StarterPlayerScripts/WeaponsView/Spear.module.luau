@@ -49,10 +49,10 @@ end
 
 export type Spear = typeof(Spear.new(nil :: any))
 
--- between the stabs, from the middle of the player
-local function rest(i: number, clock: number): CFrame
+-- between the stabs, from the middle of the player; left = how much more to the left because of the cards in the hand
+local function rest(i: number, clock: number, left: number): CFrame
 	local lean = 0.12 + 0.2 * (i - 1)
-	local x = -2.4 - 0.5 * (i - 1) - 3.1 * math.sin(lean)
+	local x = -2.4 - left - 0.5 * (i - 1) - 3.1 * math.sin(lean)
 	return CFrame.new(x, 2.1 + math.sin(clock * 3 + i * 2) * 0.25, 0.8 + 0.3 * i) * CFrame.Angles(-0.12, 0, lean)
 end
 
@@ -106,7 +106,7 @@ function Spear.count(self: Spear, count: number)
 	for i = #self.spears + 1, count do
 		local model = Art.model("Spear")
 		model.part.Parent = self.folder
-		self.spears[i] = { model = model, frame = rest(i, 0), scale = REST_SCALE * self.scale, from = CFrame.identity, fromScale = 1 }
+		self.spears[i] = { model = model, frame = rest(i, 0, 0), scale = REST_SCALE * self.scale, from = CFrame.identity, fromScale = 1 }
 	end
 	for i = #self.spears, count + 1, -1 do
 		self.spears[i].model.part:Destroy()
@@ -149,7 +149,7 @@ local function shedPixels(self: Spear, stab: Stab, at: Vector3)
 	self.shed = u
 end
 
--- stand = where the player is: at = middle, turn = where the player looks, clock = for slow movement up and down
+-- stand = where the player is (as in WeaponsView), enemies = the table of MobyWidok, move = puts a part in a place
 function Spear.update(self: Spear, dt: number, stand: any, enemies: { [any]: any }, move: (BasePart, CFrame) -> ())
 	self.age += dt
 	local at, big = stand.at, self.scale
@@ -167,7 +167,7 @@ function Spear.update(self: Spear, dt: number, stand: any, enemies: { [any]: any
 		end
 	end
 	for i, one in self.spears do
-		local frame, scale, hot = stand.turn * rest(i, stand.clock), big * REST_SCALE, 0
+		local frame, scale, hot = stand.turn * rest(i, stand.clock, stand.left), big * REST_SCALE, 0
 		if stab and x < stab.time + HOLD + BACK then
 			local point, back = stab.reach * WeaponMotion.stab(x / stab.time), 0
 			if x > stab.time + HOLD then
@@ -191,7 +191,7 @@ function Spear.update(self: Spear, dt: number, stand: any, enemies: { [any]: any
 			hot = math.max(hot, u * (1 - late))
 		end
 		one.frame, one.scale = frame, scale
-		Art.shine(one.model, stab ~= nil and x < stab.time)
+		Art.shine(one.model, stab ~= nil and x >= CATCH and x < stab.time)
 		Art.glow(one.model, 0.7 + 1.1 * hot)
 		move(one.model.part, Art.place(one.model, frame + at, scale))
 	end
