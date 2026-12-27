@@ -111,7 +111,7 @@ local frontGhosts: CardFx.Ghosts
 local hits: { TextButton } = {} -- 1-3 = cards, 4-7 = KINDS
 
 ---------------------------------------------------------------- the window that is open now
-type Choice = { kind: string, at: number, card: number }
+type Choice = { kind: string, at: number, card: number, button: string } -- button = what he has used, kind = what is seen
 local open = false
 local calm = false -- less motion, from the settings of Roblox
 local t = 0
@@ -141,6 +141,11 @@ local sounds: { { name: string, at: number } } = {}
 local message: { what: number | string, number: number?, at: number }? = nil -- to the server
 local removing, removingAt = false, -9 -- he has clicked REMOVE and has to point at a card
 local red = 0 -- how far that has begun, 0..1
+local HINT = {
+	new = "GONE FOR THIS RUN, BUT NO PICK THIS TIME",
+	mixed = "OWNED CARDS ARE SKIPPED, NEW ONES ARE GONE",
+	owned = "OWNED CARDS ARE ONLY SKIPPED",
+}
 local pointed = 0 -- what is under the mouse, like in hits
 local raised: { number } = { 0, 0, 0 } -- how far a card has risen under the mouse, 0..1
 local lit: { number } = { 0, 0, 0, 0 } -- the same for a button
@@ -165,6 +170,10 @@ end
 -- every choice but SHUFFLE ends the window
 local function leaving(): boolean
 	return choice ~= nil and choice.kind ~= "shuffle"
+end
+-- he has taken this card before: REMOVE does not take it out of the run, it only skips the choice
+local function owned(i: number): boolean
+	return cards[i].level > 1
 end
 local function ready(): boolean
 	return open and t >= plan.done - 0.12 and not leaving() and not oddsList.isOpen()
@@ -616,30 +625,32 @@ local function flyIn(i: number, k: number)
 	CardArt.pose(faces[i], { x = x, y = y, z = zOf(i), angle = angle, scale = size, lift = 26 * math.sin(k * math.pi) })
 end
 
--- it waits for the player: it bobs and rises under the mouse, and while a card to remove is being chosen, all of them shiver
+-- it waits for the player: it bobs and rises under the mouse, and while a card to remove is being chosen, the ones that he does not
+-- have yet shiver
 local function drawWaiting(i: number)
+	local danger = if owned(i) then 0 else red
 	local age, h = t - plan.up[i], slowDown(raised[i])
-	local bob = if calm then 0 else snap(math.sin(t * 2.6 + i * 1.1) * 3 * seg(age, 0, 0.5) * (1 - red), 1)
-	local y = cardY + bob - 16 * h * (1 - red * 0.6)
+	local bob = if calm then 0 else snap(math.sin(t * 2.6 + i * 1.1) * 3 * seg(age, 0, 0.5) * (1 - danger), 1)
+	local y = cardY + bob - 16 * h * (1 - danger * 0.6)
 	local aside = i - (#cards + 1) / 2
-	local angle = h * (if aside == 0 then -0.6 else aside) * 0.035 * (1 - red)
+	local angle = h * (if aside == 0 then -0.6 else aside) * 0.035 * (1 - danger)
 	if not calm then
-		angle += red * math.sin(t * (24 + 14 * h) + i * 2) * (0.011 + 0.012 * h)
+		angle += danger * math.sin(t * (24 + 14 * h) + i * 2) * (0.011 + 0.012 * h)
 	end
-	CardArt.mark(faces[i], h > 0.4, red > 0.5)
+	CardArt.mark(faces[i], h > 0.4, danger > 0.5)
 	CardArt.pose(
 		faces[i],
 		{ x = homeX(i), y = y, z = zOf(i), turn = 0, angle = angle, lift = 20 * h, cover = stepped(1 - seg(age, 0, 0.1), 3) * 0.4 }
 	)
-	if h == 0 and red == 0 and not calm then
+	if h == 0 and danger == 0 and not calm then
 		CardArt.glint(faces[i], (t - plan.done - 0.09 - i * 0.16) % 3.2 / 0.5)
 	end
-	if red > 0 and h > 0 then
+	if danger > 0 and h > 0 then
 		cross.root.ZIndex = Z.card + 10
 		cross.root.Position = UDim2.fromOffset(homeX(i), y)
 		cross.root.Rotation = math.deg(angle)
 		cross.scale.Scale = 0.8 + 0.2 * h
-		CardArt.fadeCross(cross, 0.8 * h * red)
+		CardArt.fadeCross(cross, 0.8 * h * danger)
 	end
 end
 
@@ -1144,13 +1155,22 @@ local function refuse(kind: string, poor: boolean)
 end
 local function setRemoving(on: boolean)
 	removing, removingAt = on, t
+	if on then
+		local mine = 0
+		for i in cards do
+			mine += if owned(i) then 1 else 0
+		end
+		hint.Text = if mine == 0 then HINT.new elseif mine < #cards then HINT.mixed else HINT.owned
+	end
 end
 
-local function choose(kind: string, i: number)
+-- look = what is seen, when it is not the same as what he has used
+local function choose(kind: string, i: number, look: string?)
 	t = math.max(t, plan.done) -- a click may come a moment before the last card is still
-	choice = { kind = kind, at = t, card = i }
+	local seen = look or kind
+	choice = { kind = seen, at = t, card = i, button = kind }
 	pointed = 0
-	message = { what = if kind == "pick" then i else kind, number = if kind == "remove" then i else nil, at = t + (TELL :: any)[kind] }
+	message = { what = if kind == "pick" then i else kind, number = if kind == "remove" then i else nil, at = t + (TELL :: any)[seen] }
 	if kind ~= "pick" then
 		using = kind
 		paid = { at = t, price = tools[kind].price, before = CardShow.gold() }
@@ -1163,7 +1183,11 @@ function CardShow.chooseCard(i: number)
 	if not ready() or not cards[i] then
 		return
 	end
-	if removing then
+	if removing and owned(i) then -- the server leaves it in the run, so it is not torn up
+		setRemoving(false)
+		choose("remove", i, "skip")
+		sound("skip", t)
+	elseif removing then
 		choose("remove", i)
 		CardArt.mark(faces[i], false, false)
 		CardArt.pose(faces[i], { x = homeX(i), y = cardY, z = Z.card, turn = 0 })
@@ -1332,7 +1356,7 @@ function CardShow.update(newCards: { Data }, newTools: Tools, note: string, newO
 	if note == "bought" then
 		sound("slot2", t)
 	elseif note == "limit" or note == "poor" then
-		local kind = if choice then choice.kind else ""
+		local kind = if choice then choice.button else ""
 		choice, answer, message, paid = nil, nil, nil, nil
 		removing, removingAt, red = false, t, 0
 		dropHalves()
@@ -1490,7 +1514,7 @@ function CardShow.build(gui: ScreenGui)
 		letters[n] = label(40, GOLD, 3, Z.title)
 	end
 	hint = label(16, Color3.fromRGB(255, 214, 208), 2, Z.title)
-	hint.Text = "GONE FOR THIS RUN, BUT NO PICK THIS TIME"
+	hint.Text = HINT.new
 	cost = label(24, CREAM, 2, Z.gold)
 	cost.TextXAlignment = Enum.TextXAlignment.Left
 	for n = 1, 3 + #KINDS do
