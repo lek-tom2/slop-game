@@ -1,7 +1,8 @@
 --!strict
 -- StarterPlayerScripts.WeaponsView.Scythe: the scythe of one player. It is seen only during a cut: it grows out of the hands
 -- of the player, cuts, leaves a green crescent of light behind and is gone again.
--- SSS.Weapons counts the hits, and RS.WeaponMotion says for both of us where the blade is.
+-- SSS.Weapons counts the hits, and RS.WeaponMotion says for both of us where the blade is. All of the scythe stays inside the
+-- angle that is hit, so a bigger one reaches further but never goes further round the player.
 -- Angles go round the player: 0 = in the direction of the cut, growing clockwise when seen from above.
 local RS = game:GetService("ReplicatedStorage")
 local WeaponMotion = require(RS:WaitForChild("WeaponMotion")) :: any
@@ -10,11 +11,14 @@ local Effects = require(script.Parent:WaitForChild("Effects")) :: any
 local part, easeInOut = WeaponMotion.part, WeaponMotion.easeInOut
 
 local GRIP = 7.4 -- the player holds the end of the handle, so far from the middle of the model
-local AHEAD = 0.52 -- the blade is so far (as an angle) in front of the handle
+local AHEAD = 0.52 -- the middle of the blade is so far (as an angle) in front of the handle...
+local POINT = 0.38 -- ...and its point so far in front of the middle
+local OVER = 0.1 -- after the cut the blade goes so much too far
 local SMALL = 0.02 -- the scale from which it grows and to which it shrinks
 local CATCH = 0.05 -- seconds from nothing, or from the end of the last cut, into this one
 local WAIT, LEAVE = 0.1, 0.14 -- after a cut it stands still, then it is pulled back and disappears
-local LONGEST = 2.5 -- radians, the crescent in its frames 0-9; in 10-15 it falls apart
+local LONGEST = 2.5 -- radians, the crescent grows to it in its frames 0-9; in 10-15 it falls apart
+local HEAD = 0.06 -- radians, the crescent begins so far in front of the middle of the blade
 local STEP = 0.28 -- radians, a piece of the way on which the blade loses pixels in one place
 
 type Look = { cooldown: number, direction: Vector3, side: number, size: number, time: number, arc: number }
@@ -50,8 +54,11 @@ local function held(direction: Vector3, side: number, angle: number, scale: numb
 		* CFrame.new(0, GRIP * scale, 0)
 end
 
+-- The middle of the blade begins at one edge of the angle that is hit, and its point ends at the other one. An enemy that is
+-- hit now is always between the two.
 local function bladeAngle(cut: Look, u: number): number
-	return cut.side * cut.arc * (0.5 - WeaponMotion.cut(u))
+	local way = math.max(cut.arc - POINT, cut.arc / 2)
+	return cut.side * (cut.arc / 2 - way * WeaponMotion.cut(u))
 end
 
 function Scythe.attack(self: Scythe, look: Look, onGround: boolean)
@@ -97,16 +104,17 @@ local function drawLight(self: Scythe, cut: Look, at: Vector3, move: (BasePart, 
 		return
 	end
 	local u = math.min(1, x / time)
+	local angle = bladeAngle(cut, u)
 	local frame
 	if falling > 0 then
 		frame = 10 + math.min(5, math.floor(falling * 6))
-	else
-		local length = math.min(cut.arc * WeaponMotion.cut(u) + 0.1, LONGEST)
-		frame = math.clamp(math.ceil(length / LONGEST * 10) - 1, 0, 9)
+	else -- its tail never sticks out behind the place where the cut began
+		local length = math.abs(bladeAngle(cut, 0) - angle) + HEAD
+		frame = math.min(9, math.floor(length / LONGEST * 10) - 1)
 	end
 	Art.scale(light, cut.size)
-	Art.frame(light, frame, cut.side < 0)
-	move(light.part, CFrame.lookAlong(at, cut.direction) * CFrame.Angles(0, cut.side * 0.06 - bladeAngle(cut, u), 0))
+	Art.frame(light, if frame >= 0 then frame else nil, cut.side < 0)
+	move(light.part, CFrame.lookAlong(at, cut.direction) * CFrame.Angles(0, cut.side * HEAD - angle, 0))
 end
 
 -- at = the middle of the player, move = puts a part in a place
@@ -128,10 +136,10 @@ function Scythe.update(self: Scythe, dt: number, at: Vector3, move: (BasePart, C
 		local u, caught = x / time, math.min(1, x / CATCH)
 		frame = held(cut.direction, cut.side, bladeAngle(cut, u), cut.size, math.sin(u * math.pi) * 0.14 * cut.side)
 		frame, scale = self.from:Lerp(frame, caught), self.fromScale + (cut.size - self.fromScale) * caught
-	else -- the blade goes a little too far
-		local over = 0.42 * math.sin(math.min(1, (x - time) / 0.12) * math.pi / 2)
+	else
+		local over = OVER * math.sin(math.min(1, (x - time) / 0.12) * math.pi / 2)
 		scale = math.max(SMALL, cut.size * (1 - easeInOut(part(x, time + WAIT, time + WAIT + LEAVE))))
-		frame = held(cut.direction, cut.side, -cut.side * (cut.arc / 2 + over), scale, 0)
+		frame = held(cut.direction, cut.side, bladeAngle(cut, 1) - cut.side * over, scale, 0)
 	end
 	self.frame, self.scale = frame, scale
 	Art.glow(self.model, 0.8 + 0.9 * (1 - part(x, time, time + 0.35)))

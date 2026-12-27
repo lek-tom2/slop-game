@@ -36,7 +36,7 @@ function MODULES.Art()
 		end,
 		place = function(model, frame, scale)
 			assert(scale > 0, "a model without size")
-			model.scale, model.at = scale, frame.Position
+			model.scale, model.frame, model.at = scale, frame, frame.Position
 			return frame
 		end,
 	}
@@ -100,6 +100,36 @@ function tests.a_scythe_is_seen_only_during_a_cut()
 		for _ = 1, 30 do
 			draw()
 			assert(seen() == 0, "between the cuts")
+		end
+	end
+end
+
+-- "Size" of the owner of the game: the same angle, only a longer reach. Nothing of the scythe may fly behind the player.
+function tests.a_bigger_scythe_reaches_further_in_the_same_angle()
+	local POINT = Vector3.new(-9.8, 0.4, 0) -- of the blade, in the space of the model
+	-- in every frame: how far the point is past the direction of the cut (degrees) and how far from the player
+	local function flight(size: number, side: number): ({ number }, { number })
+		local scythe, angles, distances = Scythe.new(), {}, {}
+		scythe:attack(cut({ size = size, side = side }), true)
+		repeat
+			scythe:update(DT, AT, move)
+			local model = scythe.model
+			local to = model.frame * (POINT * model.scale) - AT
+			table.insert(angles, -side * math.deg(math.atan2(to.Z, to.X)))
+			table.insert(distances, Vector2.new(to.X, to.Z).Magnitude)
+		until not model.visible
+		return angles, distances
+	end
+	for _, side in { 1, -1 } do
+		local angles, distances = flight(1, side)
+		assert(math.max(table.unpack(angles)) > 78 and math.max(table.unpack(angles)) < 85, math.max(table.unpack(angles)))
+		for _, size in { 1.5, 3 } do
+			local bigger, further = flight(size, side)
+			assert(#bigger == #angles and math.abs(math.max(table.unpack(bigger)) - math.max(table.unpack(angles))) < 0.01)
+			for frame = 4, 12 do -- it has its whole size
+				assert(math.abs(bigger[frame] - angles[frame]) < 0.01, `size {size}, frame {frame}: {bigger[frame]} degrees, not {angles[frame]}`)
+				assert(math.abs(further[frame] - distances[frame] * size) < 0.01, `size {size}, frame {frame}: {further[frame]} studs`)
+			end
 		end
 	end
 end
