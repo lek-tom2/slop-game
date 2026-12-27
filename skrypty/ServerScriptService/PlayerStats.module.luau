@@ -1,11 +1,13 @@
 -- ServerScriptService.PlayerStats: what a player has collected in this run (level cards and items from chests) and what all of
 -- it gives him together. SSS.Ataki adds cards and items here. A weapon asks:
---   PlayerStats.hit(player, mob, 10, bonus)     -- hits an enemy with everything he has; returns the damage and whether it was a crit
---   PlayerStats.cooldown(player, 1.2)           -- seconds between attacks with his attack speed
---   PlayerStats.projectiles(player)             -- how many more projectiles than the weapon has by itself
---   PlayerStats.size(player)                    -- how many times bigger all his weapons are
---   PlayerStats.card(player, "Scythe", "size")  -- what the cards of this weapon give, only to it
---   PlayerStats.cardLevel(player, "Scythe")     -- how many of them he took, 0 = he does not have this weapon
+--   PlayerStats.hit(player, mob, 10, "Scythe")   -- hits an enemy with everything he has; returns the damage and whether it was a crit
+--   PlayerStats.cooldown(player, 1.2, "Scythe")  -- seconds between attacks with his attack speed
+--   PlayerStats.projectiles(player, "Clock")     -- how many more projectiles than the weapon has by itself
+--   PlayerStats.size(player, "Scythe")           -- how many times bigger this weapon is
+--   PlayerStats.card(player, "Cards", "pierce")  -- what only the cards of this weapon give
+--   PlayerStats.cardLevel(player, "Scythe")      -- how many of them he took, 0 = he does not have this weapon
+-- Without the name of a weapon the same functions tell what he has for all of them.
+-- Every percent is a part of the base, and all percents of one stat only add up: base x (1 + scrolls + items + cards of the weapon).
 -- Here is only what he has, never a ready sum: every question counts it again from BalanceConfig. This way a number changed in
 -- the BALANCE panel works at once, also in the cards he already has.
 local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig"))
@@ -103,44 +105,29 @@ local function fromItems(run: Run, stat: string): number
 	return sum
 end
 
--- The other way of adding, only for items: each one takes its part of what is still left (armor, shorter pauses). Returns what is
--- left at the end.
-local function leftByItems(run: Run, stat: string): number
-	local left = 1
-	for id, count in run.items do
-		left *= (1 - (ITEMS[id][stat] or 0)) ^ count
-	end
-	return left
-end
-
--- a stat from scrolls and items together, for everything that has no function of its own below
-function PlayerStats.total(player: Player, stat: string): number
-	local run = PlayerStats.run(player)
-	return fromScrolls(run, stat) + fromItems(run, stat)
-end
-
 function PlayerStats.card(player: Player, id: string, stat: string): number
 	local card = PlayerStats.run(player).cards[id]
 	return if card then ofCard(id, card, stat) else 0
+end
+-- a stat from scrolls and items together; weapon = also from the cards of this weapon
+function PlayerStats.total(player: Player, stat: string, weapon: string?): number
+	local run = PlayerStats.run(player)
+	return fromScrolls(run, stat) + fromItems(run, stat) + (if weapon then PlayerStats.card(player, weapon, stat) else 0)
 end
 function PlayerStats.cardLevel(player: Player, id: string): number
 	local card = PlayerStats.run(player).cards[id]
 	return if card then card.level else 0
 end
 
--- Percents of scrolls are counted from the base and only add up: two scrolls of +10% are always +20% of what he had at the start.
-
--- how many times more damage, attacks, speed and gold
-function PlayerStats.damage(player: Player): number
-	local run = PlayerStats.run(player)
-	return (1 + fromScrolls(run, "damage")) * (1 + fromItems(run, "damage"))
+-- how many times more damage, attacks, size, speed and gold than at the start
+function PlayerStats.damage(player: Player, weapon: string?): number
+	return math.max(0, 1 + PlayerStats.total(player, "damage", weapon))
 end
-function PlayerStats.attackSpeed(player: Player): number
-	local run = PlayerStats.run(player)
-	return math.max(0.01, 1 + fromScrolls(run, "attackSpeed") + fromItems(run, "attackSpeed")) / leftByItems(run, "cooldown")
+function PlayerStats.attackSpeed(player: Player, weapon: string?): number
+	return math.max(0.1, 1 + PlayerStats.total(player, "attackSpeed", weapon))
 end
-function PlayerStats.size(player: Player): number -- of everything that his weapons do and throw
-	return math.max(0.1, 1 + PlayerStats.total(player, "size"))
+function PlayerStats.size(player: Player, weapon: string?): number -- of everything that a weapon does and throws
+	return math.max(0.1, 1 + PlayerStats.total(player, "size", weapon))
 end
 function PlayerStats.moveSpeed(player: Player): number
 	return math.max(0, 1 + PlayerStats.total(player, "speed"))
@@ -149,24 +136,23 @@ function PlayerStats.gold(player: Player): number
 	return math.max(0, 1 + PlayerStats.total(player, "gold"))
 end
 
-function PlayerStats.critChance(player: Player): number
-	return PLAYER.critChance * math.max(0, 1 + PlayerStats.total(player, "critChance"))
+function PlayerStats.critChance(player: Player, weapon: string?): number
+	return PLAYER.critChance * math.max(0, 1 + PlayerStats.total(player, "critChance", weapon))
 end
-function PlayerStats.critDamage(player: Player): number
-	return PLAYER.critDamage * math.max(0, 1 + PlayerStats.total(player, "critDamage"))
+function PlayerStats.critDamage(player: Player, weapon: string?): number
+	return PLAYER.critDamage * math.max(0, 1 + PlayerStats.total(player, "critDamage", weapon))
 end
 function PlayerStats.armor(player: Player): number -- part of the damage that it takes away
-	local run = PlayerStats.run(player)
-	return math.min(1 - (1 - fromScrolls(run, "armor")) * leftByItems(run, "armor"), PLAYER.maxArmor)
+	return math.min(PlayerStats.total(player, "armor"), PLAYER.maxArmor)
 end
 function PlayerStats.maxHealth(player: Player): number
 	return math.max(1, math.round(PLAYER.health + PlayerStats.total(player, "health")))
 end
-function PlayerStats.cooldown(player: Player, seconds: number): number
-	return seconds / PlayerStats.attackSpeed(player)
+function PlayerStats.cooldown(player: Player, seconds: number, weapon: string?): number
+	return seconds / PlayerStats.attackSpeed(player, weapon)
 end
-function PlayerStats.projectiles(player: Player): number
-	return math.floor(PlayerStats.total(player, "projectiles"))
+function PlayerStats.projectiles(player: Player, weapon: string?): number
+	return math.floor(PlayerStats.total(player, "projectiles", weapon))
 end
 
 ---------------------------------------------------------------- chances
@@ -182,23 +168,20 @@ function PlayerStats.heal(player: Player, hp: number)
 	end
 end
 
--- bonus = what only this weapon has: { critChance = 0.1, critDamage = 0.5 }, both can be missing
--- weapon = its name in RS.MobSignals.WEAPONS, so that the players draw this hit in the right way
-export type Bonus = { critChance: number?, critDamage: number?, weapon: string? }
-function PlayerStats.rollDamage(player: Player, base: number, bonus: Bonus?): (number, boolean)
-	local more: Bonus = bonus or {}
-	local damage = base * PlayerStats.damage(player)
-	local crit = math.random() < PlayerStats.critChance(player) + (more.critChance or 0)
+function PlayerStats.rollDamage(player: Player, base: number, weapon: string?): (number, boolean)
+	local damage = base * PlayerStats.damage(player, weapon)
+	local crit = math.random() < PlayerStats.critChance(player, weapon)
 	if crit then
-		damage *= PlayerStats.critDamage(player) + (more.critDamage or 0)
+		damage *= PlayerStats.critDamage(player, weapon)
 	end
 	return damage, crit
 end
 
--- base = damage of the weapon itself. Hitting an enemy that is already dead does nothing.
-function PlayerStats.hit(player: Player, mob: BasePart, base: number, bonus: Bonus?): (number, boolean)
-	local damage, crit = PlayerStats.rollDamage(player, base, bonus)
-	if Moby.obrazenia(mob, damage, player, crit, bonus and bonus.weapon) == nil then
+-- base = damage of the weapon itself, weapon = its id in BalanceConfig.UPGRADES. RS.MobSignals.WEAPONS has the same names, so
+-- the players draw this hit in the right way. Hitting an enemy that is already dead does nothing.
+function PlayerStats.hit(player: Player, mob: BasePart, base: number, weapon: string?): (number, boolean)
+	local damage, crit = PlayerStats.rollDamage(player, base, weapon)
+	if Moby.obrazenia(mob, damage, player, crit, weapon) == nil then
 		return 0, false
 	end
 	PlayerStats.heal(player, PlayerStats.times(PlayerStats.total(player, "lifesteal") / 100)) -- it is HP per 100 hits

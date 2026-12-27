@@ -15,27 +15,25 @@ local RS = game:GetService("ReplicatedStorage")
 local WeaponMotion = require(RS:WaitForChild("WeaponMotion")) :: any
 local Config = require(script:WaitForChild("Config")) :: { [string]: any }
 
-export type Bonus = { critChance: number, critDamage: number, weapon: string } -- as in PlayerStats.hit
 export type World = {
 	enemiesInRadius: (position: Vector3, radius: number) -> { any }, -- Moby.wPromieniu: radius to the edge of an enemy
 	groundHeight: (x: number, z: number) -> number, -- Mapa.wysokosc
-	-- SSS.PlayerStats: what the cards, scrolls and items of a player give
+	-- SSS.PlayerStats: what the scrolls and items of a player and the cards of this weapon give together
 	level: (owner: any, weapon: string) -> number, -- how many cards of this weapon, 0 = the player does not have it
-	card: (owner: any, weapon: string, stat: string) -> number, -- sum of one stat from the cards of this weapon
-	cooldown: (owner: any, seconds: number) -> number,
-	size: (owner: any) -> number, -- how many times bigger every weapon is
-	projectiles: (owner: any) -> number, -- additional ones for every weapon that counts them
-	hit: (owner: any, enemy: any, damage: number, bonus: Bonus) -> (),
+	cooldown: (owner: any, seconds: number, weapon: string) -> number,
+	size: (owner: any, weapon: string) -> number, -- how many times bigger it is
+	projectiles: (owner: any, weapon: string) -> number, -- additional ones, for a weapon that counts them
+	hit: (owner: any, enemy: any, damage: number, weapon: string) -> (), -- damage as in Config, everything else is added there
+	card: (owner: any, weapon: string, stat: string) -> number, -- for what only the cards of a weapon give
 	show: (look: { [string]: any }) -> (), -- tells the players to draw an attack
 }
 
 -- one attack, already with the upgrades
 type Stats = {
-	damage: number,
+	damage: number, -- as in Config, SSS.PlayerStats adds the upgrades to every hit
 	size: number, -- 1 = as in Config
 	speed: number, -- 1 = as in Config, together with everything that shortens the cooldown
 	cooldown: number,
-	bonus: Bonus,
 }
 
 local Weapons = {}
@@ -72,18 +70,8 @@ export type System = typeof(Weapons.new(nil :: any))
 
 ---------------------------------------------------------------- helpers
 local function statsOf(self: System, owner: any, weapon: string, c: any): Stats
-	local world = self.world
-	local faster = math.max(0.1, 1 + world.card(owner, weapon, "attackSpeed"))
-	local cooldown = math.max(MIN_COOLDOWN, world.cooldown(owner, c.cooldown / faster))
-	return {
-		damage = c.damage * math.max(0, 1 + world.card(owner, weapon, "damage")),
-		size = math.max(0.1, 1 + world.card(owner, weapon, "size")) * world.size(owner),
-		speed = c.cooldown / cooldown,
-		cooldown = cooldown,
-		bonus = {
-			critChance = world.card(owner, weapon, "critChance"), critDamage = world.card(owner, weapon, "critDamage"), weapon = weapon,
-		},
-	}
+	local cooldown = math.max(MIN_COOLDOWN, self.world.cooldown(owner, c.cooldown, weapon))
+	return { damage = c.damage, size = self.world.size(owner, weapon), speed = c.cooldown / cooldown, cooldown = cooldown }
 end
 
 -- no ground on the straight line from a to b
@@ -167,12 +155,12 @@ end
 
 local function strike(self: System, attack: any, enemy: any)
 	attack.hit[enemy] = true
-	self.world.hit(attack.owner, enemy, attack.stats.damage, attack.stats.bonus)
+	self.world.hit(attack.owner, enemy, attack.stats.damage, attack.weapon)
 end
 
 -- how many spears, clocks, shurikens or cards there are in one attack
 local function countOf(self: System, shot: any): number
-	local count = shot.config.count + self.world.card(shot.owner, shot.weapon, "projectiles") + self.world.projectiles(shot.owner)
+	local count = shot.config.count + self.world.projectiles(shot.owner, shot.weapon)
 	return math.clamp(math.floor(count), 1, shot.config.maxCount)
 end
 

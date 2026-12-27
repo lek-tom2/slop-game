@@ -383,7 +383,7 @@ local function updatePanel()
 	row("Gold", times(stats.gold))
 	row("Exp", times(stats.exp))
 	row("Difficulty", times(stats.difficulty))
-	row("Luck", percent(stats.luck))
+	row("Luck", times(1 + stats.luck))
 	row("Pickup range", stats.pickupRange)
 	row("Chests opened", stats.chests)
 	for _, cards in { { "WEAPONS", loadout.weapons }, { "SCROLLS", loadout.upgrades } } do

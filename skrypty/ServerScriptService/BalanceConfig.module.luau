@@ -13,7 +13,7 @@ B.PLAYER = {
 	regen = 0.01, -- part of the max HP that comes back every second (StarterCharacterScripts.Health)
 	speed = 16, -- MoveSpeed; he runs RUN_SPEED (RS.MovementConfig) times this
 	critChance = 0.05, -- how often a hit of a weapon is a crit...
-	critDamage = 2, -- ...and how many times more damage it does then; percents of scrolls are counted from these two
+	critDamage = 2, -- ...and how many times more damage it does then; percents of cards are counted from these two
 	shieldDelay = 5, -- the shield starts to come back when nothing has hit him for so many seconds...
 	shieldTime = 4, -- ...and an empty one is full again after so many more
 	maxArmor = 0.8, -- armor takes away at most this part of the damage
@@ -33,20 +33,18 @@ B.LEVELS = {
 
 ---------------------------------------------------------------- what cards and items can change
 -- Both use the same names, and SSS.PlayerStats adds everything up. Parts, 0.1 = 10%:
---   damage, attackSpeed, critChance, critDamage, speed, gold, luck (better cards and chest items come more often), exp (more
---   crystals), difficulty (more enemies, and they come faster), armor (less damage taken), cooldown (less time between
---   attacks, only from items)
+--   damage, attackSpeed, critChance, critDamage, size (of weapons), speed, gold, luck (better cards and chest items come more
+--   often), exp (more crystals), difficulty (more enemies, and they come faster), armor (less damage taken)
 -- Numbers: health, shield, regen (HP per second), lifesteal (HP per 100 hits), projectiles, jumps, healPerKill
--- Only for weapons: size, a part too (of all weapons from a scroll, of one weapon from its own cards)
--- Only from the cards of a weapon, for this weapon, numbers: bounces (at how many more enemies it jumps),
---   pierce (through how many enemies it goes before it stops)
--- A percent of a scroll is a part of the base, never percentage points, and percents of scrolls only add up: with 5% crit chance
--- at the start two scrolls of +100% make it 15%. A stat that is 0 at the start has no base to take a percent of, so its scroll
--- gives a number. Armor and cooldown of items take their part of what is left each time, so they never reach 100%.
--- The crits on the cards of a weapon are different: 0.05 there is 5 percentage points more for this weapon.
+-- Only from the cards of a weapon, numbers: bounces (at how many more enemies it jumps), pierce (through how many enemies it goes
+--   before it stops)
+-- The cards of a weapon count only for this weapon, scrolls and items for all of them.
+-- Every percent is a part of the base, never percentage points, and all percents of one stat only add up, wherever they come from:
+-- base x (1 + scrolls + items + cards of the weapon). With 15% crit chance +10% makes 16.5%, and one more +10% makes 18%.
+-- A stat that is 0 at the start has no base to take a percent of, so it gets a number (shield, lifesteal).
 local PERCENT = {
-	damage = true, attackSpeed = true, critChance = true, critDamage = true, speed = true, armor = true,
-	gold = true, exp = true, difficulty = true, luck = true, cooldown = true, size = true,
+	damage = true, attackSpeed = true, critChance = true, critDamage = true, size = true, speed = true,
+	gold = true, luck = true, exp = true, difficulty = true, armor = true,
 }
 
 ---------------------------------------------------------------- cards after a new level
@@ -114,7 +112,7 @@ B.UPGRADES = {
 		text = "One fast cut through everyone in front of you",
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
-			critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.25, 0.4, 0.5, 0.75 },
+			critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.125, 0.2, 0.25, 0.375 },
 		},
 	},
 	Clock = {
@@ -132,7 +130,7 @@ B.UPGRADES = {
 		words = { projectiles = "+{projectiles|spear}" },
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
-			projectiles = { 1, 1, 1, 2 }, critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.25, 0.4, 0.5, 0.75 },
+			projectiles = { 1, 1, 1, 2 }, critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.125, 0.2, 0.25, 0.375 },
 		},
 	},
 	Shuriken = {
@@ -141,7 +139,7 @@ B.UPGRADES = {
 		words = { projectiles = "+{projectiles|shuriken}" },
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, bounces = { 1, 1, 2, 3 },
-			projectiles = { 1, 1, 1, 2 }, critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.25, 0.4, 0.5, 0.75 },
+			projectiles = { 1, 1, 1, 2 }, critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.125, 0.2, 0.25, 0.375 },
 		},
 	},
 	Cards = {
@@ -151,7 +149,7 @@ B.UPGRADES = {
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
 			pierce = { 1, 1, 2, 3 }, projectiles = { 1, 1, 1, 2 },
-			critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.25, 0.4, 0.5, 0.75 },
+			critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.125, 0.2, 0.25, 0.375 },
 		},
 	},
 } :: { [string]: any }
@@ -165,7 +163,7 @@ B.ITEMS = {
 	{ id = "Bandaz", name = "Bandage", rarity = "Common", text = "+{health} max HP", health = 20 },
 	{ id = "Sakiewka", name = "Coin Pouch", rarity = "Common", text = "+{gold} gold from enemies", gold = 0.15 },
 	{ id = "Ostrze", name = "Blade", rarity = "Rare", text = "+{damage} damage", damage = 0.12 },
-	{ id = "Klepsydra", name = "Hourglass", rarity = "Rare", text = "Weapons attack {cooldown} faster", cooldown = 0.08 },
+	{ id = "Klepsydra", name = "Hourglass", rarity = "Rare", text = "Weapons attack {attackSpeed} faster", attackSpeed = 0.09 },
 	{ id = "Tarcza", name = "Shield", rarity = "Rare", text = "-{armor} damage taken", armor = 0.08 },
 	{ id = "SpringSocks", name = "Spring Socks", rarity = "Rare", text = "+{jumps|jump} in the air", jumps = 1 },
 	{ id = "Kiel", name = "Vampire Fang", rarity = "Epic", text = "+{healPerKill} HP per kill", healPerKill = 1 },
