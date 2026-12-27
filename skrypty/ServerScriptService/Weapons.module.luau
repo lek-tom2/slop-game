@@ -423,7 +423,7 @@ function FIRE.Shuriken(self, shot)
 	local c = shot.config
 	local from = shot.root.Position
 	local count = countOf(self, shot)
-	local own = ownEnemies(self, from, c.range, count, { 1.6, c.width })
+	local own = ownEnemies(self, from, c.range, count, { 1.6, c.width * shot.stats.size })
 	if #own == 0 then
 		return false
 	end
@@ -439,7 +439,9 @@ function FIRE.Shuriken(self, shot)
 			left = c.bounces + self.world.card(shot.owner, shot.weapon, "bounces"), jump = c.jump, together = together,
 		})
 	end
-	self.world.show({ weapon = shot.weapon, owner = shot.owner, cooldown = shot.stats.cooldown, speed = c.speed, thrown = thrown })
+	self.world.show({
+		weapon = shot.weapon, owner = shot.owner, cooldown = shot.stats.cooldown, speed = c.speed, size = shot.stats.size, thrown = thrown,
+	})
 	return true
 end
 

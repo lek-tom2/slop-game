@@ -518,6 +518,14 @@ function tests.shuriken_goes_on_when_somebody_else_was_faster()
 	assert(first.hits == 1 and third.hits == 1, "it had one bounce and has to hit somebody with it")
 end
 
+function tests.what_is_thrown_is_drawn_as_big_as_it_hits()
+	for _, weapon in { "Shuriken", "Cards" } do
+		local t = setup({ around(0, 10) }, { level = { [weapon] = 1 }, size = 1.5 })
+		t.once()
+		assert(t.shown[1].weapon == weapon and t.shown[1].size == 1.5, `{weapon}: {t.shown[1].size}`)
+	end
+end
+
 function tests.shurikens_of_one_throw_jump_at_different_enemies()
 	local all = { around(0, 12), around(120, 12), enemy(12, 12), enemy(4, 20) }
 	local t = setup(all, { level = { Shuriken = 1 }, projectiles = 1, cards = { Shuriken = { bounces = 1 } } })
