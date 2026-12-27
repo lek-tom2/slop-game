@@ -106,7 +106,7 @@ function tests.config_is_complete()
 	for id, c in Config do
 		assert(#c.name > 0 and c.damage > 0 and c.cooldown > 0, id)
 	end
-	assert(Config.Scythe and Config.Clock and Config.Spear and Config.Shuriken and Config.Cards and Config.Flask and Config.Boulders)
+	assert(Config.Scythe and Config.Clock and Config.Spear and Config.Shuriken and Config.Cards and Config.Flask and Config.Boulders and Config.Revolver)
 end
 
 ---------------------------------------------------------------- scythe
@@ -900,9 +900,154 @@ function tests.boulders_are_gone_when_their_player_dies()
 	assert(e.hits == hits and #t.system.attacks == 0)
 end
 
+---------------------------------------------------------------- revolver
+local REVOLVER = { Revolver = 1 }
+local BARREL = Vector3.new(0, 1.2, 0) -- above the middle of the player
+
+-- all the bullets that have come out
+local function bullets(t): { any }
+	local list = {}
+	for _, look in t.shown do
+		if look.weapon == "Revolver" and look.thrown then
+			assert(#look.thrown == 1, "two bullets at once")
+			table.insert(list, look)
+		end
+	end
+	return list
+end
+
+function tests.one_revolver_shoots_one_bullet_after_another_each_at_its_own_enemy()
+	local all = { around(130, 13), around(10, 12), around(250, 13) } -- too far from each other for a bounce
+	local t = setup(all, { level = REVOLVER, projectiles = 2, size = 1.5 })
+	t.once()
+	local gun, shots, c = t.shown[1], bullets(t), Config.Revolver
+	assert(not gun.thrown and #gun.directions == 3 and #shots == 3 and #t.system.attacks == 0)
+	for i, e in { all[2], all[1], all[3] } do -- once around, beginning with the nearest one
+		assert((gun.directions[i] - (e.Position - t.root.Position - BARREL).Unit).Magnitude < 1e-3, `it does not turn to the enemy {i}`)
+		assert(math.abs(shots[i].at - gun.at - c.drawTime - (i - 1) * c.gap) <= 1.5 * DT, `shot {i} after {shots[i].at - gun.at} s`)
+		assert(shots[i].shot == i and shots[i].size == 1.5 and e.hits == 1 and e.taken == c.damage, `enemy {i}: {e.hits} hits`)
+	end
+end
+
+function tests.more_bullets_than_enemies()
+	local first, second = around(0, 10), around(180, 14)
+	local t = setup({ first, second }, { level = REVOLVER, projectiles = 30 })
+	t.once()
+	assert(#bullets(t) == Config.Revolver.maxCount and first.hits == 3 and second.hits == 3, `{first.hits} and {second.hits} hits`)
+	-- first all at the one, then all at the other one, not in turns
+	local directions = t.shown[1].directions
+	assert(directions[1] == directions[3] and directions[4] == directions[6] and directions[3] ~= directions[4])
+end
+
+function tests.bullets_bounce_and_cards_give_more_bounces()
+	local all = { around(0, 9), around(0, 18), enemy(18, 9), enemy(18, 20), enemy(18, 60) }
+	for more = 0, 4 do
+		for _, e in all do
+			e.hits = 0
+		end
+		local t = setup(all, { level = REVOLVER, cards = { Revolver = { bounces = more } } })
+		t.once(2)
+		for i, e in all do
+			-- the last one is too far away for a jump
+			assert(e.hits == (if i <= math.min(Config.Revolver.bounces + more + 1, 4) then 1 else 0), `{more} more bounces, enemy {i}: {e.hits} hits`)
+		end
+	end
+end
+
+function tests.bullets_of_one_attack_do_not_jump_at_the_same_enemy()
+	-- the third one is the nearest for both bullets, and the first one is still on the way to it when the other one has to jump
+	local all = { around(-75, 9), around(75, 10), enemy(15, 0), enemy(2.6, 24.2) }
+	local t = setup(all, { level = REVOLVER, projectiles = 1 })
+	t.once()
+	for i, e in all do
+		assert(e.hits == 1, `enemy {i}: {e.hits} hits`)
+	end
+end
+
+function tests.projectile_speed_makes_bullets_faster()
+	local function seconds(more)
+		local e = around(0, 24)
+		local t = setup({ e }, { level = REVOLVER, cards = { Revolver = { projectileSpeed = more } } })
+		t.once()
+		local shot = bullets(t)[1]
+		near(shot.speed, Config.Revolver.speed * (1 + more))
+		return e.times[1] - shot.at
+	end
+	assert(seconds(0) > 1.6 * seconds(1), `{seconds(0)} and {seconds(1)} s`)
+end
+
+function tests.the_revolver_takes_somebody_else_when_its_enemy_is_dead()
+	local first, second = around(0, 10), around(180, 14)
+	local t = setup({ first, second }, { level = REVOLVER })
+	t.step(DT)
+	first.dead = true -- another weapon was faster
+	t.run(1, true)
+	assert(#bullets(t) == 1 and second.hits == 1)
+	-- nobody is left
+	first.dead, second.dead = false, false
+	t = setup({ first, second }, { level = REVOLVER })
+	t.step(DT)
+	first.dead, second.dead = true, true
+	t.run(1, true)
+	assert(#bullets(t) == 0 and #t.system.attacks == 0)
+end
+
+function tests.the_bullets_come_from_where_the_player_is_now()
+	local t = setup({ around(0, 10), around(120, 14), around(240, 14) }, { level = REVOLVER, projectiles = 2 })
+	t.step(DT)
+	for _ = 1, 40 do
+		t.root.Position += Vector3.new(0, 0, 30 * DT) -- he runs
+		local before = #bullets(t)
+		t.step(DT, true)
+		local shot = bullets(t)[before + 1]
+		if shot then
+			local from = shot.thrown[1].points[1]
+			assert((from - t.root.Position - BARREL).Magnitude < 2.3, "it does not come from the player")
+		end
+	end
+	assert(#bullets(t) == 3)
+end
+
+function tests.a_dead_player_shoots_no_more()
+	local t = setup({ around(0, 10), around(120, 14) }, { level = REVOLVER, projectiles = 5 })
+	t.step(DT)
+	while #bullets(t) < 2 do
+		t.step(DT, true)
+	end
+	t.died = true
+	t.run(1, true)
+	assert(#bullets(t) == 2 and #t.system.attacks == 0)
+end
+
+function tests.a_fast_revolver_has_shot_everything_before_the_next_attack()
+	local all = {}
+	for i = 1, 12 do
+		all[i] = around(i * 30, 12)
+	end
+	for _, dt in { DT, 1 / 20, 0.15 } do
+		local t = setup(all, { level = REVOLVER, projectiles = 9, cooldown = function() return 0.2 end })
+		for _ = 1, math.ceil(3 / dt) do
+			t.step(dt)
+		end
+		local attacks, shots = 0, 0
+		for _, look in t.shown do
+			if look.weapon ~= "Revolver" then
+				continue
+			elseif look.thrown then
+				shots += 1
+				assert(look.shot == shots)
+			else
+				assert(attacks == 0 or shots == 6, `{dt} s per frame: {shots} bullets`)
+				attacks, shots = attacks + 1, 0
+			end
+		end
+		assert(attacks >= 9, `{dt} s per frame: {attacks} attacks`)
+	end
+end
+
 function tests.nothing_goes_through_the_ground()
 	local hill = function(x) return if x > 7 and x < 9 then 40 else 0 end
-	for _, weapon in { "Scythe", "Clock", "Flask", "Boulders" } do
+	for _, weapon in { "Scythe", "Clock", "Flask", "Boulders", "Revolver" } do
 		local hidden = enemy(13, 0)
 		local t = setup({ hidden }, { level = { [weapon] = 1 }, ground = hill })
 		t.run(3)
@@ -979,7 +1124,7 @@ function tests.players_do_not_share_anything()
 end
 
 function tests.a_new_run_or_leaving_stops_the_attacks()
-	for _, weapon in { "Scythe", "Clock", "Flask", "Boulders" } do
+	for _, weapon in { "Scythe", "Clock", "Flask", "Boulders", "Revolver" } do
 		for _, how in { "clear", "character" } do
 			local e = around(0, 9)
 			local t = setup({ e }, { level = { [weapon] = 1 } })
@@ -1002,7 +1147,7 @@ function tests.kills_are_final()
 		table.insert(crowd, around(i * 23, 4 + i % 7 * 2, { hp = 20 }))
 	end
 	-- hit() in setup fails on a dead enemy
-	local t = setup(crowd, { level = { Scythe = 1, Clock = 1, Boulders = 1 }, projectiles = 3 })
+	local t = setup(crowd, { level = { Scythe = 1, Clock = 1, Boulders = 1, Revolver = 1 }, projectiles = 3 })
 	t.run(20)
 	for i, e in crowd do
 		assert(e.dead, "still alive: " .. i)

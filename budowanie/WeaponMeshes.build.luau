@@ -29,6 +29,13 @@ local MODELS: { [string]: any } = {
 	Flask = { mesh = 139251858730421, picture = 107020982118768, glow = 130821443401493, middle = Vector3.new(0, 0.88, 0.1629) },
 	FlaskGlass = { mesh = 138204182221474, picture = 108100862293629, clear = 0.3, middle = Vector3.new(0, 0.52, 0) }, -- clear = one sees through it
 	Boulder = { mesh = 87264379253199, picture = 74363611138453, middle = Vector3.new(0.1066, 0.0398, 0.0211) },
+	Revolver = { mesh = 129179067512321, picture = 85659723507186, middle = Vector3.new(0, -0.8635, -0.7976) },
+	RevolverDrum = { mesh = 125751279726865, picture = 85659723507186, middle = Vector3.zero },
+	RevolverHammer = { mesh = 72175722697959, picture = 85659723507186, middle = Vector3.new(0, 0.5535, 0.2371) },
+	Bullet = {
+		mesh = 100174343696175, picture = 85659723507186, glow = 82608902808318, middle = Vector3.new(0, 0, -0.06),
+		trail = { picture = 97448104327984, from = Vector3.new(0, 0.36, 0), to = Vector3.new(0, -0.36, 0), time = 0.2 },
+	},
 	-- halves of killed enemies: they get the picture of the living one. whole = height of the mesh before it was cut
 	SlimeTop = { mesh = 122843747679513, middle = Vector3.new(-0.0036, 0.3459, 0.0172), whole = 1.7767 },
 	SlimeBottom = { mesh = 139081527225834, middle = Vector3.new(0, -0.349, 0), whole = 1.7767 },

@@ -45,11 +45,18 @@ end
 function MODULES.Effects()
 	return { emit = function() end }
 end
-local Scythe, Spear, Flying, Flask = require("Scythe"), require("Spear"), require("Flying"), require("Flask")
-local Boulders = require("Boulders")
+local Scythe, Spear, Flask = require("Scythe"), require("Spear"), require("Flask")
+local Boulders, Revolver = require("Boulders"), require("Revolver")
 Boulders.map = Instance.new("Folder") -- no floor: then it is 3 studs under the player
 Boulders.map.Parent = Instance.new("Folder")
 
+-- a new one has no models left from another test
+local function newFlying(): any
+	loaded.Flying = nil
+	local Flying = require("Flying")
+	Flying.load()
+	return Flying
+end
 local function seen(): number
 	local count = 0
 	for _, list in { models, flats } do
@@ -167,7 +174,7 @@ function tests.spears_are_seen_only_during_a_stab()
 end
 
 function tests.what_was_thrown_is_seen_only_in_the_air()
-	Flying.load()
+	local Flying = newFlying()
 	local function draw()
 		Flying.update(DT, move)
 	end
@@ -313,6 +320,108 @@ function tests.boulders_wait_in_a_pause()
 	assert(seen() == 2)
 end
 
+local BARREL = Vector3.new(0, 1.2, 0) -- above the middle of the player
+local function angle(a: Vector3, b: Vector3): number
+	return math.deg(math.acos(math.clamp(a:Dot(b), -1, 1)))
+end
+-- the parts of the gun, without bullets
+local function guns(): number
+	local count = 0
+	for _, model in models do
+		count += if model.visible and model.name == "Revolver" then 1 else 0
+	end
+	return count
+end
+
+function tests.there_is_one_revolver_and_it_is_seen_only_while_it_shoots()
+	local Flying = newFlying()
+	local revolver = Revolver.new()
+	local function draw()
+		revolver:update(DT, AT, move)
+		Flying.update(DT, move)
+	end
+	draw()
+	assert(seen() == 0, "before the first attack")
+	local id = 0
+	for _, count in { 1, 6, 3 } do
+		local enemies, directions = {}, {}
+		for i = 1, count do
+			enemies[i] = AT + CFrame.Angles(0, i * 2, 0):VectorToWorldSpace(Vector3.new(0, i % 3 - 1, -14))
+			directions[i] = (enemies[i] - AT - BARREL).Unit
+		end
+		revolver:attack({ directions = directions, draw = 0.17, gap = 0.1 })
+		local x = 0
+		for shot, e in enemies do
+			while x < 0.17 + (shot - 1) * 0.1 do
+				draw()
+				x += DT
+				assert(guns() == 1, `{guns()} guns`)
+			end
+			local gun = revolver.gun
+			assert(shot > 1 or math.abs(gun.scale - 0.54) < 1e-6, "it has not come out")
+			assert(angle(gun.frame.LookVector * Vector3.new(1, 0, 1), directions[shot] * Vector3.new(1, 0, 1)) < 12, `it does not point at the enemy {shot}`)
+			-- SSS.Weapons lets the bullet begin close to the player, and the players see it come out of the barrel
+			local flat = ((e - AT) * Vector3.new(1, 0, 1)).Unit
+			local from = AT + BARREL + flat * 2.2
+			id += 1
+			local look = { weapon = "Revolver", shot = shot, speed = 84, size = 1, thrown = { { id = id, points = { from, e, e + flat * 20 } } } }
+			local muzzle = revolver:shoot(look, AT)
+			assert(math.abs((muzzle - AT - BARREL).Magnitude - 4.67) < 0.4, `the muzzle is {(muzzle - AT - BARREL).Magnitude} studs away`)
+			Flying.throw(look, muzzle)
+			Flying.news({ bounces = {}, stops = { id, 11.8 } })
+		end
+		draw()
+		local bullet
+		for _, model in models do
+			bullet = if model.name == "Bullet" and model.visible then model else bullet
+		end
+		local e = enemies[count]
+		assert(angle((bullet.at - revolver:shoot({ shot = count, thrown = { { points = { e, e } } } }, AT)).Unit, (e - bullet.at).Unit) < 3, "the bullet is not on its way from the muzzle to the enemy")
+		local seconds = untilGone(draw)
+		assert(seconds > 0.25 and seconds < 0.45, `seen for {seconds} s more`)
+		draw()
+		assert(seen() == 0, "between the attacks")
+	end
+end
+
+function tests.a_fast_revolver_stays_out()
+	local revolver = Revolver.new()
+	local last: Vector3? = nil
+	for frame = 0, 120 do
+		if frame % 15 == 0 then
+			revolver:attack({ directions = { if frame % 30 == 0 then Vector3.xAxis else Vector3.zAxis }, draw = 0.06, gap = 0.1 })
+		elseif frame % 15 == 5 then
+			local way = if frame % 30 == 5 then Vector3.xAxis else Vector3.zAxis
+			revolver:shoot({ shot = 1, thrown = { { points = { AT, AT + BARREL + way * 10 } } } }, AT)
+		end
+		revolver:update(DT, AT, move)
+		local gun = revolver.gun
+		assert(gun.visible and (frame < 5 or gun.scale > 0.53), "it goes away between two attacks")
+		assert(frame < 5 or gun.frame.UpVector.Y > 0.7, "it twirls again")
+		assert(not last or (gun.at - last).Magnitude < 2.2, "it jumps")
+		last = gun.at
+	end
+end
+
+function tests.a_bullet_that_bounces_flies_straight()
+	local Flying = newFlying()
+	local from, a, b = AT + BARREL, AT + Vector3.new(14, 0, 0), AT + Vector3.new(14, 0, 16)
+	Flying.throw({ weapon = "Revolver", speed = 84, size = 1, thrown = { { id = 1, points = { from, a, a + Vector3.xAxis * 20 } } } }, from + Vector3.xAxis * 4.7)
+	for _ = 1, 10 do
+		Flying.update(DT, move)
+	end
+	Flying.news({ bounces = { { 1, a, b, 0.2 } }, stops = {} })
+	local at = models[1].at
+	for _ = 1, 11 do
+		Flying.update(DT, move)
+		assert(models[1].at.Y < math.max(at.Y, b.Y) + 0.01, "it hops")
+	end
+	Flying.news({ bounces = {}, stops = { 1, -1 } })
+	untilGone(function()
+		Flying.update(DT, move)
+	end)
+end
+
 -- a scythe with an attack speed so high that one cut is not over when the next one begins
 function tests.fast_attacks_go_on_from_where_the_last_one_was()
 	for _, view in { Scythe.new(), Spear.new() } do
@@ -331,14 +440,15 @@ function tests.fast_attacks_go_on_from_where_the_last_one_was()
 end
 
 function tests.a_dead_player_has_no_weapons()
-	local views = { Scythe.new(), Spear.new(), Boulders.new() } :: { any }
+	local views = { Scythe.new(), Spear.new(), Boulders.new(), Revolver.new() } :: { any }
 	views[1]:attack(cut(), true)
 	views[2]:attack(stab(3), true)
 	views[3]:attack(ring(), true)
+	views[4]:attack({ directions = { Vector3.xAxis }, draw = 0.17, gap = 0.1 }, true)
 	for _, view in views do
 		view:update(DT, AT, move)
 	end
-	assert(seen() > 5)
+	assert(seen() > 8)
 	for _, view in views do
 		view:stop()
 	end

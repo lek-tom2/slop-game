@@ -27,6 +27,7 @@ type Kind = {
 	ring: number?, -- only from the edge of a circle as wide as the box: where the edge begins (0 = the middle, 1 = the end)
 	gravity: number,
 	drag: number,
+	front: number?, -- studs: it is drawn so much closer to the camera, in front of the others
 }
 local SOUL = { "eafff0", "a8ffc4", "5cf09a", "28c877", "159058" }
 local GOLD = { "fffbe0", "ffe88e", "ffcf4a", "f2a928", "c47a18" }
@@ -34,6 +35,7 @@ local VIOLET = { "e4c4ff", "c48bff", "9f58f6", "7a34dc", "5a20b0" }
 local RED = { "ffd9c2", "ff8a6a", "ff3b35", "e2262a", "c8141f" }
 local STEEL = { "ffffff", "d5dce2", "a4aeb8" }
 local ACID = { "fdffe8", "e2ff8f", "b4f53a", "74d420", "3a9414" }
+local FIRE = { "fff6c4", "ffe06a", "ffb02c", "ff7a18", "e8480f" }
 local STONE = { "cfcfcb", "b4b6b6", "989b9e", "7d8186", "63676c" }
 -- sparks from an enemy that was hit
 local function sparks(texture: string): Kind
@@ -71,6 +73,11 @@ local KINDS: { [string]: Kind } = {
 	Acid = { texture = PIXEL, colors = { "fdffe8", "e2ff8f", "b4f53a", "74d420", "3a9414" }, size = { 0.45, 1.05, 0.4 }, life = { 0.3, 0.7 }, speed = { 10, 27 }, spread = 58, gravity = -58, drag = 0.5 },
 	AcidDrop = { texture = PIXEL, ages = ACID, size = { 0.35, 0.8, 0.3 }, life = { 0.3, 0.55 }, speed = { 5, 11 }, spread = 20, gravity = -26, drag = 0 },
 	AcidUp = { texture = PIXEL, ages = ACID, size = { 0.4, 0.9, 0.25 }, life = { 0.3, 0.7 }, speed = { 5, 14 }, spread = 30, gravity = -12, drag = 1 },
+	-- out of the muzzle of the revolver, and from an enemy it has killed
+	MuzzleFlash = { texture = STAR, size = { 2, 2.3, 0.4 }, life = { 0.08, 0.08 }, speed = { 0, 0 }, spread = 0, gravity = 0, drag = 0, front = 2 },
+	Smoke = { texture = DUST, clouds = true, size = { 0.6, 1.1, 0.35 }, life = { 0.35, 0.7 }, speed = { 3, 9 }, side = Enum.NormalId.Front, spread = 30, gravity = 5, drag = 3 },
+	Fire = { texture = PIXEL, ages = FIRE, size = { 0.4, 0.95, 0.3 }, life = { 0.1, 0.28 }, speed = { 14, 44 }, side = Enum.NormalId.Front, spread = 26, gravity = -8, drag = 5 },
+	FireUp = { texture = PIXEL, ages = FIRE, size = { 0.35, 0.8, 0.25 }, life = { 0.25, 0.6 }, speed = { 6, 18 }, spread = 50, gravity = -34, drag = 1 },
 	-- earth and leaves behind a boulder, chips from an enemy it has hit and what is left of it at the end
 	Dirt = { texture = PIXEL, colors = { "4a3a26", "6f5b3e", "83704f", "4c762f", "80aa4b" }, size = { 0.35, 0.8, 0.4 }, life = { 0.25, 0.55 }, speed = { 5, 15 }, spread = 40, gravity = -48, drag = 0 },
 	Stone = { texture = PIXEL, colors = STONE, size = { 0.4, 1, 0.45 }, life = { 0.3, 0.7 }, speed = { 7, 19 }, spread = 60, gravity = -50, drag = 0 },
@@ -123,6 +130,7 @@ local function emitterOf(kind: Kind, color: ColorSequence): ParticleEmitter
 	e.EmissionDirection = kind.side or Enum.NormalId.Top
 	e.SpreadAngle = Vector2.new(kind.spread, kind.spread)
 	e.Acceleration, e.Drag = Vector3.new(0, kind.gravity, 0), kind.drag
+	e.ZOffset = kind.front or 0
 	e.Rotation, e.RotSpeed = NumberRange.new(0), NumberRange.new(0)
 	e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
 	if kind.ring then

@@ -79,6 +79,23 @@ return {
 		tick = 0.3, -- so often it hurts the same enemy
 		lead = 16, -- like the clock: thrown where the enemies will be
 	},
+	-- One gun, however many bullets: it turns to one enemy after another and shoots a bullet at each. A bullet that has hit somebody
+	-- jumps on to the next enemy.
+	Revolver = {
+		name = "Revolver",
+		damage = 10,
+		cooldown = 0.85,
+		count = 1, -- bullets in one attack
+		maxCount = 6, -- as many as there are chambers in its drum
+		bounces = 1,
+		jump = 18,
+		range = 27,
+		flight = 34,
+		speed = 84, -- cards for the projectile speed make it faster
+		width = 0.5,
+		drawTime = 0.17, -- before the first shot; with a very short cooldown it is shorter too
+		gap = 0.1, -- from one shot to the next, in the same way
+	},
 	-- come out of the ground, roll around the player and hit everyone in their way; more projectiles = more stones
 	Boulders = {
 		name = "Boulders",
