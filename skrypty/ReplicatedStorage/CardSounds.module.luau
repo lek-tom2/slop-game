@@ -64,7 +64,12 @@ local SOUNDS: { [string]: { number } } = {
 	slot4 = { 40.45, 42.267, 0.029 },
 }
 
-local made: { [string]: Sound } = {}
+-- A Sound that is played again while it can still be heard starts over and cuts itself off. The mouse runs over the cards faster
+-- than HOVER ends, and buttons can be clicked quickly, so these have several Sounds that take turns.
+local VOICES: { [string]: number } = { hover = 8, press = 3, deny = 3, aim = 3 }
+
+type Made = { voices: { Sound }, next: number }
+local made: { [string]: Made } = {}
 
 -- how long before its moment a sound has to start
 function CardSounds.lead(name: string): number
@@ -79,31 +84,41 @@ function CardSounds.preload()
 	local group = Instance.new("SoundGroup")
 	group.Name = "CardSounds"
 	group.Volume = CardSounds.VOLUME
+	local all: { Instance } = {}
 	for name, place in SOUNDS do
-		local sound = Instance.new("Sound")
-		sound.Name = name
-		sound.SoundId = Config.SOUND_ID
-		sound.PlaybackRegionsEnabled = true
-		sound.PlaybackRegion = NumberRange.new(place[1], place[2])
-		sound.SoundGroup = group
-		sound.Parent = group
-		made[name] = sound
+		local voices: { Sound } = {}
+		for n = 1, VOICES[name] or 1 do
+			local sound = Instance.new("Sound")
+			sound.Name = name
+			sound.SoundId = Config.SOUND_ID
+			sound.PlaybackRegionsEnabled = true
+			sound.PlaybackRegion = NumberRange.new(place[1], place[2])
+			sound.SoundGroup = group
+			sound.Parent = group
+			voices[n] = sound
+			table.insert(all, sound)
+		end
+		made[name] = { voices = voices, next = 1 }
 	end
 	group.Parent = SoundService
-	ContentProvider:PreloadAsync({ made.deck })
+	ContentProvider:PreloadAsync(all) -- every one: a Sound that is not loaded yet starts late
 end
 
 function CardSounds.play(name: string)
-	local sound = made[name]
-	if sound then
+	local m = made[name]
+	if m then
+		local sound = m.voices[m.next] -- the one that started the longest time ago
+		m.next = m.next % #m.voices + 1
 		sound.TimePosition = SOUNDS[name][1]
 		sound:Play()
 	end
 end
 
 function CardSounds.stop()
-	for _, sound in made do
-		sound:Stop()
+	for _, m in made do
+		for _, sound in m.voices do
+			sound:Stop()
+		end
 	end
 end
 
