@@ -1,7 +1,7 @@
 --!strict
 -- StarterPlayerScripts.CardWindow: the window in which the player takes a card after a new level. The server (SSS.Ataki) sends
 -- the cards and the buttons under them through RS.LevelUp, RS.CardShow draws and moves all that, and here are the screen it is
--- on, the keys 1, 2 and 3, the mouse, the gamepad and what the window needs from the rest of the HUD.
+-- on, the keys 1, 2, 3, WASD and Enter, the mouse, the gamepad and what the window needs from the rest of the HUD.
 -- The server decides about everything: from here it only hears what the player has clicked.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -125,26 +125,35 @@ end
 keys.Parent = RS
 
 local hits = CardShow.hits()
+local function use(n: number)
+	if n <= 3 then
+		CardShow.chooseCard(n)
+	else
+		CardShow.useButton(hits[n].Name)
+	end
+end
 local noFrame = Instance.new("Frame") -- a selected card or button is raised and lighter, it needs no frame around it
 noFrame.BackgroundTransparency = 1
 for n, hit in hits do
 	hit.SelectionImageObject = noFrame
 	hit.Activated:Connect(function()
-		if n <= 3 then
-			CardShow.chooseCard(n)
-		else
-			CardShow.useButton(hit.Name)
-		end
+		use(n)
 	end)
 end
 
 local mouseAt, mouseMoved = Vector2.zero, false
+local onKeys: number? = nil -- which of hits WASD have reached; nil = the mouse points
 -- which of hits the player points at, 0 = none
 local function pointed(): number
 	local input = UserInputService.PreferredInput
 	if input == Enum.PreferredInput.KeyboardAndMouse then
 		-- it is in the middle of the screen when the window opens, but this does not mean that he points at the middle card
 		local at = UserInputService:GetMouseLocation()
+		if onKeys and (at - mouseAt).Magnitude <= 3 then
+			return onKeys
+		elseif onKeys then
+			onKeys, mouseMoved = nil, true
+		end
 		mouseMoved = mouseMoved or (at - mouseAt).Magnitude > 3
 		return if mouseMoved then CardShow.at(at) else 0
 	elseif input == Enum.PreferredInput.Gamepad then
@@ -162,6 +171,61 @@ local function pointed(): number
 	return 0
 end
 
+-- W, A, S, D go over the cards and the buttons, Enter takes what they have reached. This context does not sink the keys: the player
+-- stands anyway while he chooses (Movement), and Roblox has to hear when he lets go of W.
+local walk = Instance.new("InputContext")
+walk.Name = "CardWindowWalk"
+walk.Priority = 2000
+walk.Enabled = false
+local held: { [Enum.KeyCode]: boolean } = {} -- pressed since before the window opened: he was running, not choosing
+local typed = -math.huge -- when he has finished writing; Enter that sends a message does not choose a card
+UserInputService.TextBoxFocusReleased:Connect(function()
+	typed = os.clock()
+end)
+local WALK = {
+	[Enum.KeyCode.W] = Vector2.new(0, -1),
+	[Enum.KeyCode.A] = Vector2.new(-1, 0),
+	[Enum.KeyCode.S] = Vector2.new(0, 1),
+	[Enum.KeyCode.D] = Vector2.new(1, 0),
+	[Enum.KeyCode.Return] = Vector2.zero,
+	[Enum.KeyCode.KeypadEnter] = Vector2.zero,
+}
+for code, way in WALK do
+	local action = Instance.new("InputAction")
+	action.Name = code.Name
+	action.Type = Enum.InputActionType.Bool
+	local binding = Instance.new("InputBinding")
+	binding.KeyCode = code
+	binding.Parent = action
+	action.Pressed:Connect(function()
+		if held[code] or UserInputService:GetFocusedTextBox() or os.clock() - typed < 0.2 then
+			return
+		end
+		if way ~= Vector2.zero then
+			local now = CardShow.beside(pointed(), way.X, way.Y)
+			if now > 0 then
+				onKeys, mouseAt = now, UserInputService:GetMouseLocation()
+			end
+		elseif CardShow.oddsList().isOpen() then
+			CardShow.oddsList().close()
+		elseif onKeys then
+			use(onKeys)
+		end
+	end)
+	action.Parent = walk
+end
+walk.Parent = RS
+local function holdKeys()
+	for code in WALK do
+		held[code] = UserInputService:IsKeyDown(code)
+	end
+end
+local function letGo()
+	for code in held do
+		held[code] = held[code] and UserInputService:IsKeyDown(code)
+	end
+end
+
 local function showKeys()
 	CardShow.showKeys(UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse)
 end
@@ -175,7 +239,7 @@ local stepping: RBXScriptConnection? = nil
 local forgotten = 0 -- seconds; the window is open, but the server does not wait for a choice
 
 local function closed()
-	keys.Enabled = false
+	keys.Enabled, walk.Enabled = false, false
 	if stepping then
 		stepping:Disconnect()
 		stepping = nil
@@ -194,10 +258,11 @@ end
 
 local step: (number) -> ()
 local function open(m: Message)
-	waiting, forgotten = nil, 0
+	waiting, forgotten, onKeys = nil, 0, nil
+	holdKeys()
 	mouseAt, mouseMoved = UserInputService:GetMouseLocation(), false
 	CardShow.open(m.cards, m.level, m.tools, m.odds)
-	keys.Enabled = true
+	keys.Enabled, walk.Enabled = true, true
 	stepping = stepping or RunService.RenderStepped:Connect(step)
 end
 
@@ -208,6 +273,7 @@ function step(dt: number)
 		close()
 		return
 	end
+	letGo()
 	CardShow.point(pointed())
 	CardShow.step(math.min(dt, 0.05)) -- a slow frame does not skip a part of the animation
 	if not CardShow.isOpen() then

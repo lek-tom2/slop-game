@@ -1286,6 +1286,36 @@ function CardShow.at(point: Vector2): number
 	end
 	return 0
 end
+-- where the keyboard goes from hit n: x = -1 left, 1 right; y = -1 up to the cards, 1 down to the buttons. 0 = nothing is pointed at
+-- yet, then it goes out from the middle of the cards
+function CardShow.beside(n: number, x: number, y: number): number
+	if not ready() then
+		return n
+	end
+	local places: { [number]: number } = {} -- [hit] = how far from the middle of the screen it is
+	for i in cards do
+		places[i] = homeX(i) - middle
+	end
+	for k, kind in KINDS do
+		places[3 + k] = row[kind]
+	end
+	local here = if places[n] then n else 0
+	local at, low = places[here] or 0, here > 3
+	if y ~= 0 then
+		if low == (y > 0) and here ~= 0 then
+			return here
+		end
+		low = y > 0
+	end
+	local best, nearest = here, math.huge
+	for m, place in places do
+		local far = math.abs(place - at)
+		if (m > 3) == low and m ~= here and (y ~= 0 or (place - at) * x > 0) and far < nearest then
+			best, nearest = m, far
+		end
+	end
+	return if best == 0 then 1 else best
+end
 function CardShow.point(n: number)
 	local now = if ready() then n else 0
 	if now ~= pointed then
