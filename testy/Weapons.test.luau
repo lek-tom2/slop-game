@@ -19,7 +19,7 @@ local function around(degrees, distance, more)
 end
 
 -- The same rules as Moby.wPromieniu and Moby.obrazenia. more: ground = height of the ground, cards = { [weapon] = { [stat] = sum } },
--- level = { [weapon] = number of cards } (only the scythe when it is missing), projectiles, cooldown
+-- level = { [weapon] = number of cards } (only the scythe when it is missing), size, projectiles, cooldown
 local function setup(enemies, more)
 	more = more or {}
 	local test = { time = 0, shown = {}, hits = {}, enemies = enemies }
@@ -46,6 +46,9 @@ local function setup(enemies, more)
 		end,
 		cooldown = more.cooldown or function(_, seconds)
 			return seconds
+		end,
+		size = function()
+			return more.size or 1
 		end,
 		projectiles = function()
 			return more.projectiles or 0
@@ -513,6 +516,14 @@ function tests.shuriken_goes_on_when_somebody_else_was_faster()
 	second.dead = true -- killed by another weapon while the shuriken is on the way to it
 	t.run(1, true)
 	assert(first.hits == 1 and third.hits == 1, "it had one bounce and has to hit somebody with it")
+end
+
+function tests.what_is_thrown_is_drawn_as_big_as_it_hits()
+	for _, weapon in { "Shuriken", "Cards" } do
+		local t = setup({ around(0, 10) }, { level = { [weapon] = 1 }, size = 1.5 })
+		t.once()
+		assert(t.shown[1].weapon == weapon and t.shown[1].size == 1.5, `{weapon}: {t.shown[1].size}`)
+	end
 end
 
 function tests.shurikens_of_one_throw_jump_at_different_enemies()

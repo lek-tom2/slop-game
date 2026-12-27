@@ -38,7 +38,8 @@ B.LEVELS = {
 --   exp (more crystals), difficulty (more enemies, and they come faster); armor and cooldown (time between attacks) take their
 --   part of what is left each time, so they never reach 100%
 -- Numbers: health, shield, regen (HP per second), projectiles, jumps, healPerKill
--- Only from the cards of a weapon, for this weapon: size, a part too; numbers: bounces (at how many more enemies it jumps),
+-- Only for weapons: size, a part too (of all weapons from a scroll, of one weapon from its own cards)
+-- Only from the cards of a weapon, for this weapon, numbers: bounces (at how many more enemies it jumps),
 --   pierce (through how many enemies it goes before it stops)
 local PERCENT = {
 	damage = true, attackSpeed = true, critChance = true, critDamage = true, speed = true, lifesteal = true, armor = true,
@@ -90,6 +91,10 @@ B.UPGRADES = {
 	CritDamage = { name = "Crit Damage", icon = "CritDamage", max = 99, stats = { critDamage = { 0.2, 0.3, 0.4, 0.6 } } },
 	MoveSpeed = { name = "Move Speed", icon = "MoveSpeed", max = 99, stats = { speed = { 0.05, 0.07, 0.1, 0.15 } } },
 	Projectiles = { name = "Projectiles", icon = "Projectiles", max = 5, stats = { projectiles = { 0, 1, 2, 3 } } },
+	Size = {
+		name = "Size", icon = "Size", max = 99, words = { size = "+{size} size of all weapons" },
+		stats = { size = { 0.08, 0.12, 0.16, 0.24 } },
+	},
 	Lifesteal = { name = "Lifesteal", icon = "Lifesteal", max = 99, stats = { lifesteal = { 0.05, 0.07, 0.1, 0.15 } } },
 	Shield = { name = "Shield", icon = "Shield", max = 99, stats = { shield = { 10, 15, 20, 30 } } },
 	Armor = { name = "Armor", icon = "Armor", max = 99, stats = { armor = { 0.05, 0.07, 0.1, 0.15 } } },
