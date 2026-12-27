@@ -9,7 +9,7 @@ Opis powstał z kodu w `skrypty/` w wersji v0.1. Gdy opis i kod się różnią, 
 3. Moby pojawiają się wokół graczy coraz szybciej i liczniej (`Moby`).
 4. Broni na razie nie ma (powstaną od nowa), więc gracz nie zabija mobów. Zabity mob daje od razu złoto i licznik zabitych, a exp zostaje w kryształku (`Kulki`).
 5. Po levelu gracz wybiera 1 z 3 kart. Karty i otwarta skrzynia **zatrzymują grę wszystkim graczom**, aż gracz wybierze.
-6. Śmierć zeruje graczowi level, karty, użycia przycisków pod kartami, przedmioty, złoto i cenę skrzyni. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
+6. Śmierć zeruje graczowi level, karty, użycia przycisków pod kartami, przedmioty, złoto i cenę skrzyni. Użycia kupione za Robuxy zostają. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
 
 ## Serwer (`ServerScriptService`)
 
@@ -84,7 +84,7 @@ Levele, karty, złoto, przedmioty i skrzynie. Liczby i opisy są w `BalanceConfi
 - **Bronie:** nie ma żadnej. Wszystkie usunięto 26.12.2026, bo powstaną od nowa. Co musi zrobić nowa, jest niżej w „Nowa broń i nowa karta”.
 - **Karty za level** są w `BalanceConfig.UPGRADES`. Teraz to 15 pism (scrolls): każde daje jedną statystykę, wszystkim broniom gracza naraz. Tę samą kartę można brać wiele razy, każde wzięcie to jeden jej level.
 - **Jakość karty:** Uncommon, Rare, Epic albo Legendary (`CARD_RARITIES`, szanse 60, 28, 10 i 2). Lepsza daje większe liczby. Karta broni w lepszej jakości daje też więcej różnych statystyk naraz.
-- **Przyciski pod kartami:** REMOVE (ta karta nie przyjdzie już do końca biegu, a wybór się kończy), SKIP (koniec wyboru bez karty) i SHUFFLE (inne karty). Każdy działa 5 razy na bieg: 2 razy za darmo, potem za 20, 40 i 80 złota (`LEVELS.buttons`).
+- **Przyciski pod kartami:** REMOVE (ta karta nie przyjdzie już do końca biegu, a wybór się kończy), SKIP (koniec wyboru bez karty) i SHUFFLE (inne karty). Każdy działa 5 razy na bieg: 2 razy za darmo, potem za 20, 40 i 80 złota (`LEVELS.buttons`). Gdy użycia się skończą, można dokupić następne za Robuxy (niżej, „Zakupy”). Kupione użycie idzie dopiero wtedy, gdy nie ma już użyć z tego biegu albo gdy brakuje złota, i nic wtedy nie kosztuje.
 - **Sloty:** 4 na bronie i 4 na pisma (`LEVELS.slots`). Gdy sloty są pełne, przychodzą tylko karty, które gracz już ma. Przedmioty ze skrzyń nie mają limitu.
 - **Szczęście** (pismo Luck) działa tak samo na karty i na skrzynie: każda następna rzadkość staje się (1 + szczęście) razy częstsza względem poprzedniej. Przy 100% druga jest 2 razy, trzecia 4 razy, a Legendary 8 razy częstsza względem najgorszej.
 - **Więcej expa** (pismo Exp): mob zostawia więcej kryształków, każdy z całym swoim expem. 30% to w 30% przypadków drugi kryształek, a 130% to zawsze drugi i czasem trzeci.
@@ -97,13 +97,14 @@ Levele, karty, złoto, przedmioty i skrzynie. Liczby i opisy są w `BalanceConfi
 
 #### Okno kart (`LevelUp`)
 
-Serwer wysyła `(cards, level, buttons, refused)`:
+Serwer wysyła `(cards, level, buttons, note, odds)`:
 
 - `cards[i]` to `{ id, typ, icon, tytul, opis, level, rarity, color }`. `typ` to `"bron"` albo `"ulepszenie"`, `opis` ma po jednej linii na statystykę, a `level` mówi, który raz gracz weźmie tę kartę (1: jeszcze jej nie ma). Karta, która dopiero daje broń, nie ma `rarity` ani `color`. Kart może być mniej niż 3.
-- `buttons.remove`, `buttons.skip` i `buttons.shuffle` to `{ left, price }`. `left` 0 znaczy, że przycisku nie ma, a `price` 0, że jest za darmo.
-- `refused` to `"limit"` albo `"poor"` (za mało złota), gdy serwer odmówił przycisku. Karty są wtedy te same. Zwykle to `nil`.
+- `buttons.remove`, `buttons.skip` i `buttons.shuffle` to `{ left, price, buy }`. `left` to użycia z tego biegu razem z kupionymi, a `price` to złoto za następne (0: za darmo). `buy` to `{ robux, uses }`, czyli za ile i ile użyć można teraz kupić. Jest tylko przy `left` 0, a gdy go wtedy nie ma, nie ma też przycisku.
+- `note` mówi, dlaczego przyszły te same karty: `"limit"` albo `"poor"` (za mało złota), gdy serwer odmówił przycisku, `"bought"`, gdy zakup jest zapisany, i `"cancelled"`, gdy nic nie kupiono. Zwykle to `nil`, czyli nowe karty.
+- `odds` to lista szans dla przycisku ODDS (`LootOdds`): grupy `{ name, color, chance, cards }`, a w nich `{ name, chance, text }`, wszystko jako gotowe napisy. Razem dają 100% i dotyczą każdej z kart w oknie. Lista przychodzi tylko wtedy, gdy REMOVE albo SHUFFLE można kupić albo gdy gracz ma ich kupione użycia.
 
-Gracz odsyła numer karty, którą bierze, albo `("remove", numer)`, `("skip")`, `("shuffle")`. Okno zamyka się po wzięciu karty, REMOVE i SKIP, a gdy gracz dostał kilka leveli naraz, następne karty przychodzą od razu. Po SHUFFLE przychodzą nowe karty z tym samym `level`.
+Gracz odsyła numer karty, którą bierze, albo `("remove", numer)`, `("skip")`, `("shuffle")`, a `("buy", nazwa przycisku)` prosi o okno zakupu Robloxa. Okno zamyka się po wzięciu karty, REMOVE i SKIP, a gdy gracz dostał kilka leveli naraz, następne karty przychodzą od razu. Po SHUFFLE przychodzą nowe karty z tym samym `level`.
 
 Miejsca, do których karta trafia na ekranie: `PlayerGui.LoadoutHUD.Left`, w nim `Weapon1`-`Weapon4` i `Upgrade1`-`Upgrade4`. Atrybut `Card` to `id` tego, co jest w slocie, a pusty go nie ma.
 
@@ -126,7 +127,20 @@ Miejsca, do których karta trafia na ekranie: `PlayerGui.LoadoutHUD.Left`, w nim
 - **Kryt:** na start 5% szans i 2 razy większe obrażenia (`PLAYER.critChance`, `PLAYER.critDamage`), karty dodają do obu.
 - **Wampiryzm** to szansa, że trafienie odda 1 HP (`PLAYER.lifestealHeal`). Powyżej 100% oddaje czasem 2.
 - **`PlayerShield`** to tarcza, czyli punkty, które biorą obrażenia przed HP. Gdy przez 5 s nic nie trafi gracza, wraca sama, cała w 4 s (`PLAYER.shieldDelay`, `PLAYER.shieldTime`). W pauzie czas stoi. Punkty są w atrybutach gracza `Shield` i `MaxShield`.
-- **`Loot`** losuje karty i przedmioty: najpierw rzadkość, ze szczęściem gracza, potem jedną z rzeczy, które ją mają.
+- **`Loot`** losuje karty i przedmioty: najpierw rzadkość, ze szczęściem gracza, potem jedną z rzeczy, które ją mają. `Loot.odds` liczy dokładne szanse tego, co przyniesie `Loot.cards`, z tych samych wzorów, a `LootOdds` robi z nich napisy dla okna. Gdy zmienisz losowanie kart, zmień też `Loot.odds`, bo Roblox wymaga prawdziwych szans.
+
+### Zakupy (`Purchases`)
+
+Gdy skończą się użycia REMOVE, SKIP albo SHUFFLE, gracz może kupić 3 następne za 5 Robuxów, każdy przycisk osobno. Co jest w sprzedaży, mówi `PurchaseConfig`: ile użyć daje jeden zakup i numery trzech produktów z Robloxa. Numer 0 znaczy, że tego nie ma w sprzedaży, a przy trzech zerach cały moduł nic nie robi. Cenę gra czyta z produktu na Robloksie, więc w kodzie jej nie ma.
+
+- **Zapis:** DataStore `Purchases` (w Studio `PurchasesTest`, bo tam zakup nic nie kosztuje), klucz `User_<numer gracza>`, wartość `{ version = 1, uses = { remove, skip, shuffle }, done = { numery ostatnich 200 zmian } }`. Niewykorzystane użycia zostają po śmierci i po wyjściu z gry.
+- **Nic nie liczy się dwa razy i nic nie ginie.** Serwer nigdy nie zapisuje tego, co sam pamięta. Każdy zakup i każde użycie to osobna zmiana ze swoim numerem, dodawana przez `UpdateAsync` do tego, co jest akurat zapisane, a zmiana, której numer już jest w `done`, przepada. Dlatego nie szkodzi powtórzony zakup, ten sam zakup na dwóch serwerach, zgubiona odpowiedź ani nieudane wczytanie, i dlatego nie ma tu blokady sesji.
+- **Kolejność:** Roblox dostaje potwierdzenie zakupu dopiero po zapisie. Gdy zapis się nie udaje, serwer próbuje dalej, coraz rzadziej, najwyżej co 10 s. Zamykany serwer czeka do 25 s, a czego nie zdąży, to Roblox zgłosi przy następnym wejściu gracza.
+- **Kto może kupować:** gracz, którego zapis się wczytał. Tam, gdzie prawo zabrania płatnego losowania (`PolicyService`), nie ma sprzedaży SHUFFLE i REMOVE, a kupione wcześniej użycia czekają. SKIP można kupić wszędzie.
+- **Szanse:** Roblox uznaje kupione przetasowanie za płatny losowy przedmiot, więc przed zakupem i przed użyciem gracz musi móc zobaczyć szanse w procentach. Robi to przycisk ODDS.
+- **Nowa wersja zapisu** wymaga podniesienia `VERSION` i przepisania starych wpisów w `read`. Wpisu, którego gra nie zna, nie rusza.
+- **Inne produkty** mogą mieć własną funkcję: `MarketplaceService:BindReceiptHandler` z listą ich numerów.
+- **Test w Studio** nie kosztuje Robuxów. Bez włączonego Studio Access to API Services kupione użycia działają do końca testu.
 
 ### BalanceConfig
 
@@ -202,7 +216,7 @@ Talia wachluje się na dole ekranu i rozdaje karty, a te odwracają się od najg
 - **Czasy i dźwięki należą do siebie.** Dźwięki są zrobione pod czasy z `CardShow`, a `CardSounds` mówi, gdzie w pliku jest każdy z nich i o ile wcześniej musi ruszyć. Zmieniaj jedno razem z drugim.
 - **Serwer dowiaduje się o wyborze chwilę po kliknięciu** (`TELL`: karta 0,48 s, SKIP 0,22 s, REMOVE 0,72 s), bo od tego momentu gra rusza dalej, a animacja ma być wtedy prawie skończona. SHUFFLE idzie od razu, a gdy karty z serwera się spóźniają, potasowana talia na nie czeka.
 - **Przyciski:** z prawej strony jest liczba użyć, które zostały, a pod nazwą cena w złocie, gdy użycie nie jest za darmo. REMOVE działa w dwóch krokach: przycisk (zmienia się w CANCEL), potem karta. Za mało złota to czerwona cena i dźwięk odmowy, bez pytania serwera.
-- **Zakupy za Robuxy:** okno umie już pokazać przycisk bez użyć z ceną w Robuxach (`buttons.remove.buy = { robux, uses }`) i przycisk ODDS z listą szans (piąty argument serwera). Dopóki serwer tego nie wysyła, przycisk bez użyć znika, a ODDS nie ma.
+- **Zakupy za Robuxy:** przycisk bez użyć pokazuje cenę w Robuxach i ile użyć daje, a kliknięty prosi serwer o okno zakupu. Obok jest wtedy ODDS z listą szans. Kiedy serwer to wysyła, jest w „Okno kart (`LevelUp`)” przy `buy` i `odds`. Gdy nic nie jest w sprzedaży, przycisk bez użyć znika.
 - **Karta broni:** `typ = "bron"` bez `rarity` ma pomarańczowy kolor i napis WEAPON. Dopóki nie ma ikonki, na karcie jest kryształek expa.
 - **Rozmiar:** wszystko jest narysowane dla ekranu 1280 na 720, a `CardShow.resize` skaluje całość. Na telefonie karty i przyciski są tak duże, jak się da (przy ekranie 844 na 390 przycisk ma 168 na 59 pikseli). Dla dotyku i pada znikają cyfry klawiszy na kartach, a przy wyłączonych animacjach w ustawieniach Robloxa karty nie falują i ekran się nie trzęsie.
 - **Nowa postać zamyka okno,** tak samo jak chwila, w której serwer przestaje czekać na wybór (`Choosing`).
