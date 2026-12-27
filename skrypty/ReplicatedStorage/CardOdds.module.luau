@@ -40,8 +40,8 @@ local DIM = Color3.fromRGB(160, 168, 200)
 local CHESTS = Color3.fromRGB(176, 112, 52)
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
 local NOTE = { -- y = the middle of the line
-	{ y = 355, text = "REMOVE SETS THE CHANCE OF A CARD OR AN ITEM TO 0%" }, -- its effect in numbers, Roblox wants this too
-	{ y = 368, text = "FOR THIS RUN. THE OTHERS SHARE ITS CHANCE." },
+	{ y = 355, text = "REMOVE SETS THE CHANCE OF A NEW CARD OR AN ITEM TO 0%" }, -- its effect in numbers, Roblox wants this too
+	{ y = 368, text = "FOR THIS RUN. THE OTHERS SHARE IT. OWNED CARDS STAY." },
 	{ y = 385, text = "PROBABILITIES ARE ROUNDED; TOTAL OF DISPLAYED" }, -- these are the words of Roblox
 	{ y = 398, text = "INDIVIDUAL PROBABILITIES MAY NOT EQUAL 100%." },
 }
