@@ -20,6 +20,8 @@ local HOLD = 0.25 -- and waits so long when the cut does not come
 local WAIT, BACK = 0.1, 0.34 -- after a cut it stands still, then goes back to the hand
 local TURNS = 9 -- how fast it follows when the player turns
 local LATE = 0.25 -- the news about a hit comes at most this much after the cut
+local PAST = 0.3 -- seconds: the server sees a running player late, so it counts hits from where they were up to so long ago
+local FLAT = Vector3.new(1, 0, 1)
 local LONGEST = 2.5 -- radians, the crescent in its frames 0-9; in 10-15 it falls apart
 local STEP = 0.28 -- radians, a piece of the way on which the blade loses pixels in one place
 
@@ -35,6 +37,7 @@ function Scythe.new(folder: Instance)
 		model = model, light = light,
 		clock = math.random() * 10, -- for the slow movement up and down
 		yaw = nil :: number?,
+		at = nil :: Vector3?, velocity = Vector3.zero, -- of the player, on the ground
 		size = 1,
 		cut = nil :: Look?, -- the last one, until the scythe is back at the hand
 		age = 0, -- seconds since its beginning
@@ -136,6 +139,10 @@ end
 function Scythe.update(self: Scythe, dt: number, root: BasePart, enemies: { [any]: any }, move: (BasePart, CFrame) -> ())
 	self.clock += dt
 	local at, look = root.Position, root.CFrame.LookVector
+	if dt > 0 then
+		self.velocity = self.velocity:Lerp((at - (self.at or at)) * FLAT / dt, 1 - math.exp(-20 * dt))
+		self.at = at
+	end
 	local yaw = math.atan2(-look.X, -look.Z)
 	local old = self.yaw or yaw
 	old += ((yaw - old + math.pi) % (2 * math.pi) - math.pi) * (1 - math.exp(-TURNS * dt))
@@ -205,11 +212,12 @@ function Scythe.blow(self: Scythe, at: Vector3, enemy: Vector3, radius: number):
 	if not cut or self.age > cut.time + LATE then
 		return nil
 	end
-	local x, z = enemy.X - at.X, enemy.Z - at.Z
-	if math.sqrt(x * x + z * z) > REACH * cut.size + radius + 2 then
+	local to, past = (enemy - at) * FLAT, self.velocity * PAST
+	local back = if past.Magnitude > 0.1 then math.clamp(-to:Dot(past) / past:Dot(past), 0, 1) else 0
+	if (to + past * back).Magnitude > REACH * cut.size + radius + 2 then
 		return nil
 	end
-	local angle = math.atan2(z, x)
+	local angle = math.atan2(to.Z, to.X)
 	local c, s = math.cos(angle), math.sin(angle)
 	return {
 		push = Vector3.new(12 * cut.side * s, 6, -12 * cut.side * c),
@@ -223,6 +231,9 @@ function Scythe.show(self: Scythe, visible: boolean)
 	local transparency = if visible then 0 else 1
 	if self.model.part.Transparency ~= transparency then
 		self.model.part.Transparency = transparency
+	end
+	if not visible then
+		self.at, self.velocity = nil, Vector3.zero -- the next life begins somewhere else
 	end
 	if not visible and self.cut then
 		self.cut, self.target = nil, nil

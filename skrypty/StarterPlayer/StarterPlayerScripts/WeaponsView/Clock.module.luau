@@ -16,7 +16,8 @@ local LINGER = 0.13 -- the trail falls apart so long after the turn
 local CLOSE = 0.24 -- and so long the whole clock
 local TAIL = 0.42 -- the trail shows where the hand was in this last part of the turn
 local LONGEST = 3.25 -- radians, the trail in its frames 0-9; in 10-15 it falls apart
-local LATE = 0.25 -- the news about a hit comes at most this much after the turn
+local LATE, EARLY = 0.25, 0.06 -- the news about a hit comes at most this much after the turn or before it
+local EDGE = 2.5 -- studs: enemies are drawn a moment late, so one that has just been hit may still be seen outside
 local MOST = 14 -- clocks drawn at once; what is above that still hurts, but nobody would see it in such a crowd
 
 type Set = { face: any, long: any, short: any, trail: any, wave: any, fade: any }
@@ -181,10 +182,10 @@ function Clock.blow(enemy: Vector3, radius: number): any
 	local best, bestAngle, bestAge = nil, 0, math.huge
 	for _, clock in open do
 		local over = clock.openTime + clock.time
-		if clock.age >= clock.openTime and clock.age < over + LATE then
+		if clock.age >= clock.openTime - EARLY and clock.age < over + LATE then
 			local place = clock.place
 			local to = place:PointToObjectSpace(enemy)
-			if math.sqrt(to.X * to.X + to.Z * to.Z) < clock.radius + radius then
+			if math.sqrt(to.X * to.X + to.Z * to.Z) < clock.radius + radius + EDGE then
 				local angle = math.atan2(to.X, -to.Z) % TAU
 				local turned = WeaponMotion.turn((clock.age - clock.openTime) / clock.time) * TAU
 				-- of two clocks it is the one whose hand has just passed here
