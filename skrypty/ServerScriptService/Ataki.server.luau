@@ -16,6 +16,9 @@ local PlayerStats = require(script.Parent:WaitForChild("PlayerStats"))
 local PlayerShield = require(script.Parent:WaitForChild("PlayerShield"))
 local Loot = require(script.Parent:WaitForChild("Loot"))
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
+local LootOdds = require(script.Parent:WaitForChild("LootOdds"))
+local Purchases = require(script.Parent:WaitForChild("Purchases"))
+local PurchaseConfig = require(script.Parent:WaitForChild("PurchaseConfig"))
 
 -- liczby gracza, leveli, kart, przedmiotów i skrzyń; czytane na bieżąco, bo panel balansu (SSS.Balance) zmienia je w trakcie gry
 local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig"))
@@ -62,8 +65,8 @@ local weapons = Weapons.new({
 
 ---------------------------------------------------------------- stan graczy
 -- [Player] = { otwarte = ile skrzyń, zlotoDokladne = z ułamkami, karty = z czego teraz wybiera, doWyboru = ile razy jeszcze
--- wybierze, used = ile razy użył przycisków pod kartami, removed = karty wyrzucone na stałe ([id] = true),
--- lup = przedmiot w otwartym oknie skrzyni }
+-- wybierze, used = ile razy użył przycisków pod kartami (bez kupionych użyć), removed = karty wyrzucone na stałe ([id] = true),
+-- odds = szanse w procentach dla tych kart, lup = przedmiot w otwartym oknie skrzyni }
 local stan = {}
 
 local function nowyStan()
@@ -221,7 +224,7 @@ Players.PlayerRemoving:Connect(function(g)
 	odswiezPauze()
 end)
 
--- karta tak, jak pokazuje ją okno wyboru (StarterPlayerScripts.MobyHUD)
+-- karta tak, jak pokazuje ją okno wyboru (StarterPlayerScripts.CardWindow)
 local function cardForWindow(card)
 	local u = ULEPSZENIA[card.id]
 	local rarity = card.quality and BalanceConfig.CARD_RARITIES[card.quality]
@@ -237,28 +240,52 @@ local function cardForWindow(card)
 	}
 end
 
--- gold for the next use of a button under the cards
-local function buttonPrice(g, used)
-	local buttons = LEVELS.buttons
-	if used < buttons.free or g:GetAttribute("Admin_Zloto") then
-		return 0
+-- A button under the cards: how many uses he has, the gold for the next one, and whether that one was bought for Robux. The uses
+-- of this run go first, for free and then for gold. A bought one goes when they are over or when he has too little gold.
+local function nextUse(g, name)
+	local buttons, used = LEVELS.buttons, stan[g].used[name]
+	local ofRun, bought = math.max(buttons.uses - used, 0), Purchases.left(g, name)
+	local free = used < buttons.free or g:GetAttribute("Admin_Zloto")
+	local price = if free then 0 else math.floor(buttons.price * buttons.growth ^ (used - buttons.free))
+	if bought > 0 and (ofRun == 0 or stan[g].zlotoDokladne < price) then
+		return ofRun + bought, 0, true
 	end
-	return math.floor(buttons.price * buttons.growth ^ (used - buttons.free))
+	return ofRun + bought, price, false
 end
 
--- Opens the window with the cards he can choose from now. refused = why the button he has just used does not work: "limit" or
--- "poor"; the cards are the same then. They go out again, because if his window has closed, the game would wait for him forever
-local function sendCards(g, refused)
+-- the chances for the ODDS button of the window; counted again only for other cards or other luck
+local function oddsForWindow(g)
+	local s, luck = stan[g], PlayerStats.total(g, "luck")
+	if not s.odds or s.odds.karty ~= s.karty or s.odds.luck ~= luck then
+		s.odds = { karty = s.karty, luck = luck, list = LootOdds.list(g, s.removed, s.karty) }
+	end
+	return s.odds.list
+end
+
+-- Opens the window with the cards he can choose from now. With a note the cards are the same and only the buttons change:
+-- "limit" or "poor" = why the button he has just used does not work, "bought" or "cancelled" = how buying more uses ended.
+-- They go out again, because if his window has closed, the game would wait for him forever
+local function sendCards(g, note)
 	local s = stan[g]
-	local cards, buttons = {}, {}
+	local cards, buttons, odds = {}, {}, nil
 	for i, card in s.karty do
 		cards[i] = cardForWindow(card)
 	end
-	for name, used in s.used do
-		buttons[name] = { left = math.max(LEVELS.buttons.uses - used, 0), price = buttonPrice(g, used) }
+	for name in s.used do
+		local left, price = nextUse(g, name)
+		local buy = if left == 0 then Purchases.offer(g, name) else nil
+		buttons[name] = { left = left, price = price, buy = buy }
+		if PurchaseConfig.random[name] and (buy or Purchases.left(g, name) > 0) then
+			odds = oddsForWindow(g)
+		end
 	end
-	levelUp:FireClient(g, cards, g:GetAttribute("Level"), buttons, refused)
+	levelUp:FireClient(g, cards, g:GetAttribute("Level"), buttons, note, odds)
 end
+Purchases.start(function(g, note)
+	if stan[g] and stan[g].karty then
+		sendCards(g, note)
+	end
+end)
 
 local function pokazKarty(g)
 	local s = stan[g]
@@ -291,7 +318,8 @@ local function closeCards(g)
 	pokazKarty(g)
 end
 
--- from the window: a number = he takes this card; "remove" and a number, "skip" or "shuffle" = a button under the cards
+-- from the window: a number = he takes this card; "remove" and a number, "skip" or "shuffle" = a button under the cards;
+-- "buy" and the name of a button = he wants more uses of it for Robux
 levelUp.OnServerEvent:Connect(function(g, what, number)
 	local s = stan[g]
 	if not s or not s.karty then
@@ -306,16 +334,27 @@ levelUp.OnServerEvent:Connect(function(g, what, number)
 		end
 		return
 	end
-	local used, card = s.used[what], typeof(number) == "number" and s.karty[number]
-	if not used or what == "remove" and not card then
+	if what == "buy" then
+		if not (s.used[number] and nextUse(g, number) == 0 and Purchases.prompt(g, number)) then
+			sendCards(g, "cancelled") -- he cannot buy it now
+		end
 		return
 	end
-	local refused = if used >= LEVELS.buttons.uses then "limit" elseif not pay(g, buttonPrice(g, used)) then "poor" else nil
+	local card = typeof(number) == "number" and s.karty[number]
+	if not s.used[what] or what == "remove" and not card then
+		return
+	end
+	local left, price, bought = nextUse(g, what)
+	local refused = if left == 0 then "limit" elseif not pay(g, price) then "poor" else nil
 	if refused then
 		sendCards(g, refused)
 		return
 	end
-	s.used[what] += 1
+	if bought then
+		Purchases.spend(g, what)
+	else
+		s.used[what] += 1
+	end
 	if what == "shuffle" then
 		local cards = Loot.cards(g, s.removed, s.karty)
 		s.karty = if #cards > 0 then cards else s.karty

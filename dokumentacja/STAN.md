@@ -13,7 +13,9 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] liczby obrażeń nad mobami i nad graczem (`DamageNumbers`, `DamageNumbersView`): sprawdzone w edytorze na symulacji serwera i gracza (właściwa liczba nad właściwym mobem, zabijający cios, pancerz, pauza, limit na ekranie, koszt) i na nieruchomych zdjęciach. Niesprawdzone: Play, wygląd w ruchu, prawdziwa sieć, telefon i kilku graczy
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
 - [ ] skok zielonego slime'a: w edytorze, na prawdziwych skryptach gracza i sztucznych pakietach z serwera, slime rusza się dokładnie według `SlimeHop`, a pozostałe moby co do klatki tak samo jak przed zmianą, także przy wychodzeniu z ziemi, staniu, trafieniu i zmianie rozmiaru z BALANCE. 200 skaczących slime'ów to około 0,5 ms skryptów na klatkę więcej niż bez skoku. Niesprawdzone: Play, telefon i skok slime'ów, które wchodzą na inne moby
-- [ ] pisma za level (15 statystyk, cztery jakości, szczęście, kryty, tarcza, pancerz, trudność, przyciski pod kartami): w edytorze, na prawdziwych skryptach serwera z udawanymi graczami, sprawdzone wartości i opisy wszystkich kart, losowanie kart i przedmiotów ze szczęściem, sloty, limity i ceny przycisków, brak złota, kilka leveli naraz, tarcza, regeneracja, więcej kryształków i więcej mobów, a każdą liczbę w BALANCE da się zmienić i cofnąć bez błędu. HUD i okno kart obejrzane w edytorze na udawanym graczu: sloty, paski, zakładka STATS, klawisze 1, 2, 3, a opisy wszystkich pism mieszczą się na kartach. Niesprawdzone: Play, telefon, kilku prawdziwych graczy i to, czy wartości są dobre. Obrażenia, szybkość ataku, kryty, pociski i wampiryzm da się poczuć dopiero z bronią
+- [ ] pisma za level (15 statystyk, cztery jakości, szczęście, kryty, tarcza, pancerz, trudność, przyciski pod kartami): w edytorze, na prawdziwych skryptach serwera z udawanymi graczami, sprawdzone wartości i opisy wszystkich kart, losowanie kart i przedmiotów ze szczęściem, sloty, limity i ceny przycisków, brak złota, kilka leveli naraz, tarcza, regeneracja, więcej kryształków i więcej mobów, a każdą liczbę w BALANCE da się zmienić i cofnąć bez błędu. HUD obejrzany w edytorze na udawanym graczu: sloty, paski, zakładka STATS. Niesprawdzone: Play, telefon, kilku prawdziwych graczy i to, czy wartości są dobre. Obrażenia, szybkość ataku, kryty, pociski i wampiryzm da się poczuć dopiero z bronią
+- [ ] nowe okno kart (`CardWindow`) z animacjami, dźwiękami i przyciskami REMOVE, SKIP i SHUFFLE: skrypty uruchomione poza Robloxem, w programie, który udaje obiekty Robloxa, serwer i gracza. Sprawdzone tam: wszystkie mieszanki jakości, jedna, dwie i trzy karty, szybki i spóźniony serwer, odmowy, brak złota, zakupy, kilka leveli naraz, nowa postać, klawisze, mysz, pad, dotyk, osiem rozmiarów ekranu i opisy wszystkich pism na kartach. Niesprawdzone: Studio i Play, prawdziwy wygląd czcionki i obrazków, dźwięki (czy każdy gra od początku do końca swojego fragmentu i razem z ruchem), płynność na telefonie (okno to około 2600 obiektów, z których w klatce zmienia się 100-500), prawdziwa myszka, palec i pad
+- [ ] kupowanie użyć REMOVE, SKIP i SHUFFLE: w edytorze, z udawanym zapisem, sklepem i graczami, sprawdzone: zapis, który nie działa, spóźnia się albo gubi odpowiedź, ten sam zakup kilka razy i na dwóch serwerach, wyjście gracza w trakcie, zamykany serwer, nowe życie, kraj bez płatnego losowania, a szanse z ODDS zgadzają się z prawdziwym losowaniem (około 700 tysięcy losowań w 14 sytuacjach). Niesprawdzone: prawdziwy zapis, okno zakupu Robloxa, Play i kilku prawdziwych graczy. Dopóki w `PurchaseConfig` są zera, w grze nic nie jest w sprzedaży
 - [ ] gra bez broni: w edytorze, na symulacji serwera i gracza, działają levele, złoto, skrzynie, przedmioty, nowe życie, drugi gracz, wszystkie przyciski ADMIN i wszystkie liczby BALANCE, a moby chodzą tak samo jak przed zmianą. Niesprawdzone: Play, telefon i kilku prawdziwych graczy
 - [ ] trzy kolory kryształków, łączenie po 3 minutach i znikanie od 576 studsów
 - [ ] animacja łączenia kryształków: losowo skok albo magnes
@@ -53,11 +55,17 @@ Zmierzone w edytorze 24.12.2026 na kodzie gracza (400 mobów, bez serwera): stoj
 
 - **Bronie** powstaną od nowa, stare są usunięte (właściciel, 26.12.2026). Do tego czasu gracz nie zabija mobów, więc nie ma z nich złota, expa ani leveli. Karty z pismami można brać po przyciskach leveli w panelu admina. Jak dodać nową broń i kartę: SYSTEMY.md, „Nowa broń i nowa karta”.
 - **Ikonki broni** są narysowane, ale nie wgrane do Robloksa. Po wgraniu wystarczy wpisać numer obrazka w `GameIcons.SHEETS`. Do tego czasu w slotach są dwie litery nazwy, a na kartach sama nazwa. Ikonki pism są już wgrane.
-- **Przyciski REMOVE, SKIP i SHUFFLE** pod kartami: serwer już je obsługuje, a rysować je będzie nowe okno kart, które powstaje osobno.
 - **Pełny restart po śmierci** (nowa mapa i nowe skrzynie). Właściciel powiedział, żeby jeszcze tego nie robić. Będzie wymagać budowania mapy w trakcie gry, nowych skrzyń w `Ataki` i odradzania sterowanego przez serwer. Nie ustalono, co z grą wieloosobową.
 - Grafiki przedmiotów w oknie skrzyni (pole `icon` w `BalanceConfig.ITEMS`). Teraz są emotki z `ReplicatedStorage.ItemIcons`.
 - Balans statystyk wrogów, broni i przedmiotów. Właściciel ustawia je w panelu BALANCE, a jego liczby trzeba potem wpisać do plików.
-- Zapisu postępu nie ma. Nie było o niego prośby. (DataStore `BalancePanel` trzyma tylko liczby z testów w Studio.)
+- Zapisu postępu nie ma. Nie było o niego prośby. Zapisują się tylko użycia przycisków kupione za Robuxy (DataStore `Purchases`) i liczby z testów w Studio (`BalancePanel`).
+
+## Przed wydaniem gry
+
+To może zrobić tylko właściciel albo osoba z uprawnieniami w grupie, na create.roblox.com:
+
+- **Ankieta o treści gry** (Content ratings): zaznaczyć zakupy za Robuxy i płatne losowe przedmioty, bo kupuje się użycia SHUFFLE.
+- **Usuwanie danych gracza na jego prośbę** (Data Stores Manager, RTBF Deletion): dodać DataStore `Purchases` z kluczem `User_{UserId}` i zakresem `global`. Da się to zrobić dopiero po pierwszym zapisie.
 
 ## Beta: do usunięcia, gdy właściciel powie
 
