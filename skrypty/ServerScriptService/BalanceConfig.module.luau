@@ -12,8 +12,8 @@ B.PLAYER = {
 	health = 100, -- max HP at the start of a run
 	regen = 0.01, -- part of the max HP that comes back every second (StarterCharacterScripts.Health)
 	speed = 16, -- MoveSpeed; he runs RUN_SPEED (RS.MovementConfig) times this
-	critChance = 0.05, -- how often a hit of a weapon is a crit...
-	critDamage = 2, -- ...and how many times more damage it does then; percents of cards are counted from these two
+	critChance = 0, -- how often a hit of a weapon is a crit: never, until a card or an item gives him some chance...
+	critDamage = 2, -- ...and how many times more damage it does then; percents of cards are counted from this
 	shieldDelay = 5, -- the shield starts to come back when nothing has hit him for so many seconds...
 	shieldTime = 4, -- ...and an empty one is full again after so many more
 	maxArmor = 0.8, -- armor takes away at most this part of the damage
@@ -40,8 +40,9 @@ B.LEVELS = {
 --   before it stops)
 -- The cards of a weapon count only for this weapon, scrolls and items for all of them.
 -- Every percent is a part of the base, never percentage points, and all percents of one stat only add up, wherever they come from:
--- base x (1 + scrolls + items + cards of the weapon). With 15% crit chance +10% makes 16.5%, and one more +10% makes 18%.
--- A stat that is 0 at the start has no base to take a percent of, so it gets a number (shield, lifesteal).
+-- base x (1 + scrolls + items + cards of the weapon). With 15% +10% makes 16.5%, and one more +10% makes 18%.
+-- A stat that is 0 at the start has no base to take a percent of, so it gets a number (shield, lifesteal). critChance too: its
+-- 0.07 is "+7% crit chance", simply added, so two of them make 14% of hits a crit.
 local PERCENT = {
 	damage = true, attackSpeed = true, critChance = true, critDamage = true, size = true, speed = true,
 	gold = true, luck = true, exp = true, difficulty = true, armor = true,
@@ -88,7 +89,7 @@ B.CARD_TEXT = {
 B.UPGRADES = {
 	Damage = { name = "Damage", icon = "Damage", max = 99, stats = { damage = { 0.1, 0.15, 0.2, 0.3 } } },
 	AttackSpeed = { name = "Attack Speed", icon = "AttackSpeed", max = 99, stats = { attackSpeed = { 0.08, 0.12, 0.16, 0.24 } } },
-	CritChance = { name = "Crit Chance", icon = "CritChance", max = 99, stats = { critChance = { 1, 1.4, 2, 3 } } },
+	CritChance = { name = "Crit Chance", icon = "CritChance", max = 99, stats = { critChance = { 0.05, 0.07, 0.1, 0.15 } } },
 	CritDamage = { name = "Crit Damage", icon = "CritDamage", max = 99, stats = { critDamage = { 0.1, 0.15, 0.2, 0.3 } } },
 	MoveSpeed = { name = "Move Speed", icon = "MoveSpeed", max = 99, stats = { speed = { 0.05, 0.07, 0.1, 0.15 } } },
 	Projectiles = { name = "Projectiles", icon = "Projectiles", max = 5, stats = { projectiles = { 0, 1, 2, 3 } } },
@@ -112,7 +113,7 @@ B.UPGRADES = {
 		text = "One fast cut through everyone in front of you",
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
-			critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
+			critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
 		},
 	},
 	Clock = {
@@ -130,7 +131,7 @@ B.UPGRADES = {
 		words = { projectiles = "+{projectiles|spear}" },
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
-			projectiles = { 1, 1, 1, 2 }, critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
+			projectiles = { 1, 1, 1, 2 }, critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
 		},
 	},
 	Shuriken = {
@@ -139,7 +140,7 @@ B.UPGRADES = {
 		words = { projectiles = "+{projectiles|shuriken}" },
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, bounces = { 1, 1, 2, 3 },
-			projectiles = { 1, 1, 1, 2 }, critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
+			projectiles = { 1, 1, 1, 2 }, critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
 		},
 	},
 	Cards = {
@@ -149,7 +150,7 @@ B.UPGRADES = {
 		stats = {
 			damage = { 0.2, 0.3, 0.4, 0.6 }, attackSpeed = { 0.1, 0.15, 0.2, 0.3 }, size = { 0.1, 0.15, 0.2, 0.3 },
 			pierce = { 1, 1, 2, 3 }, projectiles = { 1, 1, 1, 2 },
-			critChance = { 1, 1.6, 2.4, 4 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
+			critChance = { 0.05, 0.08, 0.12, 0.2 }, critDamage = { 0.13, 0.2, 0.25, 0.38 },
 		},
 	},
 } :: { [string]: any }
