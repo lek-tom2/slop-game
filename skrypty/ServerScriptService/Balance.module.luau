@@ -375,7 +375,7 @@ local GIVES = {
 	{ "damage", "DAMAGE", "%", -0.9, 1000 },
 	{ "attackSpeed", "ATTACK SPEED", "%", -0.9, 100 },
 	{ "cooldown", "FASTER ATTACKS", "%", -10, 0.95 },
-	{ "critChance", "CRIT CHANCE", "%", 0, 1 },
+	{ "critChance", "CRIT CHANCE", "%", 0, 100 },
 	{ "critDamage", "CRIT DAMAGE", "%", 0, 1000 },
 	{ "projectiles", "PROJECTILES", nil, 0, 50, { whole = true } },
 	{ "size", "SIZE", "%", -0.9, 100 },
@@ -385,7 +385,7 @@ local GIVES = {
 	{ "jumps", "JUMPS IN THE AIR", nil, 0, 100, { whole = true } },
 	{ "health", "MAX HP", "HP", -1000, 1e6 },
 	{ "regen", "HP A SECOND", "HP", 0, 1e5 },
-	{ "lifesteal", "LIFESTEAL", "%", 0, 100 },
+	{ "lifesteal", "HP FOR 100 HITS", "HP", 0, 1e5 },
 	{ "healPerKill", "HP FOR A KILL", "HP", 0, 1e5 },
 	{ "shield", "SHIELD", "HP", 0, 1e6 },
 	{ "armor", "LESS DAMAGE TAKEN", "%", -10, 1 },
@@ -475,7 +475,6 @@ local function describePlayer()
 	end, { options = weaponIds, names = names })
 	field("Player/critChance", "CRIT CHANCE", "%", 0, 1, player, "critChance", { after = "players" })
 	field("Player/critDamage", "DAMAGE OF A CRIT", "X", 0, 1000, player, "critDamage", { after = "players" })
-	field("Player/lifestealHeal", "LIFESTEAL GIVES BACK", "HP", 0, 1e5, player, "lifestealHeal")
 	section = "SHIELD"
 	field("Player/shieldDelay", "COMES BACK WITHOUT A HIT FOR", "S", 0, 600, player, "shieldDelay")
 	field("Player/shieldTime", "THEN A FULL ONE IS BACK IN", "S", 0, 600, player, "shieldTime")

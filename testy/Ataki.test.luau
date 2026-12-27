@@ -265,6 +265,103 @@ function tests.scrolls_help_every_weapon()
 	end
 end
 
+function tests.percents_of_scrolls_come_from_the_base_and_add_up()
+	freshWorld()
+	local player = join()
+	local PlayerStats, config = require("PlayerStats"), require("BalanceConfig")
+	local function total(stat: string)
+		return function()
+			return PlayerStats.total(player, stat)
+		end
+	end
+	-- [scroll] = { what it changes, what its percent is taken from (nil = it gives a number) }
+	local SCROLLS: { [string]: any } = {
+		Damage = { PlayerStats.damage, 1 },
+		AttackSpeed = { PlayerStats.attackSpeed, 1 },
+		CritChance = { PlayerStats.critChance, config.PLAYER.critChance },
+		CritDamage = { PlayerStats.critDamage, config.PLAYER.critDamage },
+		MoveSpeed = { PlayerStats.moveSpeed, 1 },
+		Size = { PlayerStats.size, 1 },
+		Armor = { PlayerStats.armor, 1 }, -- all the damage that enemies do to him
+		Gold = { PlayerStats.gold, 1 },
+		Exp = { total("exp"), 1 },
+		Difficulty = { total("difficulty"), 1 },
+		Luck = { total("luck"), 1 },
+		Projectiles = { PlayerStats.projectiles },
+		MaxHP = { PlayerStats.maxHealth },
+		Shield = { total("shield") },
+		Regeneration = { total("regen") },
+		Lifesteal = { total("lifesteal") },
+	}
+	for id, entry in config.UPGRADES do
+		if not entry.weapon then
+			local scroll = SCROLLS[id]
+			assert(scroll, id .. " is not in this test")
+			local stat, values = next(entry.stats)
+			local isPercent = string.find(config.describeCard(entry, 4, { stat }), "%", 1, true) ~= nil
+			assert(isPercent == (scroll[2] ~= nil), id .. (if isPercent then " has nothing to take a percent of" else " gives a number"))
+			PlayerStats.reset(player)
+			local before, added = scroll[1](player), 0
+			for _, quality in { 2, 4, 2 } do
+				PlayerStats.addCard(player, id, quality, { stat })
+				added += values[quality] * (scroll[2] or 1)
+				near(scroll[1](player) - before, added)
+			end
+		end
+	end
+end
+
+function tests.two_crit_scrolls_on_five_percent_make_fifteen()
+	freshWorld()
+	local player = join()
+	local PlayerStats, config = require("PlayerStats"), require("BalanceConfig")
+	assert(config.describeCard(config.UPGRADES.CritChance, 1, { "critChance" }) == "+100% crit chance")
+	PlayerStats.addCard(player, "CritChance", 1, { "critChance" })
+	PlayerStats.addCard(player, "CritChance", 1, { "critChance" })
+	near(PlayerStats.critChance(player), 0.15)
+	PlayerStats.addCard(player, "CritDamage", 4, { "critDamage" })
+	near(PlayerStats.critDamage(player), 2.6)
+	near(select(1, PlayerStats.rollDamage(player, 10, { critChance = 1, critDamage = 0.5 })), 31) -- a weapon still adds its own
+end
+
+function tests.armor_of_scrolls_adds_up_and_items_take_their_part_of_the_rest()
+	freshWorld()
+	local player = join()
+	local PlayerStats = require("PlayerStats")
+	PlayerStats.addCard(player, "Armor", 1, { "armor" })
+	PlayerStats.addCard(player, "Armor", 1, { "armor" })
+	near(PlayerStats.armor(player), 0.1)
+	PlayerStats.addItem(player, "Tarcza")
+	PlayerStats.addItem(player, "Tarcza")
+	near(PlayerStats.armor(player), 1 - 0.9 * 0.92 ^ 2)
+	for _ = 1, 20 do
+		PlayerStats.addCard(player, "Armor", 4, { "armor" })
+	end
+	near(PlayerStats.armor(player), 0.8)
+end
+
+function tests.lifesteal_is_hp_for_a_hundred_hits()
+	freshWorld()
+	local player = join()
+	local PlayerStats, config = require("PlayerStats"), require("BalanceConfig")
+	assert(config.describeCard(config.UPGRADES.Lifesteal, 1, { "lifesteal" }) == "+5 HP per 100 hits")
+	local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+	local function healed(hits: number): number
+		humanoid.MaxHealth, humanoid.Health = 1e6, 1000
+		local e = enemy(9, 0, 1e9)
+		for _ = 1, hits do
+			PlayerStats.hit(player, e, 1)
+		end
+		return humanoid.Health - 1000
+	end
+	assert(healed(100) == 0)
+	PlayerStats.addCard(player, "Lifesteal", 1, { "lifesteal" })
+	PlayerStats.addCard(player, "Lifesteal", 4, { "lifesteal" })
+	near(healed(40000), 8000, 500) -- 20 for 100 hits; chance decides about each hit
+	config.UPGRADES.Lifesteal.stats.lifesteal[1] = 185
+	assert(healed(100) == 200) -- always 2 HP
+end
+
 function tests.the_size_scroll_makes_every_weapon_bigger()
 	freshWorld()
 	local player = join()

@@ -125,7 +125,7 @@ Gracz odsyła `"zabierz"` (TAKE), `"remove"` albo `"buy"`, czyli prośbę o okno
 - **Broń** to liczby w `Weapons.Config`, `FIRE` i `UPDATE` w `Weapons`, wygląd w `WeaponsView` (jego modele i obrazki dopisz do `budowanie/WeaponMeshes.build.luau`), karta w `BalanceConfig.UPGRADES` i testy w `testy/Weapons.test.luau`.
 - **Pismo:** jeden wpis w `BalanceConfig.UPGRADES`, na przykład `Id = { name = "Name", icon = "Name", max = 99, stats = { speed = { 0.05, 0.07, 0.1, 0.15 } } }`. Liczby są po kolei dla czterech jakości, a 0 znaczy, że w tej jakości karta nie przychodzi. Opis powstaje sam z `CARD_TEXT`, ikonka to nazwa z `GameIcons`, a okno kart, HUD i panel BALANCE biorą resztę z wpisu.
 - **Karta broni:** tak samo, z `weapon = true` i `text`, czyli opisem pierwszej karty, która daje broń. Następne ulepszają tylko tę broń: `PlayerStats.card(gracz, id, "size")`.
-- **Nowa statystyka:** nazwa w `CARD_TEXT` (i w `PERCENT`, gdy to część), etykieta w `GIVES` w `Balance`, a skrypt, który jej używa, pyta o `PlayerStats.total(gracz, "nazwa")`.
+- **Nowa statystyka:** nazwa w `CARD_TEXT` (i w `PERCENT`, gdy to część wartości, którą gracz ma od startu), etykieta w `GIVES` w `Balance`, a skrypt, który jej używa, pyta o `PlayerStats.total(gracz, "nazwa")`.
 - **Broń trafia** przez `PlayerStats.hit(gracz, mob, obrazenia, bonus)`, a moby w zasięgu daje `Moby.wPromieniu`. Wtedy działają pisma i przedmioty gracza, kryty, wampiryzm, liczby obrażeń, złoto, exp i ONE HIT KILL z panelu admina.
 - **Tempo i pociski:** odstęp między atakami to `PlayerStats.cooldown(gracz, sekundy)`, a dodatkowe pociski `PlayerStats.projectiles(gracz)`. Rozmiar to `PlayerStats.size(gracz)` z pism razy `1 + PlayerStats.card(gracz, id, "size")` z kart tej broni; liczy to `SSS.Weapons` i powiększa zasięg, obszar i wygląd ataku. Gracz ma broń, gdy `PlayerStats.cardLevel(gracz, id) > 0`.
 - **Stoi,** gdy `Moby.pauza`, i nie zaczyna strzału, gdy gracz ma atrybut `Admin_NoShooting`.
@@ -151,9 +151,11 @@ Liczy, kiedy broń atakuje i kogo trafia. Liczby bez ulepszeń są w module `Con
 ### PlayerStats, Loot i PlayerShield
 
 - **`PlayerStats`** pamięta karty i przedmioty gracza z tego biegu i liczy, co razem dają. Nie trzyma gotowych sum: przy każdym pytaniu liczy je od nowa z `BalanceConfig`, więc liczba zmieniona w panelu BALANCE działa od razu, także w kartach, które gracz już ma.
-- Statystyki dodają się do siebie. Obrażenia to suma z pism razy suma z przedmiotów. Pancerz i `cooldown` z Hourglass za każdym razem zabierają część tego, co zostało, więc nie dojdą do 100%, a pancerz ma jeszcze limit 80% (`PLAYER.maxArmor`).
+- **Procent z pisma** liczy się od wartości bazowej, nigdy jako punkty procentowe, a procenty kolejnych pism tylko się sumują. Przy 5% szansy na kryta dwa pisma po +100% dają 15%. Pancerz liczy się od obrażeń, które gracz dostaje: dwa pisma po 5% to o 10% mniej, najwyżej o 80% (`PLAYER.maxArmor`). Statystyka, która na start ma 0, nie ma od czego liczyć procentu, więc jej pismo daje zwykłą liczbę, jak Shield i Lifesteal.
+- **Przedmioty ze skrzyń** mają swoją sumę: obrażenia to suma z pism razy suma z przedmiotów. Pancerz z Shield i `cooldown` z Hourglass za każdym razem zabierają część tego, co zostało, więc same nie dojdą do 100%.
+- **Kryty z kart broni** działają inaczej niż pisma: dodają się wprost, więc 0.05 to 5 punktów procentowych więcej, tylko dla tej broni.
 - **Kryt:** na start 5% szans i 2 razy większe obrażenia (`PLAYER.critChance`, `PLAYER.critDamage`), karty dodają do obu.
-- **Wampiryzm** to szansa, że trafienie odda 1 HP (`PLAYER.lifestealHeal`). Powyżej 100% oddaje czasem 2.
+- **Wampiryzm** (pismo Lifesteal) to liczba HP na 100 trafień. O każdym trafieniu decyduje los: przy 5 ma 5% szansy oddać 1 HP, a przy 130 zawsze oddaje 1 HP i czasem drugie.
 - **`PlayerShield`** to tarcza, czyli punkty, które biorą obrażenia przed HP. Gdy przez 5 s nic nie trafi gracza, wraca sama, cała w 4 s (`PLAYER.shieldDelay`, `PLAYER.shieldTime`). W pauzie czas stoi. Punkty są w atrybutach gracza `Shield` i `MaxShield`.
 - **`Loot`** losuje karty i przedmioty: najpierw rzadkość, ze szczęściem gracza, potem jedną z rzeczy, które ją mają. Dokładne szanse tego, co przyniosą `Loot.cards` i `Loot.item`, liczą z tych samych wzorów `Loot.odds` i `Loot.itemOdds`, a `LootOdds` robi z nich napisy dla okien. Gdy zmienisz losowanie, zmień też liczenie szans, bo Roblox wymaga prawdziwych.
 
