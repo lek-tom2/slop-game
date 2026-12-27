@@ -1,26 +1,46 @@
 #!/bin/sh
-# Skleja moduł Weapons z testami w jeden kod. Uruchamia się go w Studio, w trybie edycji, w pasku poleceń (View > Command Bar).
-# Niczego nie zmienia w miejscu: moby, ziemia i gracz są w testach udawane.
-# Użycie: testy/studio.sh > testy_weapons.luau
+# Skleja skrypty z ich testami w jeden kod. Uruchamia się go w Studio, w trybie edycji, w pasku poleceń (View > Command Bar).
+# Niczego nie zmienia w miejscu: moby, ziemia i gracze są w testach udawani.
+#   testy/studio.sh Weapons > testy.luau   same bronie (SSS.Weapons)
+#   testy/studio.sh Ataki > testy.luau     cały skrypt SSS.Ataki z kartami, statystykami i panelem balansu
 set -e
 cd "$(dirname "$0")/.."
 SSS=skrypty/ServerScriptService
+RS=skrypty/ReplicatedStorage
 module() { # $1 = nazwa, $2 = plik
 	echo "MODULES[\"$1\"] = function()"
 	tr -d '\r' < "$2" | sed 's/^export type/type/'
 	echo 'end'
 }
-echo 'local MODULES = {} :: any'
-echo 'local loaded = {} :: any'
-echo 'local function require(name: any): any'
-echo '	loaded[name] = loaded[name] or MODULES[name]()'
-echo '	return loaded[name]'
-echo 'end'
-echo 'local find = { WaitForChild = function(_, name) return name end }'
-echo 'local game = { GetService = function() return find end } :: any'
-echo 'local script = find :: any'
-module WeaponMotion skrypty/ReplicatedStorage/WeaponMotion.module.luau
-module Config "$SSS/Weapons/Config.module.luau"
-module Weapons "$SSS/Weapons.module.luau"
-echo 'local Weapons = require("Weapons")'
-tr -d '\r' < testy/Weapons.test.luau
+cat <<'KONIEC'
+local MODULES = {} :: any
+local loaded = {} :: any
+local function require(name: any): any
+	if loaded[name] == nil then
+		loaded[name] = MODULES[name]()
+	end
+	return loaded[name]
+end
+local SERVICES = {} :: any -- udawane usługi; reszta jest prawdziwa
+local realGame = game
+local find = {
+	WaitForChild = function(self, name) return self[name] or name end,
+	FindFirstChild = function(self, name) return self[name] end,
+} :: any
+find.Parent = find
+local game = {
+	GetService = function(_, name) return SERVICES[name] or if name == "ReplicatedStorage" then find else realGame:GetService(name) end,
+	BindToClose = function() end,
+} :: any
+local script = find :: any
+KONIEC
+if [ "$1" = Ataki ]; then
+	tr -d '\r' < testy/swiat.luau
+	for name in GolemConfig MovementConfig MobyWychodzenie; do module $name $RS/$name.module.luau; done
+	for name in BalanceConfig PlayerStats PlayerShield Loot Balance; do module $name $SSS/$name.module.luau; done
+	module Ataki $SSS/Ataki.server.luau
+fi
+module WeaponMotion $RS/WeaponMotion.module.luau
+module Config $SSS/Weapons/Config.module.luau
+module Weapons $SSS/Weapons.module.luau
+tr -d '\r' < "testy/${1:-Weapons}.test.luau"

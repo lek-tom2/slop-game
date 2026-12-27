@@ -1,0 +1,289 @@
+-- Tests of ServerScriptService.Ataki with real cards, statistics, weapons and the balance panel. How to run them:
+-- testy/studio.sh Ataki (it puts the world from testy/swiat.luau and the scripts in front of this file).
+local HttpService = realGame:GetService("HttpService")
+
+local function loadout(player)
+	return HttpService:JSONDecode(player:GetAttribute("Loadout"))
+end
+local function looks(weapon: string): number -- how many attacks the players were told to draw
+	local count = 0
+	for _, message in find.WeaponEvents.sent do
+		count += if message[2].weapon == weapon then 1 else 0
+	end
+	return count
+end
+local function admin(player, ...)
+	find.Admin.OnServerEvent:Fire(player, ...)
+end
+-- the window with cards that the player has open now
+local function window(): any
+	local sent = find.LevelUp.sent
+	return sent[#sent] and sent[#sent][2]
+end
+-- takes cards until this one has come so many times
+local function take(player, id: string, times: number?)
+	local PlayerStats = require("PlayerStats")
+	local wanted = PlayerStats.cardLevel(player, id) + (times or 1)
+	for _ = 1, 3000 do
+		if PlayerStats.cardLevel(player, id) >= wanted then
+			return
+		end
+		admin(player, "level", 1)
+		local pick = 1
+		for i, card in window() do
+			pick = if card.id == id then i else pick
+		end
+		find.LevelUp.OnServerEvent:Fire(player, pick)
+	end
+	error(id .. " never came")
+end
+local function near(a, b, about)
+	assert(math.abs(a - b) <= (about or 1e-6), `{a} is not {b}`)
+end
+
+local tests = {}
+
+function tests.a_run_starts_with_the_scythe_and_it_kills()
+	freshWorld()
+	local player = join()
+	local weapons = loadout(player).weapons
+	assert(#weapons == 1 and weapons[1].id == "Scythe" and weapons[1].level == 1 and weapons[1].icon == "Scythe")
+	local slime, far = enemy(9, 0, 10), enemy(60, 0)
+	run(0.5)
+	assert(slime.hp <= 0 and #slime.hits == 1 and slime.hits[1].player == player, "the slime is alive")
+	assert(#far.hits == 0 and looks("Scythe") == 1)
+	assert(player:GetAttribute("Zabite") == 1 and player:GetAttribute("Zloto") == 1, "no gold for it")
+	assert(find.WeaponEvents.sent[1][1] == "all" and find.WeaponEvents.sent[1][2].owner == player)
+end
+
+function tests.nobody_is_near_so_nothing_is_drawn()
+	freshWorld()
+	join()
+	enemy(40, 0)
+	run(3)
+	assert(#find.WeaponEvents.sent == 0)
+end
+
+function tests.weapons_wait_when_somebody_chooses_a_card()
+	freshWorld()
+	local player = join()
+	local e = enemy(9, 0)
+	run(1.6)
+	local hits = #e.hits
+	assert(hits == 2, hits)
+	admin(player, "level", 1)
+	assert(require("Moby").pauza and #window() == 3)
+	run(3)
+	assert(#e.hits == hits, "a weapon hit during a pause")
+	find.LevelUp.OnServerEvent:Fire(player, 1)
+	assert(not require("Moby").pauza)
+	run(1.3)
+	assert(#e.hits > hits)
+end
+
+function tests.no_shooting_stops_only_new_attacks()
+	freshWorld()
+	local player = join()
+	local e = enemy(9, 0)
+	run(2 / 60) -- the cut has begun
+	admin(player, "przelacz", "NoShooting")
+	run(3)
+	assert(#e.hits == 1, #e.hits)
+	admin(player, "przelacz", "NoShooting")
+	run(0.5)
+	assert(#e.hits == 2, #e.hits)
+end
+
+function tests.a_dead_player_does_not_attack_and_a_new_life_starts_again()
+	freshWorld()
+	local player = join()
+	take(player, "Clock")
+	take(player, "Scythe")
+	local e = enemy(9, 0)
+	player.Character:FindFirstChildOfClass("Humanoid").Health = 0
+	run(3)
+	assert(#e.hits == 0)
+	newLife(player)
+	local weapons = loadout(player).weapons
+	assert(#weapons == 1 and weapons[1].id == "Scythe" and weapons[1].level == 1)
+	run(1)
+	assert(#e.hits == 1 and looks("Clock") == 0)
+end
+
+function tests.the_first_card_of_a_weapon_gives_only_the_weapon()
+	freshWorld()
+	local player = join()
+	local seen
+	for _ = 1, 500 do
+		admin(player, "level", 1)
+		local pick = 1
+		for i, card in window() do
+			if card.id == "Clock" then
+				seen, pick = card, i
+			end
+		end
+		find.LevelUp.OnServerEvent:Fire(player, pick)
+		if seen then
+			break
+		end
+	end
+	assert(seen.typ == "bron" and seen.level == 1 and seen.rarity == nil and seen.tytul == "Clock" and seen.icon == "Clock")
+	assert(seen.opis == require("BalanceConfig").UPGRADES.Clock.text)
+	local e = enemy(12, 0)
+	run(1)
+	assert(looks("Clock") == 1 and #e.hits == 2, #e.hits) -- once by the scythe, once by the clock
+end
+
+function tests.better_cards_give_more_and_only_to_their_weapon()
+	freshWorld()
+	local player = join()
+	local PlayerStats, config = require("PlayerStats"), require("BalanceConfig")
+	config.PLAYER.critChance = 0
+	PlayerStats.addCard(player, "Clock", 1, {})
+	PlayerStats.addCard(player, "Clock", 4, { "damage", "projectiles", "size" })
+	local e = enemy(9, 0)
+	run(0.3)
+	assert(looks("Scythe") == 1 and looks("Clock") == 1)
+	local clock
+	for _, message in find.WeaponEvents.sent do
+		clock = if message[2].weapon == "Clock" then message[2] else clock
+	end
+	assert(#clock.clocks == 3, #clock.clocks) -- 1 + 2 from a legendary card
+	near(clock.radius, 9 * 1.3)
+	run(0.5)
+	for _, hit in e.hits do
+		assert(math.abs(hit.damage - 16) < 1e-6 or math.abs(hit.damage - 16 * 1.6) < 1e-6, hit.damage)
+	end
+	near(e.hits[1].damage, 16) -- the scythe is faster
+end
+
+function tests.scrolls_help_every_weapon()
+	freshWorld()
+	local player = join()
+	require("BalanceConfig").PLAYER.critChance = 0
+	require("PlayerStats").addCard(player, "Damage", 4, { "damage" })
+	require("PlayerStats").addCard(player, "Projectiles", 2, { "projectiles" })
+	require("PlayerStats").addCard(player, "Clock", 1, {})
+	local e = enemy(9, 0)
+	run(1)
+	near(e.hits[1].damage, 16 * 1.3)
+	for _, message in find.WeaponEvents.sent do
+		assert(message[2].weapon ~= "Clock" or #message[2].clocks == 2)
+	end
+end
+
+function tests.every_text_of_the_weapon_cards_can_be_read()
+	freshWorld()
+	local config = require("BalanceConfig")
+	local report = {}
+	for id, entry in config.UPGRADES do
+		if entry.weapon then
+			assert(#entry.text > 0 and require("Weapons").Config[id], id)
+			for stat, values in entry.stats do
+				assert(#values == #config.CARD_RARITIES, stat)
+				for quality, value in values do
+					local text = config.describeCard(entry, quality, { stat })
+					assert(value == 0 or string.match(text, "^%+%d[%d%.]*%%? %a[%a ]*$"), text)
+					table.insert(report, text)
+				end
+			end
+		end
+	end
+	table.sort(report)
+	print(table.concat(report, " | "))
+end
+
+function tests.the_balance_panel_changes_the_weapons()
+	freshWorld()
+	local player = join()
+	local events = find.BalanceEvents
+	events.OnServerEvent:Fire(player, "hello")
+	local list
+	for _, message in events.sent do
+		list = if message[2] == "list" then message[3] else list
+	end
+	local pages, byId = {}, {}
+	for _, stat in list do
+		byId[stat.id] = stat
+		if stat.category == "WEAPONS" then
+			pages[stat.page] = (pages[stat.page] or 0) + 1
+			assert(stat.label ~= string.upper(string.match(stat.id, "%w+$") :: string) or stat.label == "DAMAGE" or stat.label == "REACH" or stat.label == "RADIUS", stat.id .. " has no name")
+		end
+	end
+	assert(pages.SCYTHE == 5 and pages.CLOCK == 10, `{pages.SCYTHE}, {pages.CLOCK}`)
+	assert(byId["Upgrades/Clock/size/4"].page == "WEAPON CARDS" and byId["Upgrades/Clock/size/4"].label == "SIZE, LEGENDARY")
+	local start = byId["Levels/startWeapon"]
+	assert(start.value == "Scythe" and table.concat(start.options, ",") == "Clock,Scythe" and table.concat(start.names, ",") == "CLOCK,SCYTHE")
+
+	events.OnServerEvent:Fire(player, "set", { ["Weapons/Scythe/damage"] = 50, ["Weapons/Scythe/arc"] = 9999, ["Player/critChance"] = 0, ["Levels/startWeapon"] = "Clock" })
+	local config = require("Weapons").Config
+	assert(config.Scythe.damage == 50 and config.Scythe.arc == 360)
+	local e = enemy(9, 0)
+	run(0.5)
+	near(e.hits[1].damage, 50)
+	newLife(player)
+	assert(loadout(player).weapons[1].id == "Clock")
+	events.OnServerEvent:Fire(player, "set", { ["Levels/startWeapon"] = "Banana", ["Weapons/Clock/count"] = "many" })
+	assert(require("BalanceConfig").LEVELS.startWeapon == "Clock" and config.Clock.count == 1)
+end
+
+function tests.the_pause_of_the_panel_stops_the_weapons()
+	freshWorld()
+	local player = join()
+	local e = enemy(9, 0)
+	find.BalanceEvents.OnServerEvent:Fire(player, "pause", true)
+	run(2)
+	assert(#e.hits == 0)
+	find.BalanceEvents.OnServerEvent:Fire(player, "pause", false)
+	run(0.5)
+	assert(#e.hits == 1)
+end
+
+function tests.a_player_who_leaves_takes_his_attacks_with_him()
+	freshWorld()
+	local first, second = join(), join()
+	second.Character.HumanoidRootPart.Position = Vector3.new(200, 3, 0)
+	local e = enemy(9, 0)
+	run(2 / 60)
+	table.remove(world.players, 1)
+	SERVICES.Players.PlayerRemoving:Fire(first)
+	run(2)
+	assert(#e.hits == 0 and looks("Scythe") == 1)
+	local other = enemy(209, 0)
+	run(1)
+	assert(#other.hits == 1 and other.hits[1].player == second)
+end
+
+function tests.many_levels_do_not_break_anything()
+	freshWorld()
+	local player = join()
+	take(player, "Clock", 10)
+	take(player, "Scythe", 9)
+	local PlayerStats = require("PlayerStats")
+	assert(PlayerStats.cardLevel(player, "Clock") == 10 and PlayerStats.cardLevel(player, "Scythe") == 10)
+	for i = 1, 40 do
+		enemy(math.cos(i) * (6 + i % 12), math.sin(i) * (6 + i % 12), 400)
+	end
+	run(20)
+	local alive = 0
+	for _, e in world.enemies do
+		alive += if e.hp > 0 then 1 else 0
+	end
+	assert(alive == 0, alive .. " are alive")
+end
+
+local names, failed, report = {}, 0, {}
+for name in tests do
+	table.insert(names, name)
+end
+table.sort(names)
+for _, name in names do
+	local ok, message = xpcall(tests[name], function(problem)
+		return tostring(problem) .. "\n" .. debug.traceback()
+	end)
+	table.insert(report, (if ok then "ok    " else "FAIL  ") .. name .. (if ok then "" else ": " .. tostring(message)))
+	failed += if ok then 0 else 1
+end
+table.insert(report, `{#names - failed} of {#names} tests passed`)
+print(table.concat(report, "\n"))
+return table.concat(report, "\n")

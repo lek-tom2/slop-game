@@ -1,4 +1,5 @@
--- Tests of ServerScriptService.Weapons. How to run them: testy/studio.sh (it puts the modules in front of this file).
+-- Tests of ServerScriptService.Weapons. How to run them: testy/studio.sh Weapons (it puts the modules in front of this file).
+local Weapons = require("Weapons")
 local OWNER = "player"
 local DT = 1 / 60
 local Config = Weapons.Config
