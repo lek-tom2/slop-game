@@ -9,11 +9,11 @@ local CELL, SPACE, COLUMNS = 128, 4, 7
 local SHEETS: { { image: string, icons: { string } } } = {
 	{ image = "rbxassetid://76385270797867", icons = { "Scythe", "Spear", "Shuriken", "Cards", "Clock" } }, -- weapons: WeaponIcons of the group
 	{
-		image = "rbxassetid://99907258354770", -- scrolls: ScrollIcons of the group
+		image = "rbxassetid://109673347780255", -- scrolls: ScrollIcons of the group
 		icons = {
 			"Damage", "AttackSpeed", "CritChance", "CritDamage", "MoveSpeed", "Projectiles", "Lifesteal",
 			"Shield", "Armor", "MaxHP", "Regeneration", "Gold", "Exp", "Difficulty",
-			"Luck",
+			"Luck", "Size",
 		},
 	},
 }
