@@ -112,6 +112,12 @@ end
 
 function tests.the_first_card_of_a_weapon_gives_only_the_weapon()
 	freshWorld()
+	local UPGRADES = require("BalanceConfig").UPGRADES
+	for id, entry in UPGRADES do
+		if not entry.weapon then
+			UPGRADES[id] = nil -- a scroll on the way to the clock would change how often he attacks
+		end
+	end
 	local player = join()
 	local seen
 	for _ = 1, 500 do
@@ -128,7 +134,7 @@ function tests.the_first_card_of_a_weapon_gives_only_the_weapon()
 		end
 	end
 	assert(seen.typ == "bron" and seen.level == 1 and seen.rarity == nil and seen.tytul == "Clock" and seen.icon == "Clock")
-	assert(seen.opis == require("BalanceConfig").UPGRADES.Clock.text)
+	assert(seen.opis == UPGRADES.Clock.text)
 	local e = enemy(12, 0)
 	run(1)
 	assert(looks("Clock") == 1 and #e.hits == 2, #e.hits) -- once by the scythe, once by the clock
@@ -257,9 +263,10 @@ end
 function tests.many_levels_do_not_break_anything()
 	freshWorld()
 	local player = join()
-	take(player, "Clock", 10)
-	take(player, "Scythe", 9)
 	local PlayerStats = require("PlayerStats")
+	for _, weapon in { "Clock", "Scythe" } do
+		take(player, weapon, 10 - PlayerStats.cardLevel(player, weapon)) -- some of them may have come on the way
+	end
 	assert(PlayerStats.cardLevel(player, "Clock") == 10 and PlayerStats.cardLevel(player, "Scythe") == 10)
 	for i = 1, 40 do
 		enemy(math.cos(i) * (6 + i % 12), math.sin(i) * (6 + i % 12), 400)
