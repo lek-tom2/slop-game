@@ -1,18 +1,21 @@
 -- StarterPlayerScripts.MobyAnimacje: porusza kończynami szkieletów i mumii (kości bryły), tylko u gracza.
+-- Zielony slime tak samo, tylko zamiast chodzić skacze: jego pozy liczy ReplicatedStorage.SlimeHop.
 -- Serwer (SSS.Moby) przesuwa jedną część na moba i zwiększa atrybut "Rzut", gdy zaczyna rzut.
 -- Ciosy z bliska nie mają animacji (zasada Tomka: ranią od razu).
 -- Chód: wszystkie moby jednego rodzaju są w tej samej chwili kroku (życzenie Tomka); ataki i rzut każdy ma swoje.
 -- Stojący mob ma pozę z początku ataku.
 -- W pełnej mgle (FOG_DEPTH studsów przed FogHideFrom, liczone od gracza jak w StarterPlayerScripts.Fog) kończyny stoją: moba i tak nie widać.
 local RunService = game:GetService("RunService")
-local RUCH = require(game:GetService("ReplicatedStorage"):WaitForChild("RuchMobow"))
+local RUCH = table.clone(require(game:GetService("ReplicatedStorage"):WaitForChild("RuchMobow")))
+local SlimeHop = require(game:GetService("ReplicatedStorage"):WaitForChild("SlimeHop"))
+RUCH.Kulak = SlimeHop
 local folder = workspace:WaitForChild("Moby")
 
 local SKALA = 0.17 -- studsów na piksel modelu (razy atrybut "Scale" wzoru z SSS.Moby, czyli MOB_SCALE)
 local MOB_TEMPLATES = game:GetService("ReplicatedStorage"):WaitForChild("MobyWzory")
 -- studsów na pełny cykl chodu przy "Scale" 1; cykli na sekundę = prędkość rodzaju (atrybut "Predkosc" wzoru) / te studsy razy "Scale"
-local KROK = { Szkielet = 5.5, Mumia = 3.2, Wojownik = 6 }
-local TEMPO = { Szkielet = 0, Mumia = 0, Wojownik = 0 }
+local KROK = { Szkielet = 5.5, Mumia = 3.2, Wojownik = 6, Kulak = SlimeHop.STEP }
+local TEMPO = { Szkielet = 0, Mumia = 0, Wojownik = 0, Kulak = 0 }
 local RZUT_TEMPO = 1 -- ile razy szybciej idzie rzut (atrybut "RzutTempo" wzoru szkieleta)
 local function ustawTempo(wzor)
 	if KROK[wzor.Name] then
@@ -30,7 +33,7 @@ MOB_TEMPLATES.ChildAdded:Connect(nowyWzor)
 for _, wzor in MOB_TEMPLATES:GetChildren() do
 	nowyWzor(wzor)
 end
-local FAZA = { Szkielet = 0, Mumia = 0, Wojownik = 0 } -- wspólna chwila kroku (0-1)
+local FAZA = { Szkielet = 0, Mumia = 0, Wojownik = 0, Kulak = 0 } -- wspólna chwila kroku (0-1)
 local CO_KLATKE = 45 -- do tylu studsów od kamery kończyny ruszają się co klatkę, dalej co 2., a za RZADKO co 4.
 local RZADKO = 100
 local MapConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig"))
@@ -98,6 +101,13 @@ end
 -- ułożenie wszystkich kości w chwili t (0-1): [0] = biodra (przesunięcie), dalej obrót każdego członu w jego stawie
 local function poza(d, skala: number, ruch: string, t: number)
 	local r = d.ruchy[ruch]
+	if r.pose then -- slime: poza z funkcji, w studsach przy "Scale" 1 i bez bioder, bo te stoją
+		local bones = r.pose(t)
+		for nr, c in bones do
+			bones[nr] = c.Rotation + c.Position * (skala / SKALA)
+		end
+		return bones
+	end
 	t = if r.petla then t % 1 else math.clamp(t, 0, 1)
 	local n = #r.dy
 	local x = (if r.petla then t else math.min(t, 1 - 1 / n)) * n
@@ -141,7 +151,7 @@ local function policzKlatki(nazwa, wzorScale)
 	local d, w = RUCH[nazwa], {}
 	local scale = SKALA * wzorScale
 	for ruch, r in d.ruchy do
-		local ile = if r.petla then 32 else math.ceil(r.czas * 40)
+		local ile = r.frames or if r.petla then 32 else math.ceil(r.czas * 40)
 		local k = table.create(ile)
 		for i = 1, ile do
 			local t = if r.petla then (i - 1) / ile else (i - 1) / (ile - 1)
@@ -293,8 +303,8 @@ RunService.PreRender:Connect(function(dt)
 		if s.kosc then
 			s.bylU = nil -- żebro ma własny zegar, po nim trzeba ustawić wszystko od nowa
 		end
-		for nr, k in kosci do
-			k.Transform = if u >= 1 then b[nr] elseif u <= 0 then a[nr] else a[nr]:Lerp(b[nr], u)
+		for nr, c in a or b do
+			kosci[nr].Transform = if a and b then c:Lerp(b[nr], u) else c
 		end
 		if s.kosc then -- żebro odrasta do końca także w marszu i przy ciosie
 			local r = s.ruchy.rzut
