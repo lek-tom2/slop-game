@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local gracz = Players.LocalPlayer
 local levelUp = RS:WaitForChild("LevelUp")
 local Piksele = require(RS:WaitForChild("Piksele"))
+local GameIcons = require(RS:WaitForChild("GameIcons"))
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "MobyHUD"
@@ -111,7 +112,7 @@ end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(dopasujKarty)
 dopasujKarty()
 
-local KOLORY = { bron = Color3.fromRGB(255, 140, 60), ulepszenie = Color3.fromRGB(90, 170, 255) }
+local NEW_WEAPON = Color3.fromRGB(255, 140, 60) -- karta, która dopiero daje broń, nie ma jakości ani jej koloru
 
 -- karty wybiera się myszką albo klawiszami 1, 2, 3 (także na klawiaturze numerycznej)
 local UserInputService = game:GetService("UserInputService")
@@ -174,7 +175,7 @@ levelUp.OnClientEvent:Connect(function(karty, level)
 		levelUp:FireServer(numer)
 	end
 	for i, k in karty do
-		local kolor = KOLORY[k.typ] or Color3.new(1, 1, 1)
+		local kolor = k.color or NEW_WEAPON
 		local b = Instance.new("TextButton")
 		b.Size = UDim2.fromOffset(200, 280)
 		b.BackgroundColor3 = Color3.fromRGB(25, 28, 53)
@@ -186,9 +187,9 @@ levelUp.OnClientEvent:Connect(function(karty, level)
 		b.Parent = rzad
 		Piksele.wypuklosc(b, 4)
 		local obrys = Piksele.obrys(b, kolor, 6)
-		-- kolorowy pasek z rodzajem karty
+		-- kolorowy pasek z jakością karty
 		local belka = Piksele.kostka(b, kolor, UDim2.fromOffset(4, 4), UDim2.new(1, -8, 0, 40), 12)
-		local typ = tekst(belka, UDim2.fromScale(1, 1), UDim2.new(), k.typ == "bron" and "WEAPON" or "UPGRADE", 24)
+		local typ = tekst(belka, UDim2.new(1, -40, 1, 0), UDim2.fromOffset(38, 0), string.upper(k.rarity or "New weapon"), 16)
 		typ.ZIndex = 13
 		-- numer klawisza w rogu karty (na telefonie i padzie ukryty)
 		local numer = Piksele.kostka(belka, Color3.fromRGB(235, 235, 240), UDim2.fromOffset(4, 4), UDim2.fromOffset(32, 32), 13)
@@ -198,13 +199,24 @@ levelUp.OnClientEvent:Connect(function(karty, level)
 		cyfra.TextColor3 = Piksele.CIEMNY
 		cyfra.TextStrokeTransparency = 1
 		cyfra.ZIndex = 14
-		local nazwa = tekst(b, UDim2.new(1, -20, 0, 60), UDim2.fromOffset(10, 76), k.tytul, titleSize(k.tytul, Vector2.new(180, 60)))
+		-- ikonka nad nazwą; bez niej nazwa ma więcej miejsca
+		local obrazek = Instance.new("ImageLabel")
+		obrazek.BackgroundTransparency = 1
+		obrazek.Position = UDim2.new(0.5, -32, 0, 50)
+		obrazek.Size = UDim2.fromOffset(64, 64)
+		obrazek.ZIndex = 12
+		obrazek.Parent = b
+		local pole = Vector2.new(180, if GameIcons.apply(obrazek, k.icon) then 28 else 60)
+		local nazwa = tekst(b, UDim2.fromOffset(pole.X, pole.Y), UDim2.fromOffset(10, 144 - pole.Y), k.tytul, titleSize(k.tytul, pole))
 		nazwa.ZIndex = 12
 		Piksele.kostka(b, kolor, UDim2.fromOffset(20, 148), UDim2.new(1, -40, 0, 4), 12)
-		local opis = tekst(b, UDim2.new(1, -20, 0, 104), UDim2.fromOffset(10, 162), k.opis, 18)
+		local opis = tekst(b, UDim2.new(1, -20, 0, 84), UDim2.fromOffset(10, 158), k.opis, 18)
 		opis.LineHeight = 1.2
 		opis.TextColor3 = Color3.fromRGB(200, 205, 230)
 		opis.ZIndex = 12
+		local ktory = tekst(b, UDim2.new(1, -20, 0, 24), UDim2.fromOffset(10, 248), if k.level == 1 then "NEW" else "LEVEL " .. k.level, 16)
+		ktory.TextColor3 = if k.level == 1 then Color3.fromRGB(255, 220, 90) else Color3.fromRGB(150, 155, 185)
+		ktory.ZIndex = 12
 		-- najechanie: biała ramka
 		b.MouseEnter:Connect(function()
 			for _, o in obrys do

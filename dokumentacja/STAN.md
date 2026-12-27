@@ -13,7 +13,8 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] liczby obrażeń nad mobami i nad graczem (`DamageNumbers`, `DamageNumbersView`): sprawdzone w edytorze na symulacji serwera i gracza (właściwa liczba nad właściwym mobem, zabijający cios, pancerz, pauza, limit na ekranie, koszt) i na nieruchomych zdjęciach. Niesprawdzone: Play, wygląd w ruchu, prawdziwa sieć, telefon i kilku graczy
 - [ ] piramidy mobów i to, czy nie wspinają się na drzewa
 - [ ] skok zielonego slime'a: w edytorze, na prawdziwych skryptach gracza i sztucznych pakietach z serwera, slime rusza się dokładnie według `SlimeHop`, a pozostałe moby co do klatki tak samo jak przed zmianą, także przy wychodzeniu z ziemi, staniu, trafieniu i zmianie rozmiaru z BALANCE. 200 skaczących slime'ów to około 0,5 ms skryptów na klatkę więcej niż bez skoku. Niesprawdzone: Play, telefon i skok slime'ów, które wchodzą na inne moby
-- [ ] gra bez broni i bez kart za level: w edytorze, na symulacji serwera i gracza, działają levele, złoto, skrzynie, przedmioty, nowe życie, drugi gracz, wszystkie przyciski ADMIN i wszystkie liczby BALANCE, a moby chodzą tak samo jak przed zmianą. Niesprawdzone: Play, telefon i kilku prawdziwych graczy
+- [ ] pisma za level (15 statystyk, cztery jakości, szczęście, kryty, tarcza, pancerz, trudność, przyciski pod kartami): w edytorze, na prawdziwych skryptach serwera z udawanymi graczami, sprawdzone wartości i opisy wszystkich kart, losowanie kart i przedmiotów ze szczęściem, sloty, limity i ceny przycisków, brak złota, kilka leveli naraz, tarcza, regeneracja, więcej kryształków i więcej mobów, a każdą liczbę w BALANCE da się zmienić i cofnąć bez błędu. HUD i okno kart obejrzane w edytorze na udawanym graczu: sloty, paski, zakładka STATS, klawisze 1, 2, 3, a opisy wszystkich pism mieszczą się na kartach. Niesprawdzone: Play, telefon, kilku prawdziwych graczy i to, czy wartości są dobre. Obrażenia, szybkość ataku, kryty, pociski i wampiryzm da się poczuć dopiero z bronią
+- [ ] gra bez broni: w edytorze, na symulacji serwera i gracza, działają levele, złoto, skrzynie, przedmioty, nowe życie, drugi gracz, wszystkie przyciski ADMIN i wszystkie liczby BALANCE, a moby chodzą tak samo jak przed zmianą. Niesprawdzone: Play, telefon i kilku prawdziwych graczy
 - [ ] trzy kolory kryształków, łączenie po 3 minutach i znikanie od 576 studsów
 - [ ] animacja łączenia kryształków: losowo skok albo magnes
 - [ ] zasięg zbierania 15 studsów
@@ -42,7 +43,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] moby za mgłą: przenoszą się tylko te zza pełnej mgły (384 studsy) i dopiero, gdy jest ich tam 40%, a rysowane są, razem z golemami, najwyżej do 448. Sprawdzone w edytorze, na symulacji serwera i gracza: 39 ze 100 mobów za mgłą (żaden się nie przenosi) i 40 ze 100 (tylko najstarszy), ucieczka przed 120 mobami, powrót, drugi gracz obok nich, FREEZE MOBS, liczba w panelu BALANCE, golem wracający zza mgły. Na zdjęciach z mgłą z 10 miejsc golemów na granicy chowania nie widać. Skutek: gdy gracz szybko hopuje (30 studsów/s i więcej), ma blisko siebie około połowy mobów mniej niż wcześniej, a przy zwykłym biegu tyle samo. Niesprawdzone: Play, telefon i kilku prawdziwych graczy
 - [ ] telefon i pad. Nowy HUD (issue 31: ramki „kryształy” i wysuwane statystyki) sprawdzony tylko na komputerze i w symulatorze telefonu w Studio, nie na prawdziwym telefonie; otwieranie statystyk padem, przewijanie panelu palcem i padem oraz zachowanie przy Shift Lock niesprawdzone
 - [ ] HUD (issue 31) przy kilku graczach naraz i na telefonie pionowo
-- [ ] limit 4 ulepszeń (issue 31): w grze są tylko 4 rodzaje, więc nie dało się go wywołać
+- [ ] limit 4 różnych pism (issue 31): w edytorze po czterech przychodzą tylko karty, które gracz już ma. W Play niesprawdzony
 
 Zmierzone w prawdziwej grze, przed ostatnimi zmianami: około 250 mobów, 35-51 FPS u gracza i około 60 KB/s. Przy 500 mobach klatka trwała 23-44 ms. Play w Studio liczy serwer i gracza na jednym komputerze, więc wynik na prawdziwym serwerze może być inny.
 
@@ -50,7 +51,9 @@ Zmierzone w edytorze 24.12.2026 na kodzie gracza (400 mobów, bez serwera): stoj
 
 ## Odłożone
 
-- **Bronie i karty za level** powstaną od nowa, stare są usunięte (właściciel, 26.12.2026). Do tego czasu gracz nie zabija mobów, więc nie ma z nich złota, expa ani leveli. Do testów zostają przyciski panelu admina. Jak dodać nową broń i kartę: SYSTEMY.md, „Nowa broń i nowa karta”.
+- **Bronie** powstaną od nowa, stare są usunięte (właściciel, 26.12.2026). Do tego czasu gracz nie zabija mobów, więc nie ma z nich złota, expa ani leveli. Karty z pismami można brać po przyciskach leveli w panelu admina. Jak dodać nową broń i kartę: SYSTEMY.md, „Nowa broń i nowa karta”.
+- **Ikonki pism i broni** są narysowane, ale nie wgrane do Robloksa. Po wgraniu wystarczy wpisać numery obrazków w `GameIcons.SHEETS`. Do tego czasu w slotach są dwie litery nazwy, a na kartach sama nazwa.
+- **Przyciski REMOVE, SKIP i SHUFFLE** pod kartami: serwer już je obsługuje, a rysować je będzie nowe okno kart, które powstaje osobno.
 - **Pełny restart po śmierci** (nowa mapa i nowe skrzynie). Właściciel powiedział, żeby jeszcze tego nie robić. Będzie wymagać budowania mapy w trakcie gry, nowych skrzyń w `Ataki` i odradzania sterowanego przez serwer. Nie ustalono, co z grą wieloosobową.
 - Grafiki przedmiotów w oknie skrzyni (pole `icon` w `BalanceConfig.ITEMS`). Teraz są emotki z `ReplicatedStorage.ItemIcons`.
 - Balans statystyk wrogów, broni i przedmiotów. Właściciel ustawia je w panelu BALANCE, a jego liczby trzeba potem wpisać do plików.

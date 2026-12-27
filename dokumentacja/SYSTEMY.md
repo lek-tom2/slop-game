@@ -8,8 +8,8 @@ Opis powstał z kodu w `skrypty/` w wersji v0.1. Gdy opis i kod się różnią, 
 2. Gracz pojawia się na środku losowego płaskiego kafelka.
 3. Moby pojawiają się wokół graczy coraz szybciej i liczniej (`Moby`).
 4. Broni na razie nie ma (powstaną od nowa), więc gracz nie zabija mobów. Zabity mob daje od razu złoto i licznik zabitych, a exp zostaje w kryształku (`Kulki`).
-5. Otwarta skrzynia **zatrzymuje grę wszystkim graczom**, aż gracz wybierze. Level robi to samo, gdy są karty do wyboru; na razie ich nie ma, więc nic nie staje.
-6. Śmierć zeruje graczowi level, karty, przedmioty, złoto i cenę skrzyni. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
+5. Po levelu gracz wybiera 1 z 3 kart. Karty i otwarta skrzynia **zatrzymują grę wszystkim graczom**, aż gracz wybierze.
+6. Śmierć zeruje graczowi level, karty, użycia przycisków pod kartami, przedmioty, złoto i cenę skrzyni. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
 
 ## Serwer (`ServerScriptService`)
 
@@ -49,7 +49,8 @@ Wszystkie moby są 2 razy większe od swoich brył i chodzą 2 razy szybciej (`M
 
 Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP` i `GOLD` w `BalanceConfig`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Golem pojawia się od 60 sekundy, pozostałe rodzaje od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`. Ta liczba i tempo fal są w `BalanceConfig.WAVES`.
 
-- **Limit:** 250 mobów (`MAX_MOBOW`), w panelu admina 1-500.
+- **Limit:** 250 mobów (`MAX_MOBOW`), w panelu admina 1-500. Pismo trudności go podnosi, ale najwyżej do 400 (`WAVES.mostWithDifficulty`).
+- **Trudność z pism** (atrybut gracza `Difficulty`, 0,3 to 30%): przy tym graczu pojawia się o tyle więcej mobów, a przerwy między falami są krótsze u wszystkich, o średnią z graczy. Moby nie chodzą przez to szybciej. Skutek rośnie szybciej niż liczba na karcie: w symulacji 90 s 30% dało 1,7 raza więcej mobów, a 100% 3,9 raza.
 - **Pojawianie:** zwykle 100-120 studsów od gracza, nigdy bliżej niż 70, przed biegnącym do 40% dalej. Nie przy krawędzi wyższego kafelka, bo wychodzący z ziemi mob wystawałby ze ściany.
 - **Wychodzenie z ziemi:** każdy nowy i przeniesiony mob przez 1,2 s wysuwa się z ziemi, lekko drgając w lewo i w prawo (cały model, bez przechyłu), w pikselowym pyle. W tym czasie stoi i patrzy na gracza, nie rani i nie rzuca, ale można go trafić. Czas, głębokość, siła drgania i ilość pyłu są w `ReplicatedStorage.MobyWychodzenie`.
 - **Daleko od graczy:** powyżej 180 studsów (`ZASIEG_BLISKO`) mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 384 (`MapConfig.HURRY_FROM`) idzie 1,5 raza szybciej. Gdy co najmniej 40% mobów (`PROG_ZGUBIONYCH`) jest za pełną mgłą każdego gracza, czyli dalej niż 384 (`RELOCATE_FROM`, z `MapConfig.FOG_FULL`), najstarszy z nich (po jednym na klatkę) przenosi się w pobliże gracza, w zwykłą odległość pojawiania się, i znów wychodzi z ziemi. Przy mniejszej części nikt się nie przenosi. Nic nie znika: zdrowie, rodzaj i exp zostają. Te liczby są też w panelu BALANCE, w „FAR FROM THE PLAYER”. `RELOCATE_FROM` musi być większe niż najdalsze miejsce pojawiania się (168), inaczej wciąż przenosiłyby się te same moby.
@@ -58,10 +59,11 @@ Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP` i `GOLD` w `BalanceConfig`
 - **Przeszkody:** ozdoby mapy są po starcie zamieniane na siatkę co 1 stud. Mob wybiera, co szybsze: obejść czy wejść. Na przeszkody wyższe niż 8 studsów się nie wspina. Drzewo liczy się na wysokość całego pnia, więc moby je obchodzą, a przez liście i krzaki przechodzą.
 - **Dotyk:** bryła moba musi stykać się z postacią w poziomie i w pionie przez 0,1 s. Potem mob bije co 0,8 s (slime) albo 1,2-1,25 s (reszta), golem co 1,5 s. Po ciosie gracz jest nietykalny przez 0,3 s, ale uderzenie golema w ziemię rani mimo to. Stanie na głowie moba to też dotyk.
 - **Odepchnięcie:** każdy cios moba (dotyk, żebro, uderzenie golema) lekko odpycha trafionego gracza. `zran` wysyła mu przez `Knockback` punkt, od którego ma odepchnąć: miejsce moba albo miejsce, z którego poleciało żebro. Resztę liczy `Movement`. Nieśmiertelność z panelu admina wyłącza tylko obrażenia, nie odepchnięcie.
+- **Kolejność:** obrażenia gracza najpierw zmniejsza pancerz (atrybut `Pancerz`), potem bierze je tarcza (`PlayerShield`), a HP traci tylko to, co zostało.
 - **Zderzenia z graczem:** moby nie mają fizyki, więc gracza zatrzymuje na nich jego własny skrypt (`Movement` z `MobCollision`, opis przy ruchu). Serwer na końcu kroku odsuwa lekkie moby poza koło gracza (pół szerokości moba + `MOB_GAP`), a gdy gracz idzie, mob ucieka też na bok. Golema (`ciezki`) gracz nie ruszy.
 - **FREEZE MOBS** (panel admina, beta, atrybut `Admin_FreezeMobs` na `workspace`): moby stają tak, jak były w chwili kliknięcia, także w połowie ściany albo na grzbiecie innego, i nie zaczynają ataków. Zaczęty rzut albo uderzenie golema się kończy. Nowe moby dalej się pojawiają (to wyłącza NO SPAWN), da się je trafić, zabić i odepchnąć, a dotknięcie dalej rani. Mob bez podpory spada. Zatrzymane nie rozsuwają się same, robi to tylko mob, którego coś ruszyło: wyszedł z ziemi, popchnął go gracz albo golem kończy skok.
 
-Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz)`, `Moby.wPromieniu(pozycja, promien)`, `Moby.Zabity.Event` (mob, rodzaj, pozycja, zabojca), `Moby.pauza`, `Moby.czas()`, `Moby.liczba()`, `Moby.wyczysc()`, `Moby.wychodzi(mob)` (czy mob jeszcze wychodzi z ziemi), `Moby.HITBOX` (wymiary gracza przy dotyku i zderzeniu oraz zasięg żebra, dla przycisku HITBOXES).
+Dla innych skryptów: `Moby.obrazenia(mob, ile, gracz, crit)` (dokładnie tyle obrażeń; broń trafia przez `PlayerStats.hit`), `Moby.wPromieniu(pozycja, promien)`, `Moby.Zabity.Event` (mob, rodzaj, pozycja, zabojca), `Moby.pauza`, `Moby.czas()`, `Moby.liczba()`, `Moby.wyczysc()`, `Moby.wychodzi(mob)` (czy mob jeszcze wychodzi z ziemi), `Moby.HITBOX` (wymiary gracza przy dotyku i zderzeniu oraz zasięg żebra, dla przycisku HITBOXES).
 
 Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
 
@@ -77,31 +79,58 @@ Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
 
 ### Ataki
 
-Levele, karty, złoto, przedmioty i skrzynie. Liczby i opisy są w `BalanceConfig`. Na końcu pliku jest blok panelu admina i panelu balansu (beta).
+Levele, karty, złoto, przedmioty i skrzynie. Liczby i opisy są w `BalanceConfig`. Co gracz ma i ile mu to daje, liczy `PlayerStats`, a co wypada, losuje `Loot`. Na końcu pliku jest blok panelu admina i panelu balansu (beta).
 
 - **Bronie:** nie ma żadnej. Wszystkie usunięto 26.12.2026, bo powstaną od nowa. Co musi zrobić nowa, jest niżej w „Nowa broń i nowa karta”.
-- **Karty za level** są w `BalanceConfig.UPGRADES`. Ta tabela jest teraz pusta, więc level tylko rośnie: okno kart się nie pokazuje i gra nie staje.
-- **Sloty:** 4 na bronie i 4 na ulepszenia z leveli (`LEVELS.slots`). Gdy sloty są pełne, karty nie proponują nowej broni ani nowego ulepszenia. Przedmioty ze skrzyń nie mają limitu.
-- **Ekwipunek u gracza:** serwer wysyła go atrybutem `Loadout` (JSON: bronie, przedmioty, ulepszenia, statystyki) z `publishLoadout`. Wywołaj ją po każdej zmianie ekwipunku.
+- **Karty za level** są w `BalanceConfig.UPGRADES`. Teraz to 15 pism (scrolls): każde daje jedną statystykę, wszystkim broniom gracza naraz. Tę samą kartę można brać wiele razy, każde wzięcie to jeden jej level.
+- **Jakość karty:** Uncommon, Rare, Epic albo Legendary (`CARD_RARITIES`, szanse 60, 28, 10 i 2). Lepsza daje większe liczby. Karta broni w lepszej jakości daje też więcej różnych statystyk naraz.
+- **Przyciski pod kartami:** REMOVE (ta karta nie przyjdzie już do końca biegu, a wybór się kończy), SKIP (koniec wyboru bez karty) i SHUFFLE (inne karty). Każdy działa 5 razy na bieg: 2 razy za darmo, potem za 20, 40 i 80 złota (`LEVELS.buttons`).
+- **Sloty:** 4 na bronie i 4 na pisma (`LEVELS.slots`). Gdy sloty są pełne, przychodzą tylko karty, które gracz już ma. Przedmioty ze skrzyń nie mają limitu.
+- **Szczęście** (pismo Luck) działa tak samo na karty i na skrzynie: każda następna rzadkość staje się (1 + szczęście) razy częstsza względem poprzedniej. Przy 100% druga jest 2 razy, trzecia 4 razy, a Legendary 8 razy częstsza względem najgorszej.
+- **Więcej expa** (pismo Exp): mob zostawia więcej kryształków, każdy z całym swoim expem. 30% to w 30% przypadków drugi kryształek, a 130% to zawsze drugi i czasem trzeci.
+- **Ekwipunek u gracza:** serwer wysyła go atrybutem `Loadout` (JSON: bronie, przedmioty, pisma, statystyki). Po każdej zmianie tego, co gracz ma, wywołaj `refreshStats`: ustawia też zdrowie, tarczę i atrybuty dla innych skryptów.
 - **Exp na kolejny level:** `5 + level * 5`.
 - **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
 - **Przedmioty:** 12 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
-- **Co daje karta albo przedmiot,** mówią pola wpisu w `BalanceConfig` (`damage`, `speed`, `gold`, `cooldown`, `armor`, `health`, `jumps`, `healPerKill`, `projectiles`). `Ataki` dodaje je do siebie (`fromAll`), więc nowy przedmiot z takich pól nie potrzebuje kodu.
-- Przedmioty Lucky Pebble, Blade, Hourglass, Quiver i obrażenia z Crown działają tylko na bronie, więc na razie nic nie dają. Reszta działa jak dotąd.
+- **Co daje karta albo przedmiot,** mówią pola wpisu w `BalanceConfig`, u obu te same (`damage`, `attackSpeed`, `critChance`, `speed`, `armor` i reszta, lista jest tam w komentarzu). Nowy przedmiot albo pismo z takich pól nie potrzebuje kodu.
+- Pisma Damage, Attack Speed, Crit Chance, Crit Damage, Projectiles i Lifesteal oraz przedmioty Lucky Pebble, Blade, Hourglass, Quiver i obrażenia z Crown działają tylko na bronie, więc na razie nic nie dają.
+
+#### Okno kart (`LevelUp`)
+
+Serwer wysyła `(cards, level, buttons, refused)`:
+
+- `cards[i]` to `{ id, typ, icon, tytul, opis, level, rarity, color }`. `typ` to `"bron"` albo `"ulepszenie"`, `opis` ma po jednej linii na statystykę, a `level` mówi, który raz gracz weźmie tę kartę (1: jeszcze jej nie ma). Karta, która dopiero daje broń, nie ma `rarity` ani `color`. Kart może być mniej niż 3.
+- `buttons.remove`, `buttons.skip` i `buttons.shuffle` to `{ left, price }`. `left` 0 znaczy, że przycisku nie ma, a `price` 0, że jest za darmo.
+- `refused` to `"limit"` albo `"poor"` (za mało złota), gdy serwer odmówił przycisku. Karty są wtedy te same. Zwykle to `nil`.
+
+Gracz odsyła numer karty, którą bierze, albo `("remove", numer)`, `("skip")`, `("shuffle")`. Okno zamyka się po wzięciu karty, REMOVE i SKIP, a gdy gracz dostał kilka leveli naraz, następne karty przychodzą od razu. Po SHUFFLE przychodzą nowe karty z tym samym `level`.
+
+Miejsca, do których karta trafia na ekranie: `PlayerGui.LoadoutHUD.Left`, w nim `Weapon1`-`Weapon4` i `Upgrade1`-`Upgrade4`. Atrybut `Card` to `id` tego, co jest w slocie, a pusty go nie ma.
 
 #### Nowa broń i nowa karta
 
-- **Karta:** jeden wpis w `BalanceConfig.UPGRADES`, na przykład `Id = { name = "Name", text = "+{speed} move speed", speed = 0.1, max = 5 }`. Wtedy po levelu znowu pokazuje się okno kart, a w panelu BALANCE strona LEVEL CARDS. Karta z polem `armor` potrzebuje jeszcze w `zastosuj` tej samej linii z `Pancerz`, którą ma `dajPrzedmiot`.
-- **Broń trafia** przez `Moby.wPromieniu` i `Moby.obrazenia(mob, ile, gracz)`. Wtedy działają złoto, exp i ONE HIT KILL z panelu admina.
-- **Liczy przedmioty gracza:** obrażenia razy `mnoznikObrazen(s)`, odstęp razy `mnoznikCzasu(s)`, a do liczby pocisków dodaje `dodatkowePociski(s)`.
+- **Pismo:** jeden wpis w `BalanceConfig.UPGRADES`, na przykład `Id = { name = "Name", icon = "Name", max = 99, stats = { speed = { 0.05, 0.07, 0.1, 0.15 } } }`. Liczby są po kolei dla czterech jakości, a 0 znaczy, że w tej jakości karta nie przychodzi. Opis powstaje sam z `CARD_TEXT`, ikonka to nazwa z `GameIcons`, a okno kart, HUD i panel BALANCE biorą resztę z wpisu.
+- **Karta broni:** tak samo, z `weapon = true` i `text`, czyli opisem pierwszej karty, która daje broń. Następne ulepszają tylko tę broń: `PlayerStats.card(gracz, id, "size")`.
+- **Nowa statystyka:** nazwa w `CARD_TEXT` (i w `PERCENT`, gdy to część), etykieta w `GIVES` w `Balance`, a skrypt, który jej używa, pyta o `PlayerStats.total(gracz, "nazwa")`.
+- **Broń trafia** przez `PlayerStats.hit(gracz, mob, obrazenia, bonus)`, a moby w zasięgu daje `Moby.wPromieniu`. Wtedy działają pisma i przedmioty gracza, kryty, wampiryzm, liczby obrażeń, złoto, exp i ONE HIT KILL z panelu admina.
+- **Tempo i pociski:** odstęp między atakami to `PlayerStats.cooldown(gracz, sekundy)`, a dodatkowe pociski `PlayerStats.projectiles(gracz)`. Gracz ma broń, gdy `PlayerStats.cardLevel(gracz, id) > 0`.
 - **Stoi,** gdy `Moby.pauza`, i nie zaczyna strzału, gdy gracz ma atrybut `Admin_NoShooting`.
 - **Pociski zatrzymuje ziemia,** a celowanie pomija moby zasłonięte ziemią (wysokość ziemi daje `Mapa.wysokosc`). Drzewa, skały i ruiny pocisków nie zatrzymują.
 - **Panel BALANCE:** liczby broni trzeba dopisać w `Balance`, w kategorii `WEAPONS`.
 - Stare bronie (`Weapons`, `Weapons.Config`, `WeaponsView`, testy) i stare karty są w commicie 680ae4e i w wersji 275 z historii miejsca.
 
+### PlayerStats, Loot i PlayerShield
+
+- **`PlayerStats`** pamięta karty i przedmioty gracza z tego biegu i liczy, co razem dają. Nie trzyma gotowych sum: przy każdym pytaniu liczy je od nowa z `BalanceConfig`, więc liczba zmieniona w panelu BALANCE działa od razu, także w kartach, które gracz już ma.
+- Statystyki dodają się do siebie. Obrażenia to suma z pism razy suma z przedmiotów. Pancerz i `cooldown` z Hourglass za każdym razem zabierają część tego, co zostało, więc nie dojdą do 100%, a pancerz ma jeszcze limit 80% (`PLAYER.maxArmor`).
+- **Kryt:** na start 5% szans i 2 razy większe obrażenia (`PLAYER.critChance`, `PLAYER.critDamage`), karty dodają do obu.
+- **Wampiryzm** to szansa, że trafienie odda 1 HP (`PLAYER.lifestealHeal`). Powyżej 100% oddaje czasem 2.
+- **`PlayerShield`** to tarcza, czyli punkty, które biorą obrażenia przed HP. Gdy przez 5 s nic nie trafi gracza, wraca sama, cała w 4 s (`PLAYER.shieldDelay`, `PLAYER.shieldTime`). W pauzie czas stoi. Punkty są w atrybutach gracza `Shield` i `MaxShield`.
+- **`Loot`** losuje karty i przedmioty: najpierw rzadkość, ze szczęściem gracza, potem jedną z rzeczy, które ją mają.
+
 ### BalanceConfig
 
-Liczby gracza, leveli, kart, przedmiotów, skrzyń, expa, złota i fal mobów. Opisy kart i przedmiotów tworzą się z tych liczb (`describe`), więc zawsze się z nimi zgadzają. Gra czyta te tabele na bieżąco, dlatego nie kopiuj z nich liczb do zmiennych na górze skryptu: taka kopia nie zmieniłaby się w trakcie gry.
+Liczby gracza, leveli, kart, przedmiotów, skrzyń, expa, złota i fal mobów. Opisy kart i przedmiotów tworzą się z tych liczb (`describe`, `describeCard`), więc zawsze się z nimi zgadzają. Gra czyta te tabele na bieżąco, dlatego nie kopiuj z nich liczb do zmiennych na górze skryptu: taka kopia nie zmieniłaby się w trakcie gry.
 
 ### Balance (beta)
 
@@ -109,7 +138,7 @@ Panel balansu: przycisk BALANCE obok ADMIN, dla tych samych osób co panel admin
 
 - **Liczby zostają na swoich miejscach** (`BalanceConfig`, `GolemConfig`, `Moby`, `Kulki`, `MovementConfig`). `Balance` ma tylko ich listę: gdzie liczba leży, jaki ma zakres i co po zmianie odświeżyć (`Moby.refresh`, `Moby.resize` i funkcje podane w `Balance.start` na końcu `Ataki`).
 - **Nowy rodzaj moba, przedmiot albo karta** wchodzi na listę sam, tak samo nowe pole w istniejącym wpisie. Nową liczbę spoza tych tabel, w tym liczby nowej broni, dopisz w `describeEnemies`, `describeItems`, `describePlayer` albo w nowej funkcji obok nich.
-- **Kategorie:** po lewej stronie okna są MOBS, ITEMS & CARDS i PLAYER & EXP. Kliknięcie rozwija albo zwija strony kategorii, a na początku otwarta jest tylko pierwsza. Kategorię i stronę liczby ustala to, co przed `add` wpisano do `category` i `page`. Pusta strona i pusta kategoria się nie pokazują, dlatego nie ma teraz WEAPONS ani LEVEL CARDS. Żółta nazwa znaczy, że coś w środku jest zmienione.
+- **Kategorie:** po lewej stronie okna są MOBS, ITEMS & CARDS i PLAYER & EXP. Kliknięcie rozwija albo zwija strony kategorii, a na początku otwarta jest tylko pierwsza. Kategorię i stronę liczby ustala to, co przed `add` wpisano do `category` i `page`. Pusta strona i pusta kategoria się nie pokazują, dlatego nie ma teraz WEAPONS. Pisma mają stronę SCROLLS, a szanse na jakość kart i przyciski pod nimi stronę LEVEL CARDS, obie w ITEMS & CARDS. Żółta nazwa znaczy, że coś w środku jest zmienione.
 - **Serwer nie ufa panelowi:** sprawdza, czy to admin, czy zna liczbę, jej typ i zakres, i przyjmuje najwyżej 30 wiadomości na sekundę. Graczom bez uprawnień nie odpowiada, więc nie widzą nawet przycisku.
 - **Liczby, które czytają też skrypty graczy,** idą do nich przez atrybuty `ReplicatedStorage.BalanceShared`, a `BalanceSync` wpisuje je do tych samych modułów u gracza.
 - **Zapis:** tylko w Studio. Zmiany z testu zapisują się same co 7 s i na koniec Play w DataStore `BalancePanel`, dla każdego twórcy osobno, a następny test od nich zaczyna. Wymaga to włączenia Studio Access to API Services (File > Experience Settings > Security). Bez tego panel pokazuje NOT SAVED i wypisuje zmienione liczby w Output, najwyżej raz na minutę i tylko po zmianie, bo silnik przy każdej próbie zapisu dopisuje tam swój błąd. Gdy ktoś wpisze w pliki nową wartość domyślną, wygrywa ona ze starym zapisem. Na prawdziwym serwerze nic się samo nie wczytuje ani nie zapisuje.
@@ -128,14 +157,16 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 - Limit: powyżej 1000 kryształków na mapie najstarszy łączy się od razu, bez czekania 3 minut. Dzieje się to dopiero, gdy na sekundę zostaje więcej niż około 4 niezebranych.
 - Wczytywanie: od 576 studsów w poziomie od gracza (`MapConfig.CRYSTALS_FROM`) kryształek nie ma u niego modelu. Klient pamięta tylko miejsce i kolor, a model tworzy, gdy gracz podejdzie. Każdy gracz ma to osobno.
 - Exp dostaje ten, kto zebrał, a nie ten, kto zabił.
+- Gdy mob zostawia kilka kryształków (pismo Exp zabójcy), każdy ma cały exp moba, a następne leżą 2 studsy od pierwszego.
 
 ### DamageNumbers (liczby obrażeń)
 
 Liczba wyskakuje nad trafionym mobem i nad graczem, którego coś zraniło. Moduł sam nic nie liczy. Mówi mu o tym `Moby` w dwóch miejscach, przez które przechodzą wszystkie obrażenia: w `Moby.obrazenia` i w `zran`. Nowa broń ani nowy atak moba nie potrzebują więc nic dodatkowego.
 
 - **Nad mobem** pokazuje się całe trafienie, także gdy mob miał mniej HP. Przy zabijaniu na 1 hita z panelu admina pokazuje się HP, które mu zostało.
-- **Nad graczem** pokazują się obrażenia po odjęciu pancerza i tylko wtedy, gdy zdrowie naprawdę spadło, czyli nie przy nieśmiertelności i nie przy ochronie po odrodzeniu.
-- Serwer zbiera obrażenia przez 0,05 s (`SEND_EVERY`) i wysyła je tylko temu graczowi, którego dotyczą, po 6 bajtów na moba. Kilka trafień w jednego moba w tym czasie daje jedną liczbę. Zgubiony pakiet to tylko kilka liczb, których nie widać.
+- **Kryt** ma złotą, większą liczbę z wykrzyknikiem.
+- **Nad graczem** na czerwono pokazuje się to, co straciło HP, a na niebiesko to, co wzięła tarcza, w obu po odjęciu pancerza. Przy nieśmiertelności i ochronie po odrodzeniu nie ma nic.
+- Serwer zbiera obrażenia przez 0,05 s (`SEND_EVERY`) i wysyła je tylko temu graczowi, którego dotyczą, po 6 bajtów na moba (liczba poniżej zera znaczy kryt). Kilka trafień w jednego moba w tym czasie daje jedną liczbę. Zgubiony pakiet to tylko kilka liczb, których nie widać.
 
 ## Klient (`StarterPlayerScripts`)
 
@@ -147,19 +178,19 @@ Liczba wyskakuje nad trafionym mobem i nad graczem, którego coś zraniło. Modu
 | `KulkiWidok` | Rysuje kryształki i ich łączenie (`CrystalMerge`). Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
 | `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop na wyczucie, lot, dodatkowe skoki, własna grawitacja gracza. Opis niżej. |
 | `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`), podczas pisania na czacie oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Ustawia też widok z Megabonka: pole widzenia 85°, 21 studsów odległości na start, punkt patrzenia 7,5 studsa nad stopami i krótkie ugięcie przy lądowaniu. Obrót jest bardzo lekko wygładzony: widok jest za myszą o `CAMERA_DELAY` (0,03 s), tak samo przy każdej liczbie klatek. Wymaga ustawień miejsca, których skrypt nie może zmienić: w `StarterPlayer` wyłączone `EnableMouseLockOption`, a `DevTouchCameraMovementMode` i `DevComputerCameraMovementMode` na `Classic` (tryb Follow sam obraca kamerę, a to dawałoby prędkość za darmo; wygładzanie też jest zrobione pod Classic). |
-| `MobyHUD` | Górny pasek i wybór kart (mysz albo klawisze 1, 2, 3). |
-| `LoadoutHUD` | Lewy górny róg: 4 sloty broni, 4 sloty ulepszeń, pod nimi HP i tarcza. Na dole przedmioty ze skrzyń bez limitu (kolejne rzędy rosną w górę). Statystyki są w wysuwanej zakładce przy prawej krawędzi: otwiera ją najechanie myszką (na dotyku tapnięcie, na padzie krzyżak w górę), bez przycisku i bez pauzy. Wyłącza domyślny pasek życia Robloksa. Pasek SHIELD to redukcja obrażeń z atrybutu `Pancerz`, nie osobne punkty. Ikony są w tabelach `WEAPON_ICONS` i `UPGRADE_ICONS`: nowa broń albo ulepszenie wymaga tam wpisu. |
+| `MobyHUD` | Górny pasek i wybór kart (mysz albo klawisze 1, 2, 3). Karta ma kolor i nazwę swojej jakości, ikonkę z `GameIcons` i swój level. Przycisków REMOVE, SKIP i SHUFFLE to okno nie pokazuje, choć serwer je obsługuje: będą w nowym oknie kart. |
+| `LoadoutHUD` | Lewy górny róg: 4 sloty broni, 4 sloty pism, pod nimi HP i tarcza. Na dole przedmioty ze skrzyń bez limitu (kolejne rzędy rosną w górę). Statystyki są w wysuwanej zakładce przy prawej krawędzi: otwiera ją najechanie myszką (na dotyku tapnięcie, na padzie krzyżak w górę), bez przycisku i bez pauzy. Wyłącza domyślny pasek życia Robloksa. Pasek tarczy pokazuje, ile punktów z `MaxShield` zostało (`Shield`), bez liczby: punkty tarczy i procent pancerza są w statystykach. Ikonki bierze z `GameIcons`, a gdy obrazka jeszcze nie ma, w slocie są dwie litery nazwy. |
 | `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
 | `Fog` | Mgła wokół gracza, na testach. Do około 200 studsów jest czysto, potem błękitna mgła stopniowo gęstnieje, a od 384 (`FOG_FULL`) nic nie widać. Od 480 (`HIDE_FROM`) ozdoby i skrzynki nie są rysowane i nie rzucają cienia, a kolizje zostają. Włącza ją i wyłącza atrybut `Fog` na `workspace` (przycisk FOG w panelu admina), a stan na start ustawia `ON` w skrypcie. Inne skrypty czytają z `FogHideFrom`, ile studsów od gracza nic już nie widać (brak atrybutu: mgły nie ma). Oba atrybuty są tylko u klienta. Odległości są w `MapConfig`. Lekka mgła zaczyna się `FADE` studsów przed pełną; `FADE` pasuje do gęstości (`LOOK.Density`), więc zmieniaj je razem. Rzadka mgła na długim odcinku daje miękkie przejście, a gęsta na krótkim (0,82 i 90) robi na ziemi i klifach ciemną, ostrą krawędź. `LOOK.Offset` większy od 0 zostawia góry jako blade kształty na tle nieba. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
-| `DamageNumbersView` | Rysuje liczby obrażeń: białe nad mobami, czerwone nad graczem. Moba znajduje po atrybucie `Id` na kopii z `MobyWidok`, a liczba zabijającego ciosu zostaje tam, gdzie mob zginął. Napisy są w jednym ScreenGui, stoją na całych pikselach i wracają do użycia. Naraz jest ich nad mobami najwyżej 60 (`MAX`), na dotyku 30. |
+| `DamageNumbersView` | Rysuje liczby obrażeń: białe nad mobami, złote przy krycie, nad graczem czerwone (HP) i niebieskie (tarcza). Moba znajduje po atrybucie `Id` na kopii z `MobyWidok`, a liczba zabijającego ciosu zostaje tam, gdzie mob zginął. Napisy są w jednym ScreenGui, stoją na całych pikselach i wracają do użycia. Naraz jest ich nad mobami najwyżej 60 (`MAX`), na dotyku 30. |
 | `QuietFootsteps` | Wycisza domyślny dźwięk chodzenia Robloxa u każdej postaci. Skok, lądowanie i reszta grają dalej. |
 | `AdminPanel` | Panel admina, część bety. NO SHOOTING (atrybut gracza `Admin_NoShooting`) jest dla nowych broni: na razie nic nie robi, bo broni nie ma. FREEZE MOBS zatrzymuje wszystkie moby (opis przy Moby). |
 | `AdminHitboxes` | Przycisk HITBOXES w panelu admina, część bety. Pokazuje liczby, którymi liczy serwer, a nie wygląd modeli. Zielona kula: tu trafiają bronie. Żółty walec: ciało moba, którego dotyk rani. Czerwone: ataki, czyli koło uderzenia golema w chwili, gdy serwer sprawdza, kto w nim stoi, i lecące żebro. Biały walec: gracz. Rani to, co żółte albo czerwone styka się z białym. Mob wychodzący z ziemi ma tylko zieloną kulę, tam, gdzie stanie. Niebieskie obręcze: tu gracz nie przejdzie, zatrzymuje się tam, gdzie jego obręcze stykają się z obręczami moba (`MobCollision`). Kształty stoją na kopiach mobów, czyli 0,1 s za serwerem. Rysowanych jest najwyżej 80 najbliższych mobów, do 60 studsów od gracza. Wyłączony przycisk niczego nie rysuje i nie liczy. |
 | `BalancePanel` | Przycisk BALANCE i okno panelu balansu z rozwijanymi kategoriami, część bety. Listę liczb dostaje z serwera. Gdy gracz wybiera kartę, okno chowa się pod karty. |
 | `BalanceSync` | Wpisuje liczby zmienione w panelu balansu do modułów u gracza, część bety. Działa u każdego, nie tylko u admina. |
 
-W `StarterCharacterScripts` jest jeszcze `Health`, zwykły Script (serwer): oddaje 1% maksymalnego zdrowia na sekundę (`PLAYER.regen`). Nazwa jest ważna, bo skrypt o tej nazwie zastępuje taki sam, który Roblox dokłada każdej postaci.
+W `StarterCharacterScripts` jest jeszcze `Health`, zwykły Script (serwer): oddaje 1% maksymalnego zdrowia na sekundę (`PLAYER.regen`) i do tego HP z pisma Regeneration. W pauzie nic nie oddaje. Nazwa jest ważna, bo skrypt o tej nazwie zastępuje taki sam, który Roblox dokłada każdej postaci.
 
 ### Movement (prototyp)
 
@@ -178,7 +209,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - Granica prędkości: 7 prędkości biegu i 122 studsy/s.
 - Stan `Landed`: Humanoid ląduje za wcześnie, jeszcze nad ziemią, i zmienia wtedy prędkość. Dlatego `Movement` wyłącza ten stan tuż nad ziemią i sam go ustawia w chwili lądowania.
 - `JumpHeight` to 0,01. Prędkość w górę wpisuje skrypt, a przy zerze Roblox chowa przycisk skoku na telefonie.
-- Dodatkowe skoki: przedmiot Spring Socks (bez limitu) i każda karta z polem `jumps` (na razie kart nie ma). Tuż przed lądowaniem spacja jest bunnyhopem i nie zużywa dodatkowego skoku.
+- Dodatkowe skoki: przedmiot Spring Socks (bez limitu) i każda karta ze statystyką `jumps` (na razie żadna jej nie ma). Tuż przed lądowaniem spacja jest bunnyhopem i nie zużywa dodatkowego skoku.
 - Ślizg ma własną animację (`SLIDE_ANIMATION`, robi ją `budowanie/SlideAnimation.build.luau`), tylko dla postaci R15. Widzą ją wszyscy. Nie ma przejścia: postać od razu leży i od razu stoi. Pochylenie ciała razem ze zboczem dokłada skrypt i widzi je tylko sam gracz.
 - Prędkość liczy klient, jak przy zwykłym chodzeniu. Serwer jej nie sprawdza.
 
@@ -188,6 +219,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - `Piksele`: klocki pikselowego UI i czcionka Arcade (najostrzejsza w rozmiarach 8, 16, 24, 32).
 - `PasekHUD`: wygląd górnego paska.
 - `DamageNumbersConfig`: kolory, wielkość, czas, ruch i limity liczb obrażeń.
+- `GameIcons`: ikonki broni i pism dla HUD-u i kart, wycięte z dużych obrazków (`SHEETS`: numer obrazka i nazwy po kolei). `GameIcons.apply(imageLabel, nazwa)` zwraca `false`, gdy takiej nie ma. Obrazki nie są jeszcze wgrane do Robloksa, więc na razie nie ma żadnej.
 - `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
 - `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz są w tabeli `TIMES` na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inne), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `beforeOpen` od pokazania okna do OPEN (raz w całości, potem w pętli od `loopFrom`), `open1`-`open4` od OPEN, `itemLoop` w pętli, dopóki widać przedmiot. Po DROP / TAKE wszystko milknie w `CLOSE_FADE`, a same przyciski nie mają dźwięku. `beforeOpen` i `open1`-`open4` to fragmenty jednego wgranego pliku (`region`, w sekundach), bo Roblox ogranicza liczbę wgrań. Fragment musi mieć ustawione `TimePosition` na swój początek, inaczej dźwięk, który się jeszcze wczytuje, rusza od początku pliku. `M.preload()` zostawia w `SoundService` po jednym dźwięku z każdego pliku, bez tego każdy nowy spóźnia się o około 0,4 s.
 - `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawionym `icon` w `BalanceConfig.ITEMS` pokazuje obrazek po wylosowaniu, bez obwódki.
@@ -203,7 +235,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 
 | Nazwa | Kierunek | Do czego |
 | --- | --- | --- |
-| `LevelUp` | w obie strony | karty do wyboru i numer wybranej |
+| `LevelUp` | w obie strony | karty do wyboru i przyciski pod nimi, a z powrotem to, co wybrał gracz (opis w „Okno kart”) |
 | `Lup` | w obie strony | łup ze skrzyni i `zabierz` albo `wyrzuc` |
 | `Admin` | w obie strony | panel admina (beta): przyciski do serwera, a do gracza wymiary hitboxów i koła uderzeń golema |
 | `MobyRuch` (Unreliable), `MobyZdarzenia` | serwer do klienta | moby, tworzone przy starcie gry |
@@ -213,7 +245,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | `BalanceEvents` | w obie strony | panel balansu (beta): lista liczb i zmiany, tworzone przy starcie gry |
 | `DamageNumbers` (Unreliable) | serwer do klienta | ile obrażeń zadał i dostał ten gracz, tworzone przy starcie gry |
 
-Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Loadout`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina. `ReplicatedStorage.BalanceShared` (Configuration, tworzona przy starcie gry) ma po jednym atrybucie na każdą zmienioną liczbę, którą czytają też skrypty graczy.
+Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `Shield`, `MaxShield`, `Difficulty`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Loadout`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina. `ReplicatedStorage.BalanceShared` (Configuration, tworzona przy starcie gry) ma po jednym atrybucie na każdą zmienioną liczbę, którą czytają też skrypty graczy.
 
 ## Czego nie ma w repozytorium
 

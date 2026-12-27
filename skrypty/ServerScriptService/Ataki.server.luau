@@ -69,7 +69,7 @@ end
 local function kosztSkrzynki(s)
 	return math.floor(CHESTS.cost * CHESTS.growth ^ s.otwarte)
 end
--- takes gold; false = he has too little. With UNLIMITED GOLD from the admin panel everything is free
+-- takes gold; false = he has too little. With FREE GOLD from the admin panel everything is free
 local function pay(g, price)
 	local s = stan[g]
 	if g:GetAttribute("Admin_Zloto") ~= true then
@@ -120,6 +120,8 @@ local function publishLoadout(g)
 			extraBolts = PlayerStats.projectiles(g),
 			lifesteal = PlayerStats.total(g, "lifesteal"),
 			regen = PLAYER.regen * PlayerStats.maxHealth(g) + PlayerStats.total(g, "regen"),
+			shield = math.max(0, PlayerStats.total(g, "shield")),
+			armor = PlayerStats.armor(g),
 			moveSpeed = PlayerStats.moveSpeed(g),
 			gold = PlayerStats.gold(g),
 			exp = 1 + PlayerStats.total(g, "exp"),
