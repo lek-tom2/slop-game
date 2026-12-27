@@ -517,7 +517,14 @@ end
 local function sendLoot(g, note)
 	local s = stan[g]
 	local p, poziom = s.lup.item, s.lup.rarity
-	local remove = if Loot.canRemoveItem(p.id, s.removedItems) then buttonForWindow(g, "remove") else nil
+	local remove, odds = nil, nil
+	if Loot.canRemoveItem(p.id, s.removedItems) then
+		remove = buttonForWindow(g, "remove")
+		local _, _, bought = nextUse(g, "remove")
+		if bought or remove.buy then
+			odds = oddsForWindow(g) -- he sees them before he uses a bought REMOVE and before he buys new ones
+		end
+	end
 	local kolory = {}
 	for i, r in RZADKOSCI_P do
 		kolory[i] = r.color
@@ -531,7 +538,7 @@ local function sendLoot(g, note)
 		kolory = kolory,
 		ikona = p.icon or "",
 		remove = remove,
-		odds = if remove and remove.buy then oddsForWindow(g) else nil, -- he sees them before he buys
+		odds = odds,
 	}, note)
 end
 
@@ -589,11 +596,11 @@ lup.OnServerEvent:Connect(function(g, wybor)
 end)
 
 -- more uses of a button are bought, or not: the window that is open shows it
-Purchases.start(function(g, note)
+Purchases.start(function(g, note, button)
 	local s = stan[g]
 	if s and s.karty then
 		sendCards(g, note)
-	elseif s and s.lup then
+	elseif s and s.lup and button == "remove" then
 		sendLoot(g, note)
 	end
 end)

@@ -15,7 +15,8 @@
 -- dane: { nazwa, rzadkosc, opis, kolor, poziom = 1..4, kolory = { kolory wszystkich rzadkości }, ikona = "" }
 --   ikona: "" = emotka (beta); "rbxassetid://..." = obrazek wylosowanego przedmiotu.
 --   remove = { left, price, buy } from the server, like the buttons under the cards; without it, or when no use is left and none
---     can be bought, there is only TAKE. odds = groups for RS.CardOdds, when uses can be bought.
+--     can be bought, there is only TAKE. odds = groups for RS.CardOdds, when the next use is a bought one or has to be bought: a
+--     click on REMOVE shows them first, and the button under them removes the item or buys.
 -- opcje: { wybor = function("zabierz" | "remove" | "buy") end (after "buy" the window stays), closed = function() end (okno
 --   zniknęło), gold = function() end (how much he has), revealed = true (the item is shown at once), autoOtworz = sekundy
 --   (tylko do testów) }
@@ -66,7 +67,7 @@ local SLOW_SWAPS = { 1, 2, 2, 2, 3, 3 } -- last pauses between items, in notes; 
 local SLOW_SHARE = 0.75 -- the longest part of the drawn rarity these pauses may take
 local BUTTONS_AT = 0.9 -- REMOVE / TAKE, after the reveal
 local BUTTONS_AFTER_SKIP = 0.45
-local SKIP_GUARD = 0.25 -- a double click on OPEN does not skip
+local SKIP_GUARD = 0.25 -- a double click on OPEN does not skip, one on REMOVE does not press the button under the list
 local LOOP_FADE = 0.5 -- the looped sound grows while the opening sound fades out
 local WAIT_FADE = 0.15 -- the looped sound of the closed chest goes quiet after OPEN
 local CLOSE_FADE = 0.05 -- all sounds of the window stop after REMOVE / TAKE, this short fade only prevents a crackle
@@ -982,7 +983,7 @@ function M.pokaz(rodzic, dane, opcje)
 	local removedAt = nil -- when he clicked it
 	local boughtAt, refusedAt = -10, -10
 	local fellApart, stamped = false, false
-	local list, listStage, listScale -- see openList
+	local list, listStage, listScale, listAt -- see openList
 	local function canChoose()
 		return faza == "odslona" and t - tFazy > buttonsAt() and not removedAt and not (list and list.isOpen())
 	end
@@ -993,7 +994,7 @@ function M.pokaz(rodzic, dane, opcje)
 		return remove.left > 0 and remove.price > (opcje.gold and opcje.gold() or math.huge)
 	end
 
-	-- What REMOVE changes, in numbers, and the button that buys its uses. It is made when he opens it for the first time.
+	-- What REMOVE changes, in numbers, and under it REMOVE itself or BUY. It is made when he opens it for the first time.
 	local listOutlines = CardArt.newOutlines()
 	local function placeList()
 		local size = rodzic.AbsoluteSize
@@ -1009,16 +1010,28 @@ function M.pokaz(rodzic, dane, opcje)
 			listScale = Instance.new("UIScale")
 			listScale.Parent = listStage
 			list = CardOdds.new(listStage, 90, function()
-				opcje.wybor("buy")
+				if t - listAt < SKIP_GUARD or removedAt then
+					return
+				elseif remove.buy then
+					opcje.wybor("buy")
+				else
+					list.close()
+					removedAt = t
+				end
 			end, listOutlines)
 		end
 		placeList()
-		list.open(odds, nil, #odds, remove.buy) -- the items from chests are the last group
+		listAt = t
+		list.open(odds, nil, #odds, remove) -- the items from chests are the last group
 	end
 	ster.update = function(new, note)
 		remove, odds = new.remove, new.odds
-		if list then
-			list.close()
+		if list and list.isOpen() then
+			if remove and odds then
+				openList() -- after a purchase BUY is REMOVE
+			else
+				list.close()
+			end
 		end
 		if note == "bought" then
 			boughtAt = t
@@ -1030,10 +1043,8 @@ function M.pokaz(rodzic, dane, opcje)
 	bRemove.hit.Activated:Connect(function()
 		if not canChoose() or not hasRemove() then
 			return
-		elseif remove.left == 0 then
-			if odds then
-				openList()
-			end
+		elseif odds then
+			openList()
 		elseif tooPoor() then
 			refusedAt = t
 		else

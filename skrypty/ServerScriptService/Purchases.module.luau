@@ -49,7 +49,7 @@ local Purchases = {}
 
 local accounts: { [number]: Account } = {} -- [UserId]
 local prices: { [string]: number } = {} -- [button] = Robux; empty = Roblox has not answered yet
-local listener: ((Player, string) -> ())? = nil
+local listener: ((Player, string, string) -> ())? = nil
 local buttonOf: { [number]: string } = {} -- [product id]
 for button, productId in PurchaseConfig.products do
 	if productId ~= 0 then
@@ -66,10 +66,10 @@ local function accountOf(userId: number): Account
 	return account
 end
 
-local function tell(userId: number, note: string)
+local function tell(userId: number, note: string, button: string)
 	local player = Players:GetPlayerByUserId(userId)
 	if player and listener then
-		task.spawn(listener, player, note)
+		task.spawn(listener, player, note, button)
 	end
 end
 
@@ -151,7 +151,7 @@ local function sync(userId: number)
 				table.remove(account.waiting, 1)
 				change.saved = true
 				if change.count > 0 then
-					tell(userId, "bought")
+					tell(userId, "bought", change.button)
 				end
 			end
 		elseif ok then
@@ -268,9 +268,9 @@ local function close()
 	end
 end
 
--- onChange(player, note) comes when his buttons are different now: "bought" = the purchase is saved, "cancelled" = he has closed
--- the purchase window
-function Purchases.start(onChange: (Player, string) -> ())
+-- onChange(player, note, button) comes when this button is different now: "bought" = the purchase is saved, "cancelled" = he has
+-- closed the purchase window
+function Purchases.start(onChange: (Player, string, string) -> ())
 	if not next(buttonOf) then
 		return -- nothing is for sale
 	end
@@ -278,14 +278,15 @@ function Purchases.start(onChange: (Player, string) -> ())
 	MarketplaceService.ProcessReceipt = onReceipt
 	-- only to see that he has not bought anything; what he has bought comes to onReceipt
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, isPurchased)
-		if not buttonOf[productId] then
+		local button = buttonOf[productId]
+		if not button then
 			return
 		end
 		if accounts[userId] then
 			accounts[userId].promptedAt = -math.huge -- the next window may open at once
 		end
 		if not isPurchased then
-			tell(userId, "cancelled")
+			tell(userId, "cancelled", button)
 		end
 	end)
 	for productId, button in buttonOf do

@@ -9,7 +9,7 @@ Opis powstał z kodu w `skrypty/` w wersji v0.1. Gdy opis i kod się różnią, 
 3. Moby pojawiają się wokół graczy coraz szybciej i liczniej (`Moby`).
 4. Broni na razie nie ma (powstaną od nowa), więc gracz nie zabija mobów. Zabity mob daje od razu złoto i licznik zabitych, a exp zostaje w kryształku (`Kulki`).
 5. Po levelu gracz wybiera 1 z 3 kart. Karty i otwarta skrzynia **zatrzymują grę wszystkim graczom**, aż gracz wybierze.
-6. Śmierć zeruje graczowi level, karty, użycia przycisków pod kartami, przedmioty, złoto i cenę skrzyni. Użycia kupione za Robuxy zostają. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
+6. Śmierć zeruje graczowi level, karty, przedmioty, złoto, cenę skrzyni i użycia przycisków REMOVE, SKIP i SHUFFLE, a to, co wyrzucił, może przyjść znowu. Użycia kupione za Robuxy zostają. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
 
 ## Serwer (`ServerScriptService`)
 
@@ -84,13 +84,14 @@ Levele, karty, złoto, przedmioty i skrzynie. Liczby i opisy są w `BalanceConfi
 - **Bronie:** nie ma żadnej. Wszystkie usunięto 26.12.2026, bo powstaną od nowa. Co musi zrobić nowa, jest niżej w „Nowa broń i nowa karta”.
 - **Karty za level** są w `BalanceConfig.UPGRADES`. Teraz to 15 pism (scrolls): każde daje jedną statystykę, wszystkim broniom gracza naraz. Tę samą kartę można brać wiele razy, każde wzięcie to jeden jej level.
 - **Jakość karty:** Uncommon, Rare, Epic albo Legendary (`CARD_RARITIES`, szanse 60, 28, 10 i 2). Lepsza daje większe liczby. Karta broni w lepszej jakości daje też więcej różnych statystyk naraz.
-- **Przyciski pod kartami:** REMOVE (ta karta nie przyjdzie już do końca biegu, a wybór się kończy), SKIP (koniec wyboru bez karty) i SHUFFLE (inne karty). Każdy działa 5 razy na bieg: 2 razy za darmo, potem za 20, 40 i 80 złota (`LEVELS.buttons`). Gdy użycia się skończą, można dokupić następne za Robuxy (niżej, „Zakupy”). Kupione użycie idzie dopiero wtedy, gdy nie ma już użyć z tego biegu albo gdy brakuje złota, i nic wtedy nie kosztuje.
+- **Przyciski pod kartami:** REMOVE (ta karta nie przyjdzie już do końca biegu, a wybór się kończy), SKIP (koniec wyboru bez karty) i SHUFFLE (inne karty). Każdy działa 5 razy na bieg: 2 razy za darmo, potem za 20, 40 i 80 złota (`LEVELS.buttons`). Gdy użycia się skończą, można dokupić następne za Robuxy (niżej, „Zakupy”). Kupione użycie idzie dopiero wtedy, gdy nie ma już użyć z tego biegu albo gdy brakuje złota, i nic wtedy nie kosztuje. REMOVE jest też w oknie skrzyni i ma z tym spod kart jeden wspólny licznik.
 - **Sloty:** 4 na bronie i 4 na pisma (`LEVELS.slots`). Gdy sloty są pełne, przychodzą tylko karty, które gracz już ma. Przedmioty ze skrzyń nie mają limitu.
 - **Szczęście** (pismo Luck) działa tak samo na karty i na skrzynie: każda następna rzadkość staje się (1 + szczęście) razy częstsza względem poprzedniej. Przy 100% druga jest 2 razy, trzecia 4 razy, a Legendary 8 razy częstsza względem najgorszej.
 - **Więcej expa** (pismo Exp): mob zostawia więcej kryształków, każdy z całym swoim expem. 30% to w 30% przypadków drugi kryształek, a 130% to zawsze drugi i czasem trzeci.
 - **Ekwipunek u gracza:** serwer wysyła go atrybutem `Loadout` (JSON: bronie, przedmioty, pisma, statystyki). Po każdej zmianie tego, co gracz ma, wywołaj `refreshStats`: ustawia też zdrowie, tarczę i atrybuty dla innych skryptów.
 - **Exp na kolejny level:** `5 + level * 5`.
-- **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej.
+- **Skrzynie:** 50 na mapę, ustawiane raz na starcie. Otwarte nie wracają. Pierwsza kosztuje 10 złota, każda następna gracza dwa razy więcej. Karty za level, który wpadł przy otwartej skrzyni, czekają, aż gracz zamknie jej okno.
+- **REMOVE i TAKE w skrzyni:** TAKE daje przedmiot, a REMOVE go wyrzuca i do końca biegu nie wypadnie on już temu graczowi z żadnej skrzyni. Takie same przedmioty, które gracz już ma, zostają. Gdy wyrzuci wszystkie przedmioty jednej rzadkości, jej szansę przejmują pozostałe. Ostatniego przedmiotu, jaki może wypaść, wyrzucić nie można.
 - **Przedmioty:** 12 sztuk, szanse: Common 60%, Rare 28%, Epic 10%, Legendary 2%.
 - **Co daje karta albo przedmiot,** mówią pola wpisu w `BalanceConfig`, u obu te same (`damage`, `attackSpeed`, `critChance`, `speed`, `armor` i reszta, lista jest tam w komentarzu). Nowy przedmiot albo pismo z takich pól nie potrzebuje kodu.
 - Pisma Damage, Attack Speed, Crit Chance, Crit Damage, Projectiles i Lifesteal oraz przedmioty Lucky Pebble, Blade, Hourglass, Quiver i obrażenia z Crown działają tylko na bronie, więc na razie nic nie dają.
@@ -102,11 +103,22 @@ Serwer wysyła `(cards, level, buttons, note, odds)`:
 - `cards[i]` to `{ id, typ, icon, tytul, opis, level, rarity, color }`. `typ` to `"bron"` albo `"ulepszenie"`, `opis` ma po jednej linii na statystykę, a `level` mówi, który raz gracz weźmie tę kartę (1: jeszcze jej nie ma). Karta, która dopiero daje broń, nie ma `rarity` ani `color`. Kart może być mniej niż 3.
 - `buttons.remove`, `buttons.skip` i `buttons.shuffle` to `{ left, price, buy }`. `left` to użycia z tego biegu razem z kupionymi, a `price` to złoto za następne (0: za darmo). `buy` to `{ robux, uses }`, czyli za ile i ile użyć można teraz kupić. Jest tylko przy `left` 0, a gdy go wtedy nie ma, nie ma też przycisku.
 - `note` mówi, dlaczego przyszły te same karty: `"limit"` albo `"poor"` (za mało złota), gdy serwer odmówił przycisku, `"bought"`, gdy zakup jest zapisany, i `"cancelled"`, gdy nic nie kupiono. Zwykle to `nil`, czyli nowe karty.
-- `odds` to lista szans dla przycisku ODDS (`LootOdds`): grupy `{ name, color, chance, cards }`, a w nich `{ name, chance, text }`, wszystko jako gotowe napisy. Razem dają 100% i dotyczą każdej z kart w oknie. Lista przychodzi tylko wtedy, gdy REMOVE albo SHUFFLE można kupić albo gdy gracz ma ich kupione użycia.
+- `odds` to lista szans dla przycisku ODDS (`LootOdds`): grupy `{ name, color, chance, cards }`, a w nich `{ name, chance, text }`, wszystko jako gotowe napisy. Razem dają 100% i dotyczą każdej z kart w oknie. Za nimi jest jeszcze grupa `Chests`, bez `chance`: szanse na przedmioty z następnej skrzyni, bo ten sam REMOVE zmienia i karty, i skrzynie. Lista przychodzi tylko wtedy, gdy REMOVE albo SHUFFLE można kupić, gdy gracz ma ich kupione użycia albo gdy w tym biegu wyrzucił już coś kupionym REMOVE.
 
 Gracz odsyła numer karty, którą bierze, albo `("remove", numer)`, `("skip")`, `("shuffle")`, a `("buy", nazwa przycisku)` prosi o okno zakupu Robloxa. Okno zamyka się po wzięciu karty, REMOVE i SKIP, a gdy gracz dostał kilka leveli naraz, następne karty przychodzą od razu. Po SHUFFLE przychodzą nowe karty z tym samym `level`.
 
 Miejsca, do których karta trafia na ekranie: `PlayerGui.LoadoutHUD.Left`, w nim `Weapon1`-`Weapon4` i `Upgrade1`-`Upgrade4`. Atrybut `Card` to `id` tego, co jest w slocie, a pusty go nie ma.
+
+#### Okno skrzyni (`Lup`)
+
+Serwer wysyła `(item, note)`:
+
+- `item` to `{ nazwa, rzadkosc, opis, kolor, poziom, kolory, ikona, remove, odds }`. `poziom` to numer rzadkości, a `kolory` to kolory wszystkich rzadkości po kolei.
+- `remove` to przycisk REMOVE, z tymi samymi polami co `buttons.remove` pod kartami. Nie ma go przy ostatnim przedmiocie, jaki może wypaść. Bez niego, albo gdy nie ma użyć i nie można ich kupić, w oknie jest samo TAKE.
+- `odds` to ta sama lista szans co pod kartami. Przychodzi tylko wtedy, gdy następne użycie REMOVE jest kupione albo trzeba je dopiero kupić, bo gracz musi je najpierw zobaczyć (niżej, „Zakupy”).
+- `note` znaczy to samo co przy kartach: `"limit"`, `"poor"`, `"bought"` albo `"cancelled"`, a przedmiot jest ten sam co przedtem. `nil` to nowa skrzynia.
+
+Gracz odsyła `"zabierz"` (TAKE), `"remove"` albo `"buy"`, czyli prośbę o okno zakupu Robloxa. Innych odpowiedzi serwer nie słucha.
 
 #### Nowa broń i nowa karta
 
@@ -127,7 +139,7 @@ Miejsca, do których karta trafia na ekranie: `PlayerGui.LoadoutHUD.Left`, w nim
 - **Kryt:** na start 5% szans i 2 razy większe obrażenia (`PLAYER.critChance`, `PLAYER.critDamage`), karty dodają do obu.
 - **Wampiryzm** to szansa, że trafienie odda 1 HP (`PLAYER.lifestealHeal`). Powyżej 100% oddaje czasem 2.
 - **`PlayerShield`** to tarcza, czyli punkty, które biorą obrażenia przed HP. Gdy przez 5 s nic nie trafi gracza, wraca sama, cała w 4 s (`PLAYER.shieldDelay`, `PLAYER.shieldTime`). W pauzie czas stoi. Punkty są w atrybutach gracza `Shield` i `MaxShield`.
-- **`Loot`** losuje karty i przedmioty: najpierw rzadkość, ze szczęściem gracza, potem jedną z rzeczy, które ją mają. `Loot.odds` liczy dokładne szanse tego, co przyniesie `Loot.cards`, z tych samych wzorów, a `LootOdds` robi z nich napisy dla okna. Gdy zmienisz losowanie kart, zmień też `Loot.odds`, bo Roblox wymaga prawdziwych szans.
+- **`Loot`** losuje karty i przedmioty: najpierw rzadkość, ze szczęściem gracza, potem jedną z rzeczy, które ją mają. Dokładne szanse tego, co przyniosą `Loot.cards` i `Loot.item`, liczą z tych samych wzorów `Loot.odds` i `Loot.itemOdds`, a `LootOdds` robi z nich napisy dla okien. Gdy zmienisz losowanie, zmień też liczenie szans, bo Roblox wymaga prawdziwych.
 
 ### Zakupy (`Purchases`)
 
@@ -137,7 +149,7 @@ Gdy skończą się użycia REMOVE, SKIP albo SHUFFLE, gracz może kupić 3 nast�
 - **Nic nie liczy się dwa razy i nic nie ginie.** Serwer nigdy nie zapisuje tego, co sam pamięta. Każdy zakup i każde użycie to osobna zmiana ze swoim numerem, dodawana przez `UpdateAsync` do tego, co jest akurat zapisane, a zmiana, której numer już jest w `done`, przepada. Dlatego nie szkodzi powtórzony zakup, ten sam zakup na dwóch serwerach, zgubiona odpowiedź ani nieudane wczytanie, i dlatego nie ma tu blokady sesji.
 - **Kolejność:** Roblox dostaje potwierdzenie zakupu dopiero po zapisie. Gdy zapis się nie udaje, serwer próbuje dalej, coraz rzadziej, najwyżej co 10 s. Zamykany serwer czeka do 25 s, a czego nie zdąży, to Roblox zgłosi przy następnym wejściu gracza.
 - **Kto może kupować:** gracz, którego zapis się wczytał. Tam, gdzie prawo zabrania płatnego losowania (`PolicyService`), nie ma sprzedaży SHUFFLE i REMOVE, a kupione wcześniej użycia czekają. SKIP można kupić wszędzie.
-- **Szanse:** Roblox uznaje kupione przetasowanie za płatny losowy przedmiot, więc przed zakupem i przed użyciem gracz musi móc zobaczyć szanse w procentach. Robi to przycisk ODDS.
+- **Szanse:** Roblox uznaje kupione przetasowanie za płatny losowy przedmiot, więc przed zakupem i przed użyciem gracz musi móc zobaczyć szanse w procentach. Pod kartami robi to przycisk ODDS. W oknie skrzyni właściciel chce tylko dwóch przycisków, więc REMOVE, którego następne użycie jest kupione albo trzeba je kupić, najpierw pokazuje listę szans, a zużywa je albo kupuje dopiero przycisk pod nią. Użycia z biegu, darmowe i za złoto, działają od razu.
 - **Nowa wersja zapisu** wymaga podniesienia `VERSION` i przepisania starych wpisów w `read`. Wpisu, którego gra nie zna, nie rusza.
 - **Inne produkty** mogą mieć własną funkcję: `MarketplaceService:BindReceiptHandler` z listą ich numerów.
 - **Test w Studio** nie kosztuje Robuxów. Bez włączonego Studio Access to API Services kupione użycia działają do końca testu.
@@ -195,7 +207,7 @@ Liczba wyskakuje nad trafionym mobem i nad graczem, którego coś zraniło. Modu
 | `MobyHUD` | Górny pasek: czas, złoto, zabite moby, cena następnej skrzyni, level i exp. |
 | `CardWindow` | Okno, w którym po levelu wybiera się kartę: myszą, palcem, klawiszami 1, 2, 3 albo padem. Słucha serwera i gracza, a rysuje je `CardShow`. Opis niżej. |
 | `LoadoutHUD` | Lewy górny róg: 4 sloty broni, 4 sloty pism, pod nimi HP i tarcza. Na dole przedmioty ze skrzyń bez limitu (kolejne rzędy rosną w górę). Statystyki są w wysuwanej zakładce przy prawej krawędzi: otwiera ją najechanie myszką (na dotyku tapnięcie, na padzie krzyżak w górę), bez przycisku i bez pauzy. Wyłącza domyślny pasek życia Robloksa. Pasek tarczy pokazuje, ile punktów z `MaxShield` zostało (`Shield`), bez liczby: punkty tarczy i procent pancerza są w statystykach. Ikonki bierze z `GameIcons`, a gdy obrazka jeszcze nie ma, w slocie są dwie litery nazwy. |
-| `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. |
+| `OknoSkrzyni` | Otwiera okno skrzyni i odsyła wybór gracza. Dopóki okno jest otwarte, gracz nie skacze, a spacja pomija animację. Gdy serwer odmówi REMOVE, a okno już się zamknęło, pokazuje ten sam przedmiot jeszcze raz. Nowa postać zamyka okno. |
 | `Fog` | Mgła wokół gracza, na testach. Do około 200 studsów jest czysto, potem błękitna mgła stopniowo gęstnieje, a od 384 (`FOG_FULL`) nic nie widać. Od 480 (`HIDE_FROM`) ozdoby i skrzynki nie są rysowane i nie rzucają cienia, a kolizje zostają. Włącza ją i wyłącza atrybut `Fog` na `workspace` (przycisk FOG w panelu admina), a stan na start ustawia `ON` w skrypcie. Inne skrypty czytają z `FogHideFrom`, ile studsów od gracza nic już nie widać (brak atrybutu: mgły nie ma). Oba atrybuty są tylko u klienta. Odległości są w `MapConfig`. Lekka mgła zaczyna się `FADE` studsów przed pełną; `FADE` pasuje do gęstości (`LOOK.Density`), więc zmieniaj je razem. Rzadka mgła na długim odcinku daje miękkie przejście, a gęsta na krótkim (0,82 i 90) robi na ziemi i klifach ciemną, ostrą krawędź. `LOOK.Offset` większy od 0 zostawia góry jako blade kształty na tle nieba. |
 | `PikselPrompt` | Rysuje pikselowy przycisk dla ProximityPrompt ze stylem Custom. |
 | `DamageNumbersView` | Rysuje liczby obrażeń: białe nad mobami, złote przy krycie, nad graczem czerwone (HP) i niebieskie (tarcza). Moba znajduje po atrybucie `Id` na kopii z `MobyWidok`, a liczba zabijającego ciosu zostaje tam, gdzie mob zginął. Napisy są w jednym ScreenGui, stoją na całych pikselach i wracają do użycia. Naraz jest ich nad mobami najwyżej 60 (`MAX`), na dotyku 30. |
@@ -211,7 +223,7 @@ W `StarterCharacterScripts` jest jeszcze `Health`, zwykły Script (serwer): odda
 
 Talia wachluje się na dole ekranu i rozdaje karty, a te odwracają się od najgorszej do najlepszej. Potem gracz bierze kartę albo używa przycisku. Karta leci do swojego slotu w `LoadoutHUD`, wyrzucona przez REMOVE rozrywa się i rozsypuje na piksele, przy SKIP karty zwiewa wiatr, a przy SHUFFLE wracają do talii, która się tasuje i rozdaje nowe.
 
-- **Podział:** `CardWindow` otwiera i zamyka okno, słucha serwera, klawiszy, myszy i pada, i mówi serwerowi, co gracz wybrał. Reszta to moduły w `ReplicatedStorage`: `CardShow` (przebieg animacji), `CardArt` (karty i przyciski z klocków `Piksele`), `CardFx` (piksele, promienie, blask, smugi, trzęsienie), `CardSounds` (dźwięki) i `CardOdds` (lista szans).
+- **Podział:** `CardWindow` otwiera i zamyka okno, słucha serwera, klawiszy, myszy i pada, i mówi serwerowi, co gracz wybrał. Reszta to moduły w `ReplicatedStorage`: `CardShow` (przebieg animacji), `CardArt` (karty i przyciski z klocków `Piksele`), `CardFx` (piksele, promienie, blask, smugi, trzęsienie), `CardSounds` (dźwięki) i `CardOdds` (lista szans). Przyciski z `CardArt` i listę z `CardOdds` ma też okno skrzyni, więc zmiana ich wyglądu widoczna jest w obu.
 - **Każda chwila wynika z samego czasu:** `CardShow` pamięta, kiedy okno się otworzyło i kiedy gracz coś wybrał, a `draw()` rysuje chwilę `t`. Nie ma tweenów ani osobnych pętli, a gdy okno jest zamknięte, nic nie działa. Zmiana czasu fazy to zmiana liczby na górze pliku.
 - **Czasy i dźwięki należą do siebie.** Dźwięki są zrobione pod czasy z `CardShow`, a `CardSounds` mówi, gdzie w pliku jest każdy z nich i o ile wcześniej musi ruszyć. Zmieniaj jedno razem z drugim.
 - **Serwer dowiaduje się o wyborze chwilę po kliknięciu** (`TELL`: karta 0,48 s, SKIP 0,22 s, REMOVE 0,72 s), bo od tego momentu gra rusza dalej, a animacja ma być wtedy prawie skończona. SHUFFLE idzie od razu, a gdy karty z serwera się spóźniają, potasowana talia na nie czeka.
@@ -253,7 +265,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - `CardShow`, `CardArt`, `CardFx`, `CardSounds`, `CardOdds`: okno kart, opis przy „Okno kart (`CardWindow`)”.
 - `CardWindowConfig`: numer pliku `CardWindowSounds`, czyli wszystkich 43 dźwięków okna kart, jeden po drugim.
 - `ModelSkrzyni`: model skrzyni, ten sam na mapie i w oknie.
-- `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz są w tabeli `TIMES` na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inne), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `beforeOpen` od pokazania okna do OPEN (raz w całości, potem w pętli od `loopFrom`), `open1`-`open4` od OPEN, `itemLoop` w pętli, dopóki widać przedmiot. Po DROP / TAKE wszystko milknie w `CLOSE_FADE`, a same przyciski nie mają dźwięku. `beforeOpen` i `open1`-`open4` to fragmenty jednego wgranego pliku (`region`, w sekundach), bo Roblox ogranicza liczbę wgrań. Fragment musi mieć ustawione `TimePosition` na swój początek, inaczej dźwięk, który się jeszcze wczytuje, rusza od początku pliku. `M.preload()` zostawia w `SoundService` po jednym dźwięku z każdego pliku, bez tego każdy nowy spóźnia się o około 0,4 s.
+- `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz są w tabeli `TIMES` na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inne), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Pod nim są REMOVE i TAKE, takie jak pod kartami. Po REMOVE przedmiot dostaje czerwony krzyżyk i rozpada się na piksele, a wybór idzie do serwera dopiero wtedy (`REMOVED`), bo od tej chwili gra rusza dalej. `ster.update(item, note)` pokazuje nowy stan przycisku przy tym samym przedmiocie, na przykład po zakupie. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `beforeOpen` od pokazania okna do OPEN (raz w całości, potem w pętli od `loopFrom`), `open1`-`open4` od OPEN, `itemLoop` w pętli, dopóki widać przedmiot. Po REMOVE / TAKE wszystko milknie w `CLOSE_FADE`, a same przyciski nie mają dźwięku. `beforeOpen` i `open1`-`open4` to fragmenty jednego wgranego pliku (`region`, w sekundach), bo Roblox ogranicza liczbę wgrań. Fragment musi mieć ustawione `TimePosition` na swój początek, inaczej dźwięk, który się jeszcze wczytuje, rusza od początku pliku. `M.preload()` zostawia w `SoundService` po jednym dźwięku z każdego pliku, bez tego każdy nowy spóźnia się o około 0,4 s.
 - `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawionym `icon` w `BalanceConfig.ITEMS` pokazuje obrazek po wylosowaniu, bez obwódki.
 - `CrystalSound`: dźwięk zbierania kryształków, słyszy go tylko zbierający. Przy zbieraniu pod rząd ton rośnie, a po 0,8 s przerwy zaczyna od początku. Fioletowy kryształek gra dwoma głosami, czerwony czterema. Najwyżej około 20 kryształków na sekundę ma dźwięk, nadmiar czeka do 0,58 s albo milczy (exp liczy się zawsze). Głośność: `M.VOLUME`.
 - `CrystalMerge`: dwie animacje, w których jeden kryształek wlatuje w drugi, i losowanie między nimi. Każda to jeden wpis w `ANIMATIONS`: ile trwa i jak rysować oba kryształki oraz piksele w danej chwili. Piksele widać do 120 studsów od kamery.
@@ -268,7 +280,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | Nazwa | Kierunek | Do czego |
 | --- | --- | --- |
 | `LevelUp` | w obie strony | karty do wyboru i przyciski pod nimi, a z powrotem to, co wybrał gracz (opis w „Okno kart”) |
-| `Lup` | w obie strony | łup ze skrzyni i `zabierz` albo `wyrzuc` |
+| `Lup` | w obie strony | łup ze skrzyni i przycisk REMOVE, a z powrotem to, co wybrał gracz (opis w „Okno skrzyni”) |
 | `Admin` | w obie strony | panel admina (beta): przyciski do serwera, a do gracza wymiary hitboxów i koła uderzeń golema |
 | `MobyRuch` (Unreliable), `MobyZdarzenia` | serwer do klienta | moby, tworzone przy starcie gry |
 | `GolemAttacks` | serwer do klienta | który golem zaczął który atak, tworzone przy starcie gry |

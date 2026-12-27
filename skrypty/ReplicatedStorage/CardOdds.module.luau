@@ -1,6 +1,6 @@
 --!strict
 -- ReplicatedStorage.CardOdds: the list of chances: every quality, every card and every item from chests. The window with cards
--- opens it with ODDS next to SHUFFLE, the chest window with a click on REMOVE that has to be bought first.
+-- opens it with ODDS next to SHUFFLE, the chest window with a click on a REMOVE that is bought or has to be bought first.
 -- Uses of SHUFFLE and REMOVE can be bought for Robux, and Roblox wants the chances of everything they change to be shown before
 -- it, as numbers that add up to 100% (https://create.roblox.com/docs/production/monetization/paid-random-items). SSS.LootOdds
 -- counts them.
@@ -13,9 +13,11 @@ type Entry = { name: string, chance: string, text: string?, color: Color3? }
 -- group); the chances are ready to be written
 export type Group = { name: string, color: Color3?, chance: string?, cards: { Entry } }
 
+export type Tool = { left: number, buy: CardArt.Offer? } -- REMOVE as the server describes it
 export type List = {
-	-- cards = how many are dealt, nil when there are none on the table; first = the group that is shown first
-	open: (groups: { Group }, cards: number?, first: number?, offer: CardArt.Offer?) -> (),
+	-- cards = how many are dealt, nil when there are none on the table; first = the group that is shown first; tool = what the
+	-- button under the list is: REMOVE with its uses, or BUY when none are left
+	open: (groups: { Group }, cards: number?, first: number?, tool: Tool?) -> (),
 	close: () -> (),
 	isOpen: () -> boolean,
 	closeButton: () -> TextButton, -- for a gamepad, which has to begin somewhere
@@ -31,7 +33,7 @@ local LIST_Y, LIST_HEIGHT = 98, 248
 local COLUMN = (WIDTH - 2 * MARGIN - 24) / 2
 local LETTER, SMALL = 14, 10 -- how wide the letters are (RS.CardArt): names and chances, and everything under them
 local LINE, SMALL_LINE = 18, 12 -- from one line of these letters to the next
-local SHOP = CardArt.BUTTON_HEIGHT + 14 -- the panel with the button BUY is so much taller
+local SHOP = CardArt.BUTTON_HEIGHT + 14 -- the panel with a button under the list is so much taller
 CardOdds.WIDTH, CardOdds.HEIGHT = WIDTH + 8, HEIGHT + SHOP + 8 -- with its outline
 local TEXT = Color3.fromRGB(226, 230, 246)
 local DIM = Color3.fromRGB(160, 168, 200)
@@ -130,8 +132,9 @@ local function fill(list: Frame, entries: { Entry })
 	end
 end
 
--- Makes a closed list in this frame. With buy it has a button BUY, which calls it; outlines are for its letters (CardArt.setScale).
-function CardOdds.new(stage: GuiObject, z: number, buy: (() -> ())?, outlines: CardArt.Outlines?): List
+-- Makes a closed list in this frame. With click it has a button under the list, which calls it; outlines are for the letters on
+-- that button (CardArt.setScale).
+function CardOdds.new(stage: GuiObject, z: number, click: (() -> ())?, outlines: CardArt.Outlines?): List
 	local curtain = Instance.new("TextButton") -- a click next to the panel closes it
 	curtain.Name = "Odds"
 	curtain.Text = ""
@@ -149,7 +152,7 @@ function CardOdds.new(stage: GuiObject, z: number, buy: (() -> ())?, outlines: C
 	curtain.Activated:Connect(close)
 	curtain.Parent = stage
 
-	local panel: Frame = Piksele.kostka(curtain, Piksele.PANEL, UDim2.new(), UDim2.fromOffset(WIDTH, HEIGHT + if buy then SHOP else 0))
+	local panel: Frame = Piksele.kostka(curtain, Piksele.PANEL, UDim2.new(), UDim2.fromOffset(WIDTH, HEIGHT + if click then SHOP else 0))
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Active = true -- a click on the panel does not close it
 	Piksele.obrys(panel, CardArt.EDGE, 4)
@@ -167,20 +170,23 @@ function CardOdds.new(stage: GuiObject, z: number, buy: (() -> ())?, outlines: C
 		label(panel, 0, line.y - 6, WIDTH, 12, SMALL, DIM, line.text, CENTER)
 	end
 
-	local shop: CardArt.Button? = nil
-	local offered: CardArt.Offer? = nil
+	local shop: { CardArt.Button } = {} -- one of them is seen
+	local shown: Tool? = nil
 	local hover, pressed = false, false
 	local function dressShop()
-		if shop then
-			CardArt.dressButton(shop, { price = 0, left = 0, buy = offered, hover = if hover then 1 else 0, pressed = pressed })
+		for _, b in shop do
+			local tool = shown
+			b.root.Visible = tool ~= nil and b.kind == (if tool.buy then "buy" else "remove")
+			if tool and b.root.Visible then
+				CardArt.dressButton(b, { price = 0, left = tool.left, buy = tool.buy, hover = if hover then 1 else 0, pressed = pressed })
+			end
 		end
 	end
-	if buy then
-		local new = CardArt.newButton(panel, "buy", outlines)
+	for _, kind in if click then { "buy", "remove" } else {} do
+		local new = CardArt.newButton(panel, kind, outlines)
 		new.root.Position = UDim2.fromOffset(WIDTH / 2, HEIGHT)
-		new.root.Visible = true
-		shop = new
-		local hit = hitArea(new.root, buy)
+		table.insert(shop, new)
+		local hit = hitArea(new.root, click :: () -> ())
 		local function look(over: boolean, down: boolean)
 			return function()
 				hover, pressed = over, down
@@ -207,8 +213,8 @@ function CardOdds.new(stage: GuiObject, z: number, buy: (() -> ())?, outlines: C
 			else `CHANCES FOR EACH OF THE {dealt} CARDS`
 		fill(list, groups[number].cards)
 	end
-	local function open(newGroups: { Group }, cards: number?, first: number?, offer: CardArt.Offer?)
-		groups, dealt, offered = newGroups, cards, offer
+	local function open(newGroups: { Group }, cards: number?, first: number?, tool: Tool?)
+		groups, dealt, shown = newGroups, cards, tool
 		tabRow:ClearAllChildren()
 		table.clear(tabs)
 		local width = (WIDTH - 2 * MARGIN - (#groups - 1) * GAP) / #groups
