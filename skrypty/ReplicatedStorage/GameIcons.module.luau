@@ -8,6 +8,14 @@ local CELL, SPACE, COLUMNS = 128, 4, 7
 -- image = "" as long as the sheet is not uploaded; its pictures do not exist then
 local SHEETS: { { image: string, icons: { string } } } = {
 	{ image = "", icons = { "Scythe", "Spear", "Shuriken", "Cards", "Clock" } }, -- weapons
+	{
+		image = "", -- scrolls
+		icons = {
+			"Damage", "AttackSpeed", "CritChance", "CritDamage", "MoveSpeed", "Projectiles", "Lifesteal",
+			"Shield", "Armor", "MaxHP", "Regeneration", "Gold", "Exp", "Difficulty",
+			"Luck",
+		},
+	},
 }
 
 local GameIcons = {}
