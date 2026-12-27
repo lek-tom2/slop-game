@@ -3,6 +3,7 @@
 # Niczego nie zmienia w miejscu: moby, ziemia i gracze są w testach udawani.
 #   testy/studio.sh Weapons > testy.luau   same bronie (SSS.Weapons)
 #   testy/studio.sh Ataki > testy.luau     cały skrypt SSS.Ataki z kartami, statystykami i panelem balansu
+#   testy/studio.sh WeaponsView > testy.luau  rysowanie broni: czy widać je tylko podczas ataku
 set -e
 cd "$(dirname "$0")/.."
 SSS=skrypty/ServerScriptService
@@ -41,6 +42,10 @@ if [ "$1" = Ataki ]; then
 	module Ataki $SSS/Ataki.server.luau
 fi
 module WeaponMotion $RS/WeaponMotion.module.luau
-module Config $SSS/Weapons/Config.module.luau
-module Weapons $SSS/Weapons.module.luau
+if [ "$1" = WeaponsView ]; then
+	for name in Scythe Spear Flying; do module $name skrypty/StarterPlayer/StarterPlayerScripts/WeaponsView/$name.module.luau; done
+else
+	module Config $SSS/Weapons/Config.module.luau
+	module Weapons $SSS/Weapons.module.luau
+fi
 tr -d '\r' < "testy/${1:-Weapons}.test.luau"

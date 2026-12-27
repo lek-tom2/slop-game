@@ -1,9 +1,9 @@
 --!strict
 -- StarterPlayerScripts.WeaponsView: draws the weapons of all players. The server (SSS.Weapons) counts the hits and sends the
 -- beginning of every attack through RS.WeaponEvents; from there each player's own computer moves the blade and the hand.
--- The children of this script: Scythe, Spear and Hand (shurikens and cards that wait to be thrown) are always at a player,
--- Clock and Flying (what was thrown) are not; Halves = enemies killed by a weapon, Effects = pixels, dust and sparks,
--- Art = models and pictures from RS.WeaponMeshes.
+-- A weapon is seen only while it attacks, between the attacks there is nothing at the player.
+-- The children of this script: Scythe and Spear go with their player, Clock and Flying (shurikens and cards) do not;
+-- Halves = enemies killed by a weapon, Effects = pixels, dust and sparks, Art = models and pictures from RS.WeaponMeshes.
 -- Who has which weapon is in the attribute "Loadout" of the player (SSS.Ataki). Which enemy was hurt or killed, and by which
 -- weapon, comes from MobyWidok through RS.MobSignals.
 local HttpService = game:GetService("HttpService")
@@ -18,14 +18,10 @@ local Clock = require(script:WaitForChild("Clock")) :: any
 local Effects = require(script:WaitForChild("Effects")) :: any
 local Flying = require(script:WaitForChild("Flying")) :: any
 local Halves = require(script:WaitForChild("Halves")) :: any
-local Hand = require(script:WaitForChild("Hand")) :: any
 local Scythe = require(script:WaitForChild("Scythe")) :: any
 local Spear = require(script:WaitForChild("Spear")) :: any
 
-local TURNS = 9 -- how fast the weapons follow when their player turns
-local CARDS_WIDE = 2.2 -- studs: the cards are in the left hand, so the spears wait farther away from it
 local FLAT = Vector3.new(1, 0, 1)
-local TAU = 2 * math.pi
 
 local folder = Instance.new("Folder")
 folder.Name = "WeaponsView"
@@ -37,23 +33,9 @@ Flying.load(folder)
 Halves.load(folder)
 
 ---------------------------------------------------------------- who has which weapon
--- what is always seen at a player; a clock is only on the ground
-local VIEWS: { [string]: (home: Instance) -> any } = {
-	Scythe = Scythe.new,
-	Spear = Spear.new,
-	Shuriken = function(home)
-		return Hand.new(home, "Shuriken")
-	end,
-	Cards = function(home)
-		return Hand.new(home, "Cards")
-	end,
-}
-type Carrier = {
-	views: { [string]: any }, -- [weapon]
-	yaw: number?, -- which way the player looks, a moment late
-	left: number, -- how much room the cards take, also a moment late
-	clock: number, -- seconds, for the slow movement of what waits
-}
+-- the weapons that go with their player; Clock and Flying draw the others for everybody
+local VIEWS: { [string]: any } = { Scythe = Scythe, Spear = Spear }
+type Carrier = { has: { [string]: boolean }, views: { [string]: any } } -- both by the name of the weapon
 local carriers: { [Player]: Carrier } = {}
 
 local function readLoadout(player: Player)
@@ -68,10 +50,11 @@ local function readLoadout(player: Player)
 			has[weapon.id] = true
 		end
 	end
+	carrier.has = has
 	local views = carrier.views
-	for id, new in VIEWS do
+	for id, View in VIEWS do
 		if has[id] and not views[id] then
-			views[id] = new(folder)
+			views[id] = View.new(folder)
 		elseif views[id] and not has[id] then
 			views[id]:destroy()
 			views[id] = nil
@@ -83,7 +66,7 @@ local function addPlayer(player: Player)
 	if carriers[player] then
 		return
 	end
-	carriers[player] = { views = {}, yaw = nil, left = 0, clock = math.random() * 10 }
+	carriers[player] = { has = {}, views = {} }
 	player:GetAttributeChangedSignal("Loadout"):Connect(function()
 		readLoadout(player)
 	end)
@@ -119,6 +102,8 @@ events.OnClientEvent:Connect(function(look)
 		Clock.attack(look)
 	elseif look.weapon == "Flying" then
 		Flying.news(look)
+	elseif look.thrown then
+		Flying.throw(look)
 	else
 		local carrier, root = carriers[look.owner], rootOf(look.owner)
 		local view = carrier and carrier.views[look.weapon]
@@ -160,10 +145,10 @@ end
 local function directionAt(weapon: string, enemy: Vector3): Vector3
 	local away, distance, nearest = Vector3.xAxis, math.huge, nil :: any
 	for player, carrier in carriers do
-		local root, view = rootOf(player), carrier.views[weapon]
+		local root = if carrier.has[weapon] then rootOf(player) else nil
 		local to = if root then (enemy - root.Position) * FLAT else Vector3.zero
-		if (view or not VIEWS[weapon]) and to.Magnitude > 0.1 and to.Magnitude < distance then
-			away, distance, nearest = to.Unit, to.Magnitude, view
+		if to.Magnitude > 0.1 and to.Magnitude < distance then
+			away, distance, nearest = to.Unit, to.Magnitude, carrier.views[weapon]
 		end
 	end
 	if weapon == "Scythe" and nearest then
@@ -217,21 +202,6 @@ local function move(part: BasePart, frame: CFrame)
 	parts[count], frames[count] = part, frame
 end
 
--- where a player is for the views: at = the middle, turn = which way they look, left = room for the cards in the left hand,
--- clock = for slow movement up and down
-type Stand = { at: Vector3, turn: CFrame, left: number, clock: number }
-local function standOf(carrier: Carrier, root: BasePart, dt: number): Stand
-	local look = root.CFrame.LookVector
-	local yaw = math.atan2(-look.X, -look.Z)
-	local old = carrier.yaw or yaw
-	local share = 1 - math.exp(-TURNS * dt)
-	old += ((yaw - old + math.pi) % TAU - math.pi) * share
-	carrier.yaw = old
-	carrier.left += ((if carrier.views.Cards then CARDS_WIDE else 0) - carrier.left) * share
-	carrier.clock += dt
-	return { at = root.Position, turn = CFrame.Angles(0, old, 0), left = carrier.left, clock = carrier.clock }
-end
-
 RunService.PreRender:Connect(function(dt)
 	if workspace:GetAttribute("MobyPauza") == true then
 		dt = 0
@@ -239,11 +209,11 @@ RunService.PreRender:Connect(function(dt)
 	count = 0
 	for player, carrier in carriers do
 		local root = rootOf(player)
-		local stand = if root then standOf(carrier, root, dt) else nil
 		for _, view in carrier.views do
-			view:show(stand ~= nil)
-			if stand then
-				view:update(dt, stand, MobCollision.mobs, move)
+			if root then
+				view:update(dt, root.Position, move)
+			else
+				view:stop() -- a dead player does not attack
 			end
 		end
 	end

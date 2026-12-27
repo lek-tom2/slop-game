@@ -1,6 +1,6 @@
 --!strict
--- StarterPlayerScripts.WeaponsView.Scythe: the scythe of one player. Between the cuts it hangs in the air at their right
--- hand; just before the next one it goes back like for a swing, then cuts and leaves a green crescent of light behind.
+-- StarterPlayerScripts.WeaponsView.Scythe: the scythe of one player. It is seen only during a cut: it grows out of the hands
+-- of the player, cuts, leaves a green crescent of light behind and is gone again.
 -- SSS.Weapons counts the hits, and RS.WeaponMotion says for both of us where the blade is.
 -- Angles go round the player: 0 = in the direction of the cut, growing clockwise when seen from above.
 local RS = game:GetService("ReplicatedStorage")
@@ -9,16 +9,11 @@ local Art = require(script.Parent:WaitForChild("Art")) :: any
 local Effects = require(script.Parent:WaitForChild("Effects")) :: any
 local part, easeInOut = WeaponMotion.part, WeaponMotion.easeInOut
 
-local REACH = 15.4 -- studs from the player to the edge of the blade, for size 1
 local GRIP = 7.4 -- the player holds the end of the handle, so far from the middle of the model
 local AHEAD = 0.52 -- the blade is so far (as an angle) in front of the handle
--- from the middle of the player: at the right hand, the blade turned outwards, so that it does not hide who is in front
-local REST = CFrame.new(3.6, 1.6, 1.6) * CFrame.Angles(0, math.pi + 0.35, 0) * CFrame.Angles(0, 0, 0.28) * CFrame.Angles(-0.08, 0, 0)
-local REST_SCALE = 0.6
-local CATCH = 0.05 -- seconds from wherever it is into the cut
-local WIND = 0.17 -- it goes back so long before a cut
-local HOLD = 0.25 -- and waits so long when the cut does not come
-local WAIT, BACK = 0.1, 0.34 -- after a cut it stands still, then goes back to the hand
+local SMALL = 0.02 -- the scale from which it grows and to which it shrinks
+local CATCH = 0.05 -- seconds from nothing, or from the end of the last cut, into this one
+local WAIT, LEAVE = 0.1, 0.14 -- after a cut it stands still, then it is pulled back and disappears
 local LONGEST = 2.5 -- radians, the crescent in its frames 0-9; in 10-15 it falls apart
 local STEP = 0.28 -- radians, a piece of the way on which the blade loses pixels in one place
 
@@ -29,18 +24,18 @@ Scythe.__index = Scythe
 
 function Scythe.new(folder: Instance)
 	local model, light = Art.model("Scythe"), Art.flat("ScytheCut")
+	Art.show(model, false)
 	model.part.Parent, light.part.Parent = folder, folder
 	return setmetatable({
 		model = model, light = light,
 		size = 1, side = 1, -- of the last cut
-		cut = nil :: Look?, -- the last one, until the scythe is back at the hand
+		cut = nil :: Look?, -- the present one; without it nothing is seen
 		age = 0, -- seconds since its beginning
 		shed = 0, -- the blade has already lost pixels as far as this part of the cut
 		dusty = false,
-		target = nil :: any, -- the enemy it takes aim at before the next cut
-		-- where it was drawn last, from the middle of the player
-		frame = REST, scale = REST_SCALE,
-		from = REST, fromScale = REST_SCALE, -- the same at the beginning of the cut
+		-- where it was drawn last, from the middle of the player, and where it was at the beginning of the cut
+		frame = CFrame.identity, scale = SMALL,
+		from = CFrame.identity, fromScale = SMALL,
 	}, Scythe)
 end
 
@@ -60,9 +55,14 @@ local function bladeAngle(cut: Look, u: number): number
 end
 
 function Scythe.attack(self: Scythe, look: Look, onGround: boolean)
-	self.from, self.fromScale = self.frame, self.scale
+	if self.cut then -- the last one can still be seen
+		self.from, self.fromScale = self.frame, self.scale
+	else
+		self.from, self.fromScale = held(look.direction, look.side, bladeAngle(look, 0), SMALL, 0), SMALL
+	end
 	self.cut, self.age, self.shed, self.dusty = look, 0, 0, onGround
-	self.size, self.side, self.target = look.size, look.side, nil
+	self.size, self.side = look.size, look.side
+	Art.show(self.model, true)
 end
 
 -- pixels off the blade and dust under it, on the way it has made since the last frame
@@ -109,75 +109,32 @@ local function drawLight(self: Scythe, cut: Look, at: Vector3, move: (BasePart, 
 	move(light.part, CFrame.lookAlong(at, cut.direction) * CFrame.Angles(0, cut.side * 0.06 - bladeAngle(cut, u), 0))
 end
 
--- nearest enemy the scythe could reach
-local function nearestEnemy(enemies: { [any]: any }, at: Vector3, reach: number): any
-	local best, bestDistance = nil, reach
-	for _, enemy in enemies do
-		local distance = (enemy.p - at).Magnitude
-		if distance < bestDistance then
-			best, bestDistance = enemy, distance
-		end
-	end
-	return best
-end
-
--- stand = where the player is (as in WeaponsView), enemies = the table of MobyWidok, move = puts a part in a place
-function Scythe.update(self: Scythe, dt: number, stand: any, enemies: { [any]: any }, move: (BasePart, CFrame) -> ())
-	local at = stand.at
-	local frame = stand.turn * CFrame.new(0, math.sin(stand.clock * 3) * 0.3, 0) * REST
-	local scale = REST_SCALE * math.sqrt(self.size)
-	local hot = 0 -- how much brighter it glows
+-- at = the middle of the player, move = puts a part in a place
+function Scythe.update(self: Scythe, dt: number, at: Vector3, move: (BasePart, CFrame) -> ())
 	local cut = self.cut
-	if cut then
-		self.age += dt
-		local x, time = self.age, cut.time
-		local left = cut.cooldown - x -- to the next cut, if there is somebody to cut
-		shedPixels(self, cut, at)
-		drawLight(self, cut, at, move)
-
-		if x < time + WAIT + BACK then
-			local swung, back
-			if x < time then
-				local u = x / time
-				swung = held(cut.direction, cut.side, bladeAngle(cut, u), cut.size, math.sin(u * math.pi) * 0.14 * cut.side)
-				if x < CATCH then
-					swung = self.from:Lerp(swung, x / CATCH)
-				end
-				back = 0
-			else -- the blade goes a little too far
-				local over = 0.42 * math.sin(math.min(1, (x - time) / 0.12) * math.pi / 2)
-				swung = held(cut.direction, cut.side, -cut.side * (cut.arc / 2 + over), cut.size, 0)
-				back = easeInOut(part(x, time + WAIT, time + WAIT + BACK))
-			end
-			local swungScale = if x < CATCH then self.fromScale + (cut.size - self.fromScale) * x / CATCH else cut.size
-			frame, scale = swung:Lerp(frame, back), swungScale + (scale - swungScale) * back
-			hot = 1 - part(x, time, time + 0.35)
-		end
-
-		if left < WIND then
-			if not self.target and left > 0 then
-				self.target = nearestEnemy(enemies, at, REACH * cut.size + 1.5)
-			end
-			local late = part(-left, HOLD, HOLD + BACK)
-			local target = self.target
-			if target and late < 1 then
-				local to = (target.p - at) * Vector3.new(1, 0, 1)
-				local direction = if to.Magnitude > 0.1 then to.Unit else cut.direction
-				local u = part(WIND - left, 0, WIND)
-				local side = -cut.side
-				local swing = math.sin(u * math.pi)
-				local back = held(direction, side, side * (cut.arc / 2 + 0.5 * swing), cut.size, 0) + Vector3.new(0, 1.1 * swing, 0)
-				local share = easeInOut(math.min(1, u / 0.85)) * (1 - easeInOut(late))
-				frame, scale = frame:Lerp(back, share), scale + (cut.size - scale) * share
-				hot = math.max(hot, u * (1 - late))
-			elseif x > time + WAIT + BACK and left < 0 then
-				self.cut, self.target = nil, nil
-				Art.frame(self.light, nil)
-			end
-		end
+	if not cut then
+		return
+	end
+	self.age += dt
+	local x, time = self.age, cut.time
+	if x >= time + WAIT + LEAVE then
+		self:stop()
+		return
+	end
+	shedPixels(self, cut, at)
+	drawLight(self, cut, at, move)
+	local frame, scale
+	if x < time then
+		local u, caught = x / time, math.min(1, x / CATCH)
+		frame = held(cut.direction, cut.side, bladeAngle(cut, u), cut.size, math.sin(u * math.pi) * 0.14 * cut.side)
+		frame, scale = self.from:Lerp(frame, caught), self.fromScale + (cut.size - self.fromScale) * caught
+	else -- the blade goes a little too far
+		local over = 0.42 * math.sin(math.min(1, (x - time) / 0.12) * math.pi / 2)
+		scale = math.max(SMALL, cut.size * (1 - easeInOut(part(x, time + WAIT, time + WAIT + LEAVE))))
+		frame = held(cut.direction, cut.side, -cut.side * (cut.arc / 2 + over), scale, 0)
 	end
 	self.frame, self.scale = frame, scale
-	Art.glow(self.model, 0.8 + 0.9 * hot)
+	Art.glow(self.model, 0.8 + 0.9 * (1 - part(x, time, time + 0.35)))
 	move(self.model.part, Art.place(self.model, frame + at, scale))
 end
 
@@ -186,11 +143,10 @@ function Scythe.direction(self: Scythe, away: Vector3): Vector3
 	return away:Cross(Vector3.yAxis) * -self.side
 end
 
--- a dead player has no scythe
-function Scythe.show(self: Scythe, visible: boolean)
-	Art.show(self.model, visible)
-	if not visible and self.cut then
-		self.cut, self.target = nil, nil
+function Scythe.stop(self: Scythe)
+	if self.cut then
+		self.cut = nil
+		Art.show(self.model, false)
 		Art.frame(self.light, nil)
 	end
 end
