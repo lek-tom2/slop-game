@@ -2,7 +2,7 @@
 -- StarterPlayerScripts.WeaponsView: draws the weapons of all players. The server (SSS.Weapons) counts the hits and sends the
 -- beginning of every attack through RS.WeaponEvents; from there each player's own computer moves the blade and the hand.
 -- The children of this script: Scythe, Clock (one weapon each), Halves (enemies cut in two), Effects (pixels, dust, sparks),
--- Art (models and pictures from RS.WeaponModels).
+-- Art (models and pictures from RS.WeaponMeshes).
 -- MobyWidok tells through RS.MobSignals which enemy was hurt or killed; here we look which attack it was in.
 -- Who has a scythe is in the attribute "Loadout" of the player (SSS.Ataki).
 local HttpService = game:GetService("HttpService")
