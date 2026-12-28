@@ -7,11 +7,12 @@
 -- time: while so many are alive, only a part of the points comes (fullRate). So whoever kills quickly gets new ones
 -- quickly, and whoever does not is not flooded. At the limit of living enemies nothing comes and no points are saved up.
 -- Events, at set times of every `period`: a golem (few others come for a while), and a swarm (one kind only, many of them).
+-- The first golem of a run looks random, every next one different from the one before it (GolemConfig.LOOKS).
 -- A kind that joins later (od in Moby.RODZAJE) comes alone for its first newKindFor seconds.
 local Spawner = {}
 
 export type Kind = { name: string, weight: number, cost: number, from: number }
-export type State = { points: number, wait: number, last: number }
+export type State = { points: number, wait: number, last: number, look: number? } -- look = of the last golem that came
 export type World = {
 	time: number, -- seconds of the run
 	alive: number,
@@ -20,11 +21,21 @@ export type World = {
 	difficulty: number, -- of the scrolls, 0.3 = 30%, mean of the players
 	kinds: { Kind }, -- those that may come now
 	spawn: (kind: string) -> boolean, -- false = there was no room
-	golem: () -> (),
+	looks: number, -- how many different golems there are
+	golem: (look: number) -> boolean, -- false = it did not come
 }
 
 function Spawner.new(): State
 	return { points = 0, wait = 0, last = 0 }
+end
+
+-- the look of the next golem: random, but not the last one again
+function Spawner.nextLook(last: number?, looks: number): number
+	if not last or last > looks or looks < 2 then
+		return math.random(1, looks)
+	end
+	local look = math.random(1, looks - 1)
+	return if look >= last then look + 1 else look
 end
 
 -- scrolls and more players: so many times more enemies
@@ -97,7 +108,10 @@ function Spawner.step(state: State, waves: any, world: World, dt: number)
 		if within(time, at, waves.golemSlowFor, waves.period) then
 			slow = waves.golemSlow
 			if time - before < 5 and not within(before, at, waves.golemSlowFor, waves.period) then
-				world.golem()
+				local look = Spawner.nextLook(state.look, world.looks)
+				if world.golem(look) then
+					state.look = look
+				end
 			end
 		end
 	end

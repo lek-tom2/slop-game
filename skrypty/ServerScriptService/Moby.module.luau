@@ -332,7 +332,8 @@ local function pelneHp(r, t)
 end
 
 local licznikMobow = 0 -- kolejność pojawiania się (najstarszy = najmniejszy nr)
-local function stworz(nazwa, pozycja)
+-- look = który model golema (miejsce w GolemConfig.LOOKS), nil = losowy
+local function stworz(nazwa, pozycja, look)
 	local r = M.RODZAJE[nazwa]
 	local t = M.czas()
 	local hp = pelneHp(r, t)
@@ -348,6 +349,9 @@ local function stworz(nazwa, pozycja)
 	-- vy = prędkość spadania (0, gdy stoi albo się wspina); wychodzi = jeszcze wychodzi z ziemi
 	-- (wychodziStart = czas serwera pierwszego pakietu z tym mobem, ustawia go wyslijRuch)
 	licznikMobow += 1
+	while look and GolemConfig.look(licznikMobow % 65536) ~= GolemConfig.LOOKS[look] do
+		licznikMobow += 1 -- wygląd wynika z numeru (idMoba), więc bierze najbliższy numer z tym wyglądem
+	end
 	-- pelne = zdrowie na początku, powstal = sekunda gry, w której się pojawił (M.refresh)
 	moby[p] = {
 		rodzaj = nazwa, hp = hp, pelne = hp, powstal = t, nastepnyAtak = 0, dol = grunt, vy = 0, nr = licznikMobow,
@@ -954,10 +958,10 @@ local function punktNaOkregu(cel, margines)
 	return nil
 end
 
-local function pojaw(nazwa, cel) -- false = nie było miejsca
+local function pojaw(nazwa, cel, look) -- false = nie było miejsca
 	local p = punktNaOkregu(cel, M.RODZAJE[nazwa].rozmiar / 2 + 1)
 	if p then
-		stworz(nazwa, p)
+		stworz(nazwa, p, look)
 	end
 	return p ~= nil
 end
@@ -1115,10 +1119,9 @@ local function krok(dt)
 			spawn = function(rodzaj)
 				return pojaw(rodzaj, losujGracza(gracze))
 			end,
-			golem = function()
-				if ileRodzaju("Golem") < (M.RODZAJE.Golem.maxNaraz or math.huge) then
-					pojaw("Golem", losujGracza(gracze))
-				end
+			looks = #GolemConfig.LOOKS,
+			golem = function(look)
+				return ileRodzaju("Golem") < (M.RODZAJE.Golem.maxNaraz or math.huge) and pojaw("Golem", losujGracza(gracze), look)
 			end,
 		}, dt)
 	end
