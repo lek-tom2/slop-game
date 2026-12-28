@@ -134,14 +134,15 @@ function tests.the_server_sends_everything_once_a_frame()
 	assert(#sent == 2 and buffer.len(sent[2][2]) <= 900, "too big for an unreliable message")
 end
 
-local names, failed = {}, 0
+local names, failed, report = {}, 0, {}
 for name in tests do
 	table.insert(names, name)
 end
 table.sort(names)
 for _, name in names do
 	local ok, message = pcall(tests[name])
-	print((if ok then "ok    " else "FAIL  ") .. name .. (if ok then "" else ": " .. tostring(message)))
+	table.insert(report, (if ok then "ok    " else "FAIL  ") .. name .. (if ok then "" else ": " .. tostring(message)))
 	failed += if ok then 0 else 1
 end
-print((#names - failed) .. " of " .. #names .. " tests passed")
+table.insert(report, (#names - failed) .. " of " .. #names .. " tests passed")
+return table.concat(report, "\n")
