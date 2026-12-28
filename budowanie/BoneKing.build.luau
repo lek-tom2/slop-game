@@ -77,7 +77,7 @@ earth.CFrame = HOME * CFrame.new(0, -23, -25)
 earth.Parent = shown
 local above = Instance.new("Attachment")
 above.Name = "Sign"
-above.Position = Vector3.new(0, 42, 0) - (shown.Body1:GetAttribute("Middle") :: Vector3)
+above.Position = Vector3.new(0, 48, 0) - (shown.Body1:GetAttribute("Middle") :: Vector3)
 above.Parent = shown.Body1
 local function sign(name: string, text: string, width: number, up: number)
 	local board = Instance.new("BillboardGui")

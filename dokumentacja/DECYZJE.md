@@ -149,6 +149,12 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Runy to tylko proste figury: trójkąt, romb i strzałka. Nie dodawać prawdziwych znaków runicznych.
 - AI dobrało: 4 totemy, kliknięcie za darmo i raz na bieg, wspólny licznik, nowe miejsca po śmierci wszystkich, 250 studsów między totemami. Można to zmieniać.
 
+## Król Kości (boss)
+
+- Wygląd: wersja 1, Królewski. Ruch: ciągnie się po ziemi na lewej dłoni. Bić go można zawsze, bez chwil słabości (właściciel, 28.12.2026).
+- Najpierw stoi na wystawie. Walka zacznie się od kliknięcia przywołajki, nie pojawia się sam (właściciel, 28.12.2026).
+- Cieplejsze kolory tekstur i ciemniejsza zieleń świecących części to nasza poprawka: światło w grze jest niebieskie i kości wychodziły białe.
+
 ## Liczby obrażeń
 
 - Gdy mob dostaje obrażenia, nad nim wyskakuje liczba, ile ich dostał. Tak samo wyskakuje liczba nad graczem, gdy coś go zrani.
