@@ -145,7 +145,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 ## Totemy bossów
 
 - Każdy kliknięty totem to dokładnie o jednego bossa więcej w 3:00, w 8:00 i przy późniejszym bossie (właściciel, 28.12.2026).
-- Wygląd: pięć propozycji czeka na jego wybór. Do tego czasu w kodzie jest model zastępczy.
+- Wygląd: obelisk z runami, piąty z pięciu (jego wybór, 28.12.2026). Po kliknięciu ma mieć fajną animację i dźwięk (jego słowa). Dźwięk wybierze z pięciu propozycji; do tego czasu jest cisza.
+- Runy to tylko proste figury: trójkąt, romb i strzałka. Nie dodawać prawdziwych znaków runicznych.
 - AI dobrało: 4 totemy, kliknięcie za darmo i raz na bieg, wspólny licznik, nowe miejsca po śmierci wszystkich, 250 studsów między totemami. Można to zmieniać.
 
 ## Liczby obrażeń

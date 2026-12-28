@@ -207,6 +207,7 @@ local function freshWorld()
 		part:SetAttribute("Middle", Vector3.new(0, 1.9, 0))
 	end
 	find.VaseMeshes = models
+	find.TotemMeshes = {}
 	require("Ataki")
 	return world
 end

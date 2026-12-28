@@ -686,7 +686,7 @@ function tests.every_clicked_totem_brings_one_more_boss()
 	atTotem(friend, all[1])
 	click(friend, all[1])
 	assert(Moby.extraGolems == 1 and not promptOf(all[1]) and all[1].Parent == folder, "clicked twice")
-	assert(#all[1]:GetChildren() == 2, "the old look stayed")
+	assert(all[1]:GetAttribute("Clicked") and not all[2]:GetAttribute("Clicked"), "the players do not know which one")
 	-- the count is common
 	atTotem(friend, all[2])
 	click(friend, all[2])

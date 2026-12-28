@@ -6,6 +6,7 @@
 #   testy/studio.sh WeaponsView > testy.luau  rysowanie broni: czy widać je tylko podczas ataku
 #   testy/studio.sh MobSpawner > testy.luau  ile wrogów przychodzi i kiedy
 #   testy/studio.sh GoldCoins > testy.luau  złote monety: ruch, limity i wiadomość z serwera
+#   testy/studio.sh TotemMotion > testy.luau  ruch obelisku po kliknięciu
 #   testy/studio.sh GolemBrain > testy.luau  ataki golema: fale, głaz, kolce i dwa starsze
 set -e
 cd "$(dirname "$0")/.."
@@ -40,10 +41,10 @@ local script = find :: any
 KONIEC
 if [ "$1" = Ataki ]; then
 	tr -d '\r' < testy/swiat.luau
-	for name in GolemConfig MovementConfig MobyWychodzenie GoldCoinsConfig; do module $name $RS/$name.module.luau; done
-	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Vases BossTotemModel BossTotems Balance; do module $name $SSS/$name.module.luau; done
+	for name in GolemConfig MovementConfig MobyWychodzenie GoldCoinsConfig TotemMotion; do module $name $RS/$name.module.luau; done
+	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Vases BossTotems Balance; do module $name $SSS/$name.module.luau; done
 	module Ataki $SSS/Ataki.server.luau
-fi
+fi | sed 's/workspace:GetServerTimeNow()/os.clock()/' # the made-up workspace is a folder and has no clock
 if [ "$1" = MobSpawner ]; then
 	module GolemConfig $RS/GolemConfig.module.luau
 	for name in BalanceConfig MobSpawner; do module $name $SSS/$name.module.luau; done
@@ -67,6 +68,11 @@ end } :: any
 KONIEC
 	module GolemBrain $SSS/GolemBrain.module.luau
 	tr -d "\r" < testy/GolemBrain.test.luau
+	exit
+fi
+if [ "$1" = TotemMotion ]; then
+	module TotemMotion $RS/TotemMotion.module.luau
+	tr -d "\r" < testy/TotemMotion.test.luau
 	exit
 fi
 module WeaponMotion $RS/WeaponMotion.module.luau

@@ -2,11 +2,13 @@
 -- ServerScriptService.BossTotems: totems on the map. Everybody can click each of them, once in a run, for free. For every clicked
 -- one more bosses come: at each time of the golems, and with every later boss. The count is common for all players and starts
 -- again, on new places, when nobody is alive any more (Moby.NewRun). All numbers are in BalanceConfig.TOTEMS.
--- SSS.Ataki starts it. The look is in SSS.BossTotemModel.
+-- SSS.Ataki starts it. Here a totem is an invisible box with the button; the obelisk and its animation are drawn for every player by
+-- StarterPlayerScripts.BossTotemsView, which learns of a click from the attribute Clicked (server time).
 --
 -- For a new boss: spawn 1 + BossTotems.extraBosses() of them.
+local RS = game:GetService("ReplicatedStorage")
 local TOTEMS = require(script.Parent:WaitForChild("BalanceConfig")).TOTEMS
-local Model = require(script.Parent:WaitForChild("BossTotemModel"))
+local Motion = require(RS:WaitForChild("TotemMotion")) :: any -- how big it is
 
 local FARTHER = 6 -- studs more than openDistance are still fine, because the server sees a running player a moment later
 
@@ -27,6 +29,10 @@ end
 
 function BossTotems.start(world: World)
 	local random = Random.new()
+	local seen = RS:FindFirstChild("TotemMeshes") ~= nil
+	if not seen then
+		warn("BossTotems: ReplicatedStorage.TotemMeshes is missing (budowanie/TotemMeshes.build.luau), so there are no totems")
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = "Totems"
 	folder.Parent = workspace
@@ -46,18 +52,14 @@ function BossTotems.start(world: World)
 			return
 		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local button = about.ground.Position + Vector3.new(0, Model.BUTTON, 0)
+		local button = about.ground.Position + Vector3.new(0, Motion.BUTTON, 0)
 		if not root or (root.Position - button).Magnitude > TOTEMS.openDistance + FARTHER then
 			return
 		end
 		waiting[totem] = nil -- first, so that nobody can click it twice
 		clicked += 1
 		about.prompt:Destroy()
-		local old = totem:FindFirstChild("Look")
-		if old then
-			old:Destroy()
-		end
-		Model.build(about.ground, true).Parent = totem
+		totem:SetAttribute("Clicked", workspace:GetServerTimeNow())
 		tell()
 	end
 
@@ -68,12 +70,20 @@ function BossTotems.start(world: World)
 		totem.Anchored = true
 		totem.Transparency = 1
 		totem.CastShadow = false
-		totem.Size = Model.SIZE
-		totem.CFrame = ground * CFrame.new(0, Model.SIZE.Y / 2, 0)
-		Model.build(ground, false).Parent = totem
+		totem.Size = Motion.SIZE
+		totem.CFrame = ground * CFrame.new(0, Motion.SIZE.Y / 2, 0)
+		local base = Instance.new("Part") -- the round base, also invisible
+		base.Name = "Base"
+		base.Anchored = true
+		base.Transparency = 1
+		base.CastShadow = false
+		base.Shape = Enum.PartType.Cylinder
+		base.Size = Vector3.new(1, 2 * Motion.BASE, 2 * Motion.BASE)
+		base.CFrame = ground * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		base.Parent = totem
 		local middle = Instance.new("Attachment")
 		middle.Name = "Button"
-		middle.Position = Vector3.new(0, Model.BUTTON - Model.SIZE.Y / 2, 0)
+		middle.Position = Vector3.new(0, Motion.BUTTON - Motion.SIZE.Y / 2, 0)
 		middle.Parent = totem
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Activate"
@@ -98,7 +108,7 @@ function BossTotems.start(world: World)
 			about.prompt.MaxActivationDistance = TOTEMS.openDistance
 			setText(about.prompt)
 		end
-		local wanted = math.max(TOTEMS.count - clicked, 0)
+		local wanted = if seen then math.max(TOTEMS.count - clicked, 0) else 0
 		if wanted > #others then
 			world.place(folder, wanted - #others, put)
 		end

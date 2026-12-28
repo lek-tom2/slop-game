@@ -82,7 +82,7 @@ task.spawn(function()
 	watch(workspace:WaitForChild("Vases"))
 end)
 task.spawn(function()
-	watch(workspace:WaitForChild("Totems"))
+	watch(workspace:WaitForChild("TotemLooks")) -- from BossTotemsView
 end)
 
 -- hides everything that is completely farther than `far` studs from the camera, shows the rest
