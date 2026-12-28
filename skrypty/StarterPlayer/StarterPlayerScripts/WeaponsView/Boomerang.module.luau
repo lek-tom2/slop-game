@@ -30,8 +30,7 @@ type Flight = {
 
 local Boomerang = {}
 Boomerang.__index = Boomerang
-local spare: { Set } = {} -- for all players
-local drawn = 0
+local drawn = 0 -- in the air now, of all players
 
 local function newSet(folder: Instance): Set
 	local set = { blade = Art.model("MoonBlade"), ring = Art.flat("MoonWave") }
@@ -41,7 +40,7 @@ local function newSet(folder: Instance): Set
 end
 
 function Boomerang.new(folder: Instance)
-	return setmetatable({ folder = folder, flights = {} :: { Flight } }, Boomerang)
+	return setmetatable({ folder = folder, flights = {} :: { Flight }, spare = {} :: { Set } }, Boomerang)
 end
 
 export type Boomerang = typeof(Boomerang.new(nil :: any))
@@ -52,7 +51,7 @@ function Boomerang.attack(self: Boomerang, look: any)
 			return
 		end
 		drawn += 1
-		local set = table.remove(spare) or newSet(self.folder)
+		local set = table.remove(self.spare) or newSet(self.folder)
 		local start = b.points[1]
 		set.blade.part.CFrame = CFrame.new(start)
 		set.blade.trail:Clear() -- its light must not begin where it was the last time
@@ -68,12 +67,12 @@ function Boomerang.attack(self: Boomerang, look: any)
 	end
 end
 
-local function finish(flight: Flight)
+function Boomerang.finish(self: Boomerang, flight: Flight)
 	drawn -= 1
 	Art.show(flight.set.blade, false)
 	Art.shine(flight.set.blade, false)
 	Art.frame(flight.set.ring, nil)
-	table.insert(spare, flight.set)
+	table.insert(self.spare, flight.set)
 end
 
 function Boomerang.update(self: Boomerang, dt: number, at: Vector3, move: (BasePart, CFrame) -> ())
@@ -92,7 +91,7 @@ function Boomerang.update(self: Boomerang, dt: number, at: Vector3, move: (BaseP
 		end
 		if u == 1 then -- back in the hand
 			Effects.emit("Steel", CFrame.new(flight.at), 10 * flight.share)
-			finish(flight)
+			self:finish(flight)
 			table.remove(self.flights, i)
 			continue
 		end
@@ -118,13 +117,18 @@ end
 
 function Boomerang.stop(self: Boomerang)
 	for _, flight in self.flights do
-		finish(flight)
+		self:finish(flight)
 	end
 	table.clear(self.flights)
 end
 
 function Boomerang.destroy(self: Boomerang)
 	self:stop()
+	for _, set in self.spare do
+		set.blade.part:Destroy()
+		set.ring.part:Destroy()
+	end
+	table.clear(self.spare)
 end
 
 return Boomerang

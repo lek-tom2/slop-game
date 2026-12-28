@@ -525,12 +525,12 @@ function tests.the_balance_panel_changes_the_weapons()
 			assert(stat.label ~= string.upper(string.match(stat.id, "%w+$") :: string) or stat.label == "DAMAGE" or stat.label == "REACH" or stat.label == "RADIUS" or stat.label == "BOUNCES", stat.id .. " has no name")
 		end
 	end
-	for weapon, count in { SCYTHE = 5, CLOCK = 10, SPEAR = 7, SHURIKEN = 10, CARDS = 9, BOULDERS = 9, REVOLVER = 12 } do
+	for weapon, count in { SCYTHE = 5, CLOCK = 10, SPEAR = 7, SHURIKEN = 10, CARDS = 9, BOULDERS = 9, REVOLVER = 12, BOOMERANG = 8 } do
 		assert(pages[weapon] == count, `{weapon} has {pages[weapon]}`)
 	end
 	assert(byId["Upgrades/Clock/size/4"].page == "WEAPON CARDS" and byId["Upgrades/Clock/size/4"].label == "SIZE, LEGENDARY")
 	local start = byId["Levels/startWeapon"]
-	assert(start.value == "Scythe" and table.concat(start.options, ",") == "Boulders,Cards,Clock,Flask,Revolver,Scythe,Shuriken,Spear" and start.names[3] == "CLOCK")
+	assert(start.value == "Scythe" and table.concat(start.options, ",") == "Boomerang,Boulders,Cards,Clock,Flask,Revolver,Scythe,Shuriken,Spear" and start.names[4] == "CLOCK")
 
 	events.OnServerEvent:Fire(player, "set", { ["Weapons/Scythe/damage"] = 50, ["Weapons/Scythe/arc"] = 9999, ["Levels/startWeapon"] = "Clock" })
 	local config = require("Weapons").Config
