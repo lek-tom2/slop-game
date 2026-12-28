@@ -1049,7 +1049,7 @@ local BOOMERANG = { Boomerang = 1 }
 local ROUND = Config.Boomerang.flightTime
 
 function tests.the_boomerang_goes_through_everyone_there_and_back()
-	local row, others = {}, { around(0, 29), enemy(13, 6), around(180, 8) } -- too far, beside its way, behind the player
+	local row, others = {}, { around(0, 29), enemy(13, 6), around(180, 10) } -- too far, beside its way, behind the player
 	for i = 1, 5 do
 		row[i] = around(0, 5 + 4 * i)
 	end

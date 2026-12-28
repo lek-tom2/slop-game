@@ -490,6 +490,7 @@ function tests.a_moon_blade_pushes_the_way_it_flies()
 		boomerang:update(DT, AT, move)
 	end
 	assert(boomerang:direction(away, points[2]) == -away, "on its way back")
+	boomerang:destroy()
 end
 
 function tests.never_too_many_moon_blades_are_drawn()
