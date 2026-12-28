@@ -8,6 +8,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 
 - [ ] start gry od razu na mapie po usunięciu lobby
 - [ ] mapa, przyciski i okno skrzyni po usunięciu nieużywanego kodu (skrypty się wczytują, nic nie używa usuniętych nazw)
+- [ ] wazy (`Vases`, `VasesView`): w „tak” od wersji 319 (28.12.2026). W Studio w trybie edycji przeszło 28 z 28 testów `Ataki`, na prawdziwej mapie zmieściło się 75 waz (co najmniej 40 studsów od siebie, 8 od skrzynek), a wygląd i rozbijanie obejrzano na zdjęciach. Jedna waza ma około 1300-1600 trójkątów. Niesprawdzone: Play, przycisk nad wazą, telefon i płynność
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
 - [ ] moby 2 razy większe i szybsze: czy chód pasuje do animacji, czy duże moby mieszczą się między drzewami i ruinami, ucieczka przed slime i wojownikiem (szybsze od gracza), zasięgi golema, FPS serwera przy 400 mobach
 - [ ] liczby obrażeń nad mobami i nad graczem (`DamageNumbers`, `DamageNumbersView`): sprawdzone w edytorze na symulacji serwera i gracza (właściwa liczba nad właściwym mobem, zabijający cios, pancerz, pauza, limit na ekranie, koszt) i na nieruchomych zdjęciach. Niesprawdzone: Play, wygląd w ruchu, prawdziwa sieć, telefon i kilku graczy

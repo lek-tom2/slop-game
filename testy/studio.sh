@@ -40,7 +40,7 @@ KONIEC
 if [ "$1" = Ataki ]; then
 	tr -d '\r' < testy/swiat.luau
 	for name in GolemConfig MovementConfig MobyWychodzenie GoldCoinsConfig; do module $name $RS/$name.module.luau; done
-	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Balance; do module $name $SSS/$name.module.luau; done
+	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Vases Balance; do module $name $SSS/$name.module.luau; done
 	module Ataki $SSS/Ataki.server.luau
 fi
 if [ "$1" = MobSpawner ]; then

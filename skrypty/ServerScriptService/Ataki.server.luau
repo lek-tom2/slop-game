@@ -19,6 +19,7 @@ local PlayerShield = require(script.Parent:WaitForChild("PlayerShield"))
 local Loot = require(script.Parent:WaitForChild("Loot"))
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local LootOdds = require(script.Parent:WaitForChild("LootOdds"))
+local Vases = require(script.Parent:WaitForChild("Vases"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 local PurchaseConfig = require(script.Parent:WaitForChild("PurchaseConfig"))
 
@@ -645,9 +646,10 @@ Purchases.start(function(g, note, button)
 	end
 end)
 
--- dobre miejsce na skrzynię: na mapie, nie na rampie, nie w drzewie, skale ani ruinie (Mapa.czyWolne),
--- cała na płaskim (nie wisi nad urwiskiem, nie wchodzi w ścianę) i co najmniej odstep od innych skrzyń
-local function dobreMiejsce(x, z, odstep)
+-- dobre miejsce na skrzynię albo wazę: na mapie, nie na rampie, nie w drzewie, skale ani ruinie (Mapa.czyWolne),
+-- cała na płaskim (nie wisi nad urwiskiem, nie wchodzi w ścianę), co najmniej odstep od takich samych rzeczy (folder te)
+-- i 8 studsów od reszty
+local function dobreMiejsce(x, z, odstep, te)
 	if not Mapa.czyWolne(x, z, 3) then
 		return false
 	end
@@ -657,9 +659,12 @@ local function dobreMiejsce(x, z, odstep)
 			return false
 		end
 	end
-	for _, k in skrzynki:GetChildren() do
-		if (Vector3.new(k.Position.X, 0, k.Position.Z) - Vector3.new(x, 0, z)).Magnitude < odstep then
-			return false
+	for _, f in { skrzynki, workspace:FindFirstChild("Vases") } do
+		local minimum = if f == te then odstep else math.min(odstep, 8)
+		for _, k in f:GetChildren() do
+			if (Vector3.new(k.Position.X, 0, k.Position.Z) - Vector3.new(x, 0, z)).Magnitude < minimum then
+				return false
+			end
 		end
 	end
 	return true
@@ -683,8 +688,8 @@ local function nowaSkrzynka(x, z, kat)
 	return k
 end
 
--- na starcie gry: CHESTS.count skrzyń w losowych miejscach całej mapy; otwarte nie wracają
-local function rozstawSkrzynki(potrzeba)
+-- na starcie gry: tyle rzeczy (skrzynie, wazy) w losowych miejscach całej mapy, postaw(x, z) stawia jedną; otwarte nie wracają
+local function rozstaw(te, potrzeba, postaw)
 	local bok = Mapa.N * Mapa.ROZMIAR
 	local ile = 0
 	for proba = 1, 20000 do
@@ -694,18 +699,46 @@ local function rozstawSkrzynki(potrzeba)
 		local x, z = (math.random() - 0.5) * bok, (math.random() - 0.5) * bok
 		-- środki kafelków zostają wolne, bo tam pojawiają się gracze
 		local sx, sz = x % Mapa.ROZMIAR - Mapa.ROZMIAR / 2, z % Mapa.ROZMIAR - Mapa.ROZMIAR / 2
-		-- skrzynie nie stoją obok siebie; gdyby brakło miejsca, wystarczy mniejszy odstęp
-		if sx * sx + sz * sz > 64 and dobreMiejsce(x, z, if proba <= 10000 then 40 else 8) then
-			nowaSkrzynka(x, z, math.random() * math.pi * 2)
+		-- takie same nie stoją obok siebie; gdyby brakło miejsca, wystarczy mniejszy odstęp
+		if sx * sx + sz * sz > 64 and dobreMiejsce(x, z, if proba <= 10000 then 40 else 8, te) then
+			postaw(x, z)
 			ile += 1
 		end
 	end
 	if ile < potrzeba then
-		warn("Skrzynki: zmieściło się tylko " .. ile .. " z " .. potrzeba)
+		warn(te.Name .. ": zmieściło się tylko " .. ile .. " z " .. potrzeba)
 	end
+end
+local function rozstawSkrzynki(potrzeba)
+	rozstaw(skrzynki, potrzeba, function(x, z)
+		nowaSkrzynka(x, z, math.random() * math.pi * 2)
+	end)
 end
 local rozstawione = CHESTS.count
 rozstawSkrzynki(rozstawione)
+
+-- wazy: rozstawione tak samo jak skrzynki, rozbija się je za darmo, w środku złoto albo exp (SSS.Vases)
+local vases = Vases.start({
+	mayOpen = function(g)
+		local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
+		return stan[g] ~= nil and hum ~= nil and hum.Health > 0 and not Moby.pauza
+	end,
+	expForLevel = function(g)
+		return expNaLevel(g:GetAttribute("Level") or 1)
+	end,
+	giveGold = function(g, gold, middle, ground)
+		local s = stan[g]
+		s.zlotoDokladne += gold
+		g:SetAttribute("Zloto", math.floor(s.zlotoDokladne))
+		GoldCoins.drop(g, middle, gold, ground) -- one coin for one gold, only a picture
+	end,
+	dropExp = Kulki.upusc,
+	place = function(te, potrzeba, put)
+		rozstaw(te, potrzeba, function(x, z)
+			put(x, Mapa.wysokosc(x, z), z)
+		end)
+	end,
+})
 
 ---------------------------------------------------------------- BETA: panel admina (tylko właściciel gry albo Studio)
 -- Część bety: przy usuwaniu bety skasuj ten blok do końca pliku, RS.Admin i StarterPlayerScripts.AdminPanel, a do tego
@@ -759,7 +792,7 @@ local function skrzynkaObok(g)
 			for i = 0, 15 do
 				local kat = kat0 + (if i % 2 == 0 then 1 else -1) * math.ceil(i / 2) * math.pi / 8 -- od przodu na boki
 				local x, z = o.X + math.cos(kat) * odl, o.Z + math.sin(kat) * odl
-				if (not tenSamPoziom or math.abs(Mapa.wysokosc(x, z) - stopy) < 6) and dobreMiejsce(x, z, 6) then
+				if (not tenSamPoziom or math.abs(Mapa.wysokosc(x, z) - stopy) < 6) and dobreMiejsce(x, z, 6, skrzynki) then
 					nowaSkrzynka(x, z, math.atan2(x - o.X, z - o.Z))
 					return
 				end
@@ -844,6 +877,7 @@ Balance.start({
 			table.remove(stoja, math.random(1, #stoja)):Destroy()
 		end
 	end,
+	vases = vases.refresh,
 	hitboxes = function()
 		for _, g in Players:GetPlayers() do
 			if g:GetAttribute("Admin_Hitboxes") then

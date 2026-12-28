@@ -239,6 +239,16 @@ B.CHESTS = {
 	count = 50, -- on the map from the start; opened ones are not replaced
 	openDistance = 10,
 }
+-- vases on the map (SSS.Vases): breaking one is free and gives gold or exp
+B.VASES = {
+	count = 75, -- on the map from the start; broken ones are not replaced
+	openDistance = 10,
+	goldChance = 0.5, -- how often there is gold inside, otherwise there is exp
+	goldFrom = 5, -- gold in one vase: from...
+	goldTo = 10, -- ...to
+	expPart = 0.25, -- exp in one vase: this part of what the player needs from his level to the next one...
+	crystals = 4, -- ...in at most so many crystals
+}
 -- how often an item of this rarity comes out: chance out of the sum of all chances; luck moves it to the better ones
 B.RARITIES = {
 	{ name = "Common", chance = 60, color = Color3.fromRGB(86, 227, 162) },
