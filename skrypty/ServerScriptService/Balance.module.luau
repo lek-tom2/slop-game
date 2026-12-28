@@ -152,10 +152,17 @@ local ATTACK = {
 	{ "to", "AND AT MOST", "STUDS", 0, 500 },
 	{ "jump", "LONGEST LEAP", "STUDS", 0, 500 },
 	{ "arc", "LEAP LOOKS HIGHER BY", "STUDS", 0, 100 },
+	{ "speed", "SPEED OVER THE GROUND", "STUDS/S", 1, 200 },
+	{ "reach", "THE RINGS GO", "STUDS", 5, 300 },
+	{ "over", "HURTS UP TO", "STUDS", 0, 100 },
+	{ "warn", "RED MARK COMES EARLIER BY", "S", 0.1, 1 },
+	{ "step", "ZIGZAG TURNS EVERY", "STUDS", 4, 30 },
+	{ "swing", "ZIGZAG TO EACH SIDE", "STUDS", 0, 30 },
 }
 -- ATTACK SPEED moves all of these together with the animation; rest has its own two rows
 local ATTACK_SKIP = {
 	lock = "animation", hit = "animation", finish = "animation", takeoff = "animation", landing = "animation", rest = true,
+	follow = "animation", throw = "animation", again = "animation", lanes = "shape", turns = "shape",
 }
 -- numbers of the golem that the game reads from RS.GolemConfig too
 local GOLEM = {
@@ -231,11 +238,13 @@ local function describeKind(kind: string, all: { [string]: Stat })
 			table.insert(all.damage.multiplies, damage)
 			table.insert(size.multiplies, forward)
 			table.insert(all.size.multiplies, forward)
-			if attack.arc then
-				byId[id .. "/arc"].shared = "GolemConfig/ATTACKS/" .. i .. "/arc"
+			for _, key in { "arc", "speed", "reach", "radius", "forward", "warn", "step", "swing" } do -- StarterPlayerScripts.GolemView draws with them
+				if attack[key] and (key == "arc" or attack.scripted) then
+					byId[`{id}/{key}`].shared = `GolemConfig/ATTACKS/{i}/{key}`
+				end
 			end
 		end
-		section = "BOTH ATTACKS"
+		section = "ALL ATTACKS"
 		field("Golem/ATTACK_SPEED", "ATTACK SPEED", "X", 0.1, 10, C, "ATTACK_SPEED", { shared = "GolemConfig/ATTACK_SPEED" })
 		field("Golem/FIRST_REST", "FIRST ATTACK AFTER", "S", 0, 600, C, "FIRST_REST", { after = "mobs" })
 		field("Golem/JUMP_OVER", "A JUMP THIS HIGH SAVES", "STUDS", 0, 100, C, "JUMP_OVER")

@@ -6,6 +6,7 @@
 #   testy/studio.sh WeaponsView > testy.luau  rysowanie broni: czy widać je tylko podczas ataku
 #   testy/studio.sh MobSpawner > testy.luau  ile wrogów przychodzi i kiedy
 #   testy/studio.sh GoldCoins > testy.luau  złote monety: ruch, limity i wiadomość z serwera
+#   testy/studio.sh GolemBrain > testy.luau  ataki golema: fale, głaz, kolce i dwa starsze
 set -e
 cd "$(dirname "$0")/.."
 SSS=skrypty/ServerScriptService
@@ -53,6 +54,19 @@ if [ "$1" = GoldCoins ]; then
 	for name in GoldCoinsConfig CoinFountain; do module $name $RS/$name.module.luau; done
 	module GoldCoins $SSS/GoldCoins.module.luau
 	tr -d "\r" < testy/GoldCoins.test.luau
+	exit
+fi
+if [ "$1" = GolemBrain ]; then
+	for name in GolemConfig GolemSpikes; do module $name $RS/$name.module.luau; done
+	cat <<'KONIEC'
+SENT = {} -- what went to the players: { enemy id, attack number, start, user id, place or places, number of the slam }
+local realInstance = Instance
+local Instance = { new = function(class)
+	return if class == "RemoteEvent" then { FireAllClients = function(_, ...) table.insert(SENT, { ... }) end } else realInstance.new(class)
+end } :: any
+KONIEC
+	module GolemBrain $SSS/GolemBrain.module.luau
+	tr -d "\r" < testy/GolemBrain.test.luau
 	exit
 fi
 module WeaponMotion $RS/WeaponMotion.module.luau
