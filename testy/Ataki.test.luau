@@ -723,7 +723,18 @@ function tests.the_summoner_starts_one_fight_in_a_run()
 		end
 	end
 	local summoner = toSummoner(player)
-	world.press(player, summoner.Button) -- there is no boss in the game yet
+	local function blow() -- the sword hits the rock
+		local waiting = world.delayed
+		world.delayed = {}
+		for _, about in waiting do
+			if about.seconds == require("BossSummonConfig").bossAfter then
+				about.callback()
+			end
+		end
+	end
+	world.press(player, summoner.Button) -- there is no boss here
+	assert(summoner:GetAttribute("State") == "summoning")
+	blow()
 	assert(summoner:GetAttribute("State") == "ready")
 	find.BoneKing = "BoneKing"
 	MODULES.BoneKing = function()
@@ -745,16 +756,19 @@ function tests.the_summoner_starts_one_fight_in_a_run()
 	Moby.pauza = true
 	world.press(third, summoner.Button)
 	Moby.pauza = false
+	blow()
 	assert(#bosses == 0, "dead or in a pause")
 	local fourth = join()
 	toSummoner(fourth)
 	world.press(fourth, summoner.Button)
 	world.press(fourth, summoner.Button)
+	blow()
 	assert(#bosses == 5 and bosses[1] == 5 and summoner:GetAttribute("State") == "used", #bosses .. " bosses")
 	Moby.NewRun.Event:Fire()
 	local new = toSummoner(fourth)
 	assert(new ~= summoner and new:GetAttribute("State") == "ready")
 	world.press(fourth, new.Button)
+	blow()
 	assert(#bosses == 6 and bosses[6] == 1, "totems of the last run still count")
 	find.BoneKing = nil
 end

@@ -43,8 +43,8 @@ local script = find :: any
 KONIEC
 if [ "$1" = Ataki ]; then
 	tr -d '\r' < testy/swiat.luau
-	for name in GolemConfig BoneKingConfig MovementConfig MobyWychodzenie GoldCoinsConfig TotemMotion; do module $name $RS/$name.module.luau; done
-	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Vases BossTotems BossSummonConfig BossSummonModel BossSummon Balance; do module $name $SSS/$name.module.luau; done
+	for name in GolemConfig BoneKingConfig MovementConfig MobyWychodzenie GoldCoinsConfig TotemMotion BossSummonMotion; do module $name $RS/$name.module.luau; done
+	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Vases BossTotems BossSummonConfig BossSummon Balance; do module $name $SSS/$name.module.luau; done
 	module Ataki $SSS/Ataki.server.luau
 fi | sed 's/workspace:GetServerTimeNow()/os.clock()/' # the made-up workspace is a folder and has no clock
 if [ "$1" = MobSpawner ]; then
@@ -78,8 +78,13 @@ if [ "$1" = TotemMotion ]; then
 	exit
 fi
 if [ "$1" = BossSummon ]; then
-	echo "local workspace = Instance.new(\"Folder\") :: any -- outside the place"
-	for name in BossSummonConfig BossSummonModel BossSummon; do module $name $SSS/$name.module.luau; done
+	cat <<'KONIEC'
+local workspace = Instance.new("Folder") :: any -- outside the place
+DELAYED = {} -- what waits: { seconds, callback }
+local task = { delay = function(seconds, callback) table.insert(DELAYED, { seconds, callback }) end } :: any
+KONIEC
+	module BossSummonMotion $RS/BossSummonMotion.module.luau
+	for name in BossSummonConfig BossSummon; do module $name $SSS/$name.module.luau; done | sed 's/workspace:GetServerTimeNow()/os.clock()/' # a folder has no clock
 	tr -d "\r" < testy/BossSummon.test.luau
 	exit
 fi

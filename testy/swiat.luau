@@ -78,7 +78,9 @@ local task = setmetatable({
 	wait = function()
 		coroutine.yield() -- never comes back: nothing is left running after the tests
 	end,
-	delay = function() end,
+	delay = function(seconds, callback)
+		table.insert(world.delayed, { seconds = seconds, callback = callback }) -- a test can call it
+	end,
 }, { __index = realTask })
 
 function MODULES.Moby()
@@ -194,7 +196,7 @@ local function freshWorld()
 		find[name] = remote(name)
 	end
 	workspace = realInstance.new("Folder")
-	world = { time = 0, enemies = {}, players = {}, coins = {}, drops = {}, prompts = {} }
+	world = { time = 0, enemies = {}, players = {}, coins = {}, drops = {}, prompts = {}, delayed = {} }
 	world.press = function(player, thing)
 		world.prompts[thing]:Fire(player)
 	end

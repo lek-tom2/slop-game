@@ -1,10 +1,11 @@
 --!strict
 -- ServerScriptService.BossSummon: one summoner on the map. The first click in a run starts the fight with the boss; how many come is
 -- 1 + BossTotems.extraBosses() at that moment. When nobody is alive any more (Moby.NewRun), it stands somewhere else and is ready again.
--- SSS.Ataki starts it. Numbers are in SSS.BossSummonConfig, the look is in SSS.BossSummonModel.
--- States (attribute State of the box, for the screens of the players): ready -> summoning -> used, or back to ready when no boss came.
+-- SSS.Ataki starts it. Numbers are in SSS.BossSummonConfig. Here it is an invisible box with the
+-- button; the sword in the rock and its animation are drawn for every player by StarterPlayerScripts.BossSummonView, from two
+-- attributes of the box: State (ready -> summoning -> used, or back to ready when no boss came) and ClickedAt (server time).
 local CONFIG = require(script.Parent:WaitForChild("BossSummonConfig")) :: any
-local Model = require(script.Parent:WaitForChild("BossSummonModel")) :: any
+local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("BossSummonMotion")) :: any -- how big it is
 local BossTotems = require(script.Parent:WaitForChild("BossTotems")) :: any
 
 export type World = {
@@ -127,30 +128,11 @@ function BossSummon.start(world: World)
 		local part = box :: Part
 		part:SetAttribute("State", new)
 		prompt.Enabled = new == "ready"
-		local old = part:FindFirstChild("Look")
-		if old then
-			old:Destroy()
-		end
-		Model.build(ground, new).Parent = part
 	end
 
-	local function click(player: Player)
-		local now = world.now()
-		if state ~= "ready" or not box or tried[player] and now - tried[player] < CONFIG.clickEvery then
-			return
-		end
-		tried[player] = now
-		if not world.mayOpen(player) then
-			return
-		end
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local button = ground.Position + Vector3.new(0, Model.BUTTON, 0)
-		if not root or (root.Position - button).Magnitude > CONFIG.openDistance + CONFIG.farther then
-			return
-		end
-		setState("summoning") -- first, so that nobody can start it twice
+	-- the sword hits the rock, and that wakes the bosses
+	local function wakeBosses(total: number)
 		local thisRun = run
-		local total = 1 + BossTotems.extraBosses()
 		local middle = ground.Position
 		local places = points(middle.X, middle.Z, total, CONFIG.near, true, {})
 		if #places < total then -- farther and on other levels, but never with less room
@@ -171,6 +153,30 @@ function BossSummon.start(world: World)
 		setState(if came > 0 then "used" else "ready")
 	end
 
+	local function click(player: Player)
+		local now = world.now()
+		if state ~= "ready" or not box or tried[player] and now - tried[player] < CONFIG.clickEvery then
+			return
+		end
+		tried[player] = now
+		if not world.mayOpen(player) then
+			return
+		end
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local button = ground.Position + Vector3.new(0, Motion.BUTTON, 0)
+		if not root or (root.Position - button).Magnitude > CONFIG.openDistance + CONFIG.farther then
+			return
+		end
+		(box :: Part):SetAttribute("ClickedAt", workspace:GetServerTimeNow())
+		setState("summoning") -- first, so that nobody can start it twice
+		local thisRun, total = run, 1 + BossTotems.extraBosses()
+		task.delay(CONFIG.bossAfter, function()
+			if run == thisRun and box and box.Parent == folder then -- not when everybody has died in the meantime
+				wakeBosses(total)
+			end
+		end)
+	end
+
 	local function put(x: number, z: number)
 		ground = CFrame.new(x, world.height(x, z), z) * CFrame.Angles(0, random:NextInteger(0, 3) * math.pi / 2, 0)
 		local part = Instance.new("Part")
@@ -178,11 +184,11 @@ function BossSummon.start(world: World)
 		part.Anchored = true
 		part.Transparency = 1
 		part.CastShadow = false
-		part.Size = Model.SIZE
-		part.CFrame = ground * CFrame.new(0, Model.SIZE.Y / 2, 0)
+		part.Size = Motion.SIZE
+		part.CFrame = ground * CFrame.new(0, Motion.SIZE.Y / 2, 0)
 		local middle = Instance.new("Attachment")
 		middle.Name = "Button"
-		middle.Position = Vector3.new(0, Model.BUTTON - Model.SIZE.Y / 2, 0)
+		middle.Position = Vector3.new(0, Motion.BUTTON - Motion.SIZE.Y / 2, 0)
 		middle.Parent = part
 		prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Summon boss"
