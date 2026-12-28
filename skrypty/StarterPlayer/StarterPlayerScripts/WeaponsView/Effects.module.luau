@@ -98,6 +98,7 @@ local KINDS: { [string]: Kind } = {
 	Hermit = remains({ "a8713f", "7a4a2a", "d8b04a", "8a4a9a" }),
 	Wojownik = remains({ "d8ccaa", "8d97a1", "626b76", "9c2c2c" }),
 	Golem = remains({ "b4b6b6", "7d8186", "cfcfcb" }),
+	BoneKing = remains({ "d8ccaa", "968b6a", "efe6cb", "e0b83c" }),
 }
 
 local quality = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then 0.5 else 1 -- phones draw half of them

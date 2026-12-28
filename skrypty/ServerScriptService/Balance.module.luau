@@ -21,6 +21,7 @@ local Kulki = require(script.Parent:WaitForChild("Kulki"))
 local Moby = require(script.Parent:WaitForChild("Moby"))
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local GolemConfig = require(RS:WaitForChild("GolemConfig"))
+local BoneKingConfig = require(RS:WaitForChild("BoneKingConfig")) :: any
 local MovementConfig = require(RS:WaitForChild("MovementConfig")) :: any
 local MobyWychodzenie = require(RS:WaitForChild("MobyWychodzenie"))
 
@@ -125,12 +126,12 @@ local function fields(id: string, owner: any, known: { any }, skip: { [string]: 
 end
 
 ---------------------------------------------------------------- enemies
-local KIND_NAMES = { Kulak = "SLIME", Szkielet = "SKELETON", Mumia = "MUMMY", Spider = "SPIDER", Ghost = "GHOST", Grabber = "GRABBER", Hermit = "HERMIT", Wojownik = "WARRIOR", Golem = "GOLEM" }
-local KIND_ORDER = { "Kulak", "Szkielet", "Mumia", "Spider", "Ghost", "Grabber", "Hermit", "Wojownik", "Golem" }
+local KIND_NAMES = { Kulak = "SLIME", Szkielet = "SKELETON", Mumia = "MUMMY", Spider = "SPIDER", Ghost = "GHOST", Grabber = "GRABBER", Hermit = "HERMIT", Wojownik = "WARRIOR", Golem = "GOLEM", BoneKing = "BONE KING" }
+local KIND_ORDER = { "Kulak", "Szkielet", "Mumia", "Spider", "Ghost", "Grabber", "Hermit", "Wojownik", "Golem", "BoneKing" }
 -- fields of M.RODZAJE that are not here have their own row below, come from other numbers or are the animation
 local KIND_SKIP = {
 	hp = true, obrazenia = true, przerwa = true, predkosc = true, rozmiar = true, waga = true, koszt = true, od = true, maxLosowo = true,
-	maxNaraz = true, wysokosc = "from the size", szerokosc = "from the size", skala = "from the size",
+	maxNaraz = true, wysokosc = "from the size", szerokosc = "from the size", skala = "from the size", wychodzenie = "animation",
 }
 local THROW = {
 	{ "obrazenia", "DAMAGE", "HP", 0, 1e5 },
@@ -158,6 +159,11 @@ local ATTACK = {
 	{ "warn", "RED MARK COMES EARLIER BY", "S", 0.1, 1 },
 	{ "step", "ZIGZAG TURNS EVERY", "STUDS", 4, 30 },
 	{ "swing", "ZIGZAG TO EACH SIDE", "STUDS", 0, 30 },
+	{ "side", "CIRCLE TO HIS RIGHT BY", "STUDS", -100, 100 },
+	{ "angle", "WIDTH OF THE CUT", "DEG", 5, 360 },
+	{ "count", "HOW MANY COME", nil, 0, 20, { whole = true } },
+	{ "most", "NOT WHILE HE HAS MORE THAN", nil, 0, 100, { whole = true } },
+	{ "pause", "NOT AGAIN FOR", "S", 0, 600 },
 }
 -- ATTACK SPEED moves all of these together with the animation; rest has its own two rows
 local ATTACK_SKIP = {
@@ -171,6 +177,36 @@ local GOLEM = {
 }
 
 local refreshers: { [string]: () -> () } = {}
+
+-- the numbers of the Bone King that are not a part of Moby.RODZAJE (RS.BoneKingConfig, FIGHT)
+local function describeKing(all: { [string]: Stat })
+	local C = BoneKingConfig.FIGHT
+	for i, attack in C.ATTACKS do
+		section = attack.name
+		local id = `BoneKing/ATTACKS/{i}`
+		fields(id, attack, ATTACK, ATTACK_SKIP)
+		field(`{id}/rest/1`, "THEN CRAWLS AT LEAST", "S", 0, 600, attack.rest, 1, { after = "mobs" })
+		field(`{id}/rest/2`, "AND CRAWLS AT MOST", "S", 0, 600, attack.rest, 2, { after = "mobs" })
+		local damage = byId[id .. "/damage"]
+		if damage then
+			damage.times = { all.damage }
+			table.insert(all.damage.multiplies, damage)
+		end
+		for _, key in { "radius", "forward", "side", "angle" } do -- StarterPlayerScripts.BoneKings draws the red places with them
+			if attack[key] then
+				byId[`{id}/{key}`].shared = `BoneKingConfig/FIGHT/ATTACKS/{i}/{key}`
+			end
+		end
+	end
+	section = "ALL ATTACKS"
+	field("BoneKing/ATTACK_SPEED", "ATTACK SPEED", "X", 0.1, 10, C, "ATTACK_SPEED")
+	field("BoneKing/FIRST_REST", "FIRST ATTACK AFTER", "S", 0, 600, C, "FIRST_REST", { after = "mobs" })
+	field("BoneKing/LEVEL", "REACHES UP AND DOWN", "STUDS", 0, 500, C, "LEVEL")
+	field("BoneKing/FLAT", "GROUND MAY DIFFER BY", "STUDS", 0, 100, C, "FLAT")
+	field("BoneKing/AIM", "ATTACKS WHEN HE FACES WITHIN", "DEG", 1, 180, C, "AIM")
+	field("BoneKing/TURN", "TURNS WHEN CRAWLING", "DEG/S", 0, 2000, C, "TURN")
+	field("BoneKing/TURN_ATTACK", "TURNS WHEN ATTACKING", "DEG/S", 0, 2000, C, "TURN_ATTACK")
+end
 
 local function describeKind(kind: string, all: { [string]: Stat })
 	local r = Moby.RODZAJE[kind]
@@ -224,6 +260,9 @@ local function describeKind(kind: string, all: { [string]: Stat })
 			field("Touch/rib", "HITS THE PLAYER WITHIN", "STUDS", 0, 50, Moby.HITBOX, "rib", { after = "hitboxes" })
 			field("Touch/ribHeight", "AND THIS FAR UP OR DOWN", "STUDS", 0, 50, Moby.HITBOX, "ribHeight")
 		end
+	end
+	if r.king then
+		describeKing(all)
 	end
 	if r.golem and not byId["Golem/ATTACK_SPEED"] then
 		local C = GolemConfig :: any

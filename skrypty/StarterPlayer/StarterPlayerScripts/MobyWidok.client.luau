@@ -53,6 +53,7 @@ local function dodajWzor(w)
 		-- to samo co M.RODZAJE[...].srodek na serwerze: środek bryły względem punktu na ziemi
 		srodek = if biodra then CFrame.new(-biodra.Position) else CFrame.new(0, w.Size.Y / 2, 0),
 		wysokosc = w:GetAttribute("WysokoscWidoku") or w.Size.Y, -- jak głęboko schować przy wychodzeniu z ziemi
+		emerge = w:GetAttribute("EmergeTime"), -- comes out in its own way, for so many seconds (BoneKings draws it); nil = like all others
 		promien = math.max(w.Size.X, w.Size.Z) / 2, -- gdzie kurzy się wokół wychodzącego moba
 	}
 	if stary and podmien then
@@ -135,14 +136,17 @@ local function usun(id)
 	end
 end
 
--- kopia wzoru dla moba id, spodem w punkcie p
+-- kopia wzoru dla moba id, spodem w punkcie p; wychodzi = od kiedy wychodzi z ziemi (czas serwera), nil = już wyszedł
 local function kopia(w, id, p, kat, wychodzi)
 	local c = w.bryla:Clone()
 	c.Name = w.nazwa
 	c:SetAttribute("Numer", nil)
 	c:SetAttribute("Id", id) -- GolemView: wygląd i ataki tego golema
 	c.CFrame = CFrame.new(p) * CFrame.Angles(0, kat, 0) * w.srodek
-	if wychodzi then
+	if wychodzi and w.emerge then
+		c:SetAttribute("Wychodzi", true)
+		c:SetAttribute("EmergeFrom", wychodzi) -- server time
+	elseif wychodzi then
 		c.CFrame += Vector3.new(0, -W.GLEBOKOSC * w.wysokosc, 0) -- jeszcze cały pod ziemią
 		c:SetAttribute("Wychodzi", true) -- MobyAnimacje i GolemView: przesuw w bok to nie chód
 	end
@@ -159,7 +163,7 @@ podmien = function(stary, nowy)
 	end
 	for id, m in moby do
 		if m.wzor == stary then
-			local c = kopia(nowy, id, m.p, m.ys[1], m.wychodziOd ~= nil)
+			local c = kopia(nowy, id, m.p, m.ys[1], m.wychodziOd)
 			c.LocalTransparencyModifier = m.czesc.LocalTransparencyModifier -- schowany za mgłą zostaje schowany
 			m.czesc:Destroy()
 			m.czesc, m.wzor = c, nowy
@@ -201,7 +205,7 @@ RUCH.OnClientEvent:Connect(function(b)
 			if not w then
 				continue -- wzór jeszcze się wczytuje
 			end
-			local c = kopia(w, id, p, kat, wychodzi)
+			local c = kopia(w, id, p, kat, if wychodzi then t else nil)
 			c.Parent = folder
 			m = { czesc = c, wzor = w, nr = nr, ts = { t }, ps = { p }, ys = { kat }, ostatnio = zegar, los = math.random(0, 7), p = p }
 			m.wychodzil = wychodzi -- flaga z ostatniego pakietu
@@ -309,7 +313,7 @@ RunService.PreRender:Connect(function(dt)
 				m.hidden = true
 				m.czesc.LocalTransparencyModifier = 1 -- za mgłą: niewidoczny, ale zostaje w workspace.Moby
 			end
-			if m.wychodziOd and rt - m.wychodziOd >= W.CZAS then
+			if m.wychodziOd and rt - m.wychodziOd >= (m.wzor.emerge or W.CZAS) then
 				m.wychodziOd = nil
 				m.czesc:SetAttribute("Wychodzi", nil)
 			end
@@ -332,7 +336,7 @@ RunService.PreRender:Connect(function(dt)
 		local v = m.p - kam
 		local odl = v.Magnitude
 		if not returning then -- wracający zza mgły staje na miejscu od razu
-			local co = if inFog then FOG_STEP elseif odl <= CO_KLATKE then 1 elseif v:Dot(przod) < odl * 0.3 then 8 elseif odl > RZADKO then 4 else 2
+			local co = if inFog then FOG_STEP elseif odl <= CO_KLATKE or m.wzor.emerge and v:Dot(przod) > 0 then 1 elseif v:Dot(przod) < odl * 0.3 then 8 elseif odl > RZADKO then 4 else 2
 			if co > 1 and (klatka + m.los) % co ~= 0 then
 				continue
 			end
@@ -368,10 +372,10 @@ RunService.PreRender:Connect(function(dt)
 		local ramka = CFrame.new(p.X + o.X * c + o.Z * s, p.Y + o.Y, p.Z - o.X * s + o.Z * c, c, 0, s, 0, 1, 0, -s, 0, c)
 		if m.wychodziOd then
 			local wiek = rt - m.wychodziOd
-			if wiek >= W.CZAS then
+			if wiek >= (m.wzor.emerge or W.CZAS) then
 				m.wychodziOd = nil
 				m.czesc:SetAttribute("Wychodzi", nil)
-			else
+			elseif not m.wzor.emerge then
 				local wz = m.wzor
 				local dy, dx = W.przesuniecie(wiek, wz.wysokosc, math.max(wz.wysokosc, wz.promien * 2), m.los)
 				ramka += Vector3.new(c * dx, dy, -s * dx) -- w dół i w bok (w prawo od moba), bez przechyłu

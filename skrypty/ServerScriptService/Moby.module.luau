@@ -9,7 +9,7 @@
 -- Każdy nowy i przeniesiony mob najpierw wychodzi z ziemi (ReplicatedStorage.MobyWychodzenie): stoi, nie rani i nie rzuca,
 -- ale można go trafić. Wysuwanie, trzęsienie i pył rysuje gracz (StarterPlayerScripts.MobyWidok).
 -- Zasada Tomka: wrogowie walczący z bliska nie mają animacji ataku, ranią od razu po dotknięciu gracza i nie stają.
--- Wyjątek: golem uderza w ziemię i skacze z animacją, a wtedy stoi (GolemBrain).
+-- Wyjątek: golem uderza w ziemię i skacze z animacją, a wtedy stoi (GolemBrain); tak samo boss Król Kości (BoneKingBrain).
 -- Animację ma tylko atak z dystansu: klasyczny szkielet rzuca połówką żebra. Ruch kończyn robi klient: StarterPlayerScripts.MobyAnimacje.
 -- Skok slime'a też jest tylko w obrazie: tutaj slime cały czas stoi na ziemi.
 --
@@ -31,6 +31,8 @@ local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig")) -- fa
 local GolemConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("GolemConfig")) -- wszystkie liczby golema
 local MobSpawner = require(script.Parent:WaitForChild("MobSpawner")) -- ile mobów przychodzi i jakie
 local GolemBrain = require(script.Parent:WaitForChild("GolemBrain")) -- co robi golem: idzie, uderza w ziemię albo skacze
+local BoneKingConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("BoneKingConfig")) :: any -- every number of the boss Bone King
+local BoneKingBrain = require(script.Parent:WaitForChild("BoneKingBrain")) :: any -- what he does: crawls, cuts, slams, summons
 local MovementConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("MovementConfig")) -- zderzenia z graczem (MOB_...)
 local WYCHODZENIE = require(game:GetService("ReplicatedStorage"):WaitForChild("MobyWychodzenie")) -- czas wychodzenia z ziemi
 local M = {}
@@ -87,6 +89,14 @@ M.RODZAJE = {
 		golem = true, ciezki = true, bezWchodzenia = true, maxNaraz = GolemConfig.MAX_ALIVE, maxLosowo = GolemConfig.MAX_RANDOM,
 		dropsFreeChest = true, -- killed, it leaves a chest that costs nothing (SSS.Ataki); any kind of enemy can have it
 	},
+	-- the boss: comes only from BoneKing.spawn (SSS.BoneKing), weight 0. Drawn by StarterPlayerScripts.BoneKings.
+	-- wychodzenie = he comes out of the ground in his own way and for so long
+	BoneKing = {
+		wzor = "BoneKing", hp = BoneKingConfig.FIGHT.HEALTH, predkosc = BoneKingConfig.FIGHT.SPEED, obrazenia = BoneKingConfig.FIGHT.TOUCH_DAMAGE,
+		rozmiar = BoneKingConfig.FIGHT.BODY, kolor = Color3.fromRGB(216, 204, 170), od = 0, waga = 0, koszt = 10, przerwa = BoneKingConfig.FIGHT.TOUCH_PAUSE,
+		king = true, ciezki = true, bezWchodzenia = true, maxNaraz = BoneKingConfig.FIGHT.MAX_ALIVE, wychodzenie = BoneKingConfig.FIGHT.EMERGE,
+		dropsFreeChest = true,
+	},
 	Wojownik = {
 		-- waga 0: na razie nie pojawia się sam (Tomek, 28.12.2026, nie wie, czy zostanie); żeby wrócił, wpisz znowu 15
 		wzor = "Wojownik", hp = 45, predkosc = 10, obrazenia = 12, rozmiar = 3.2, kolor = Color3.fromRGB(156, 141, 108), od = 300, waga = 0, koszt = 2, przerwa = 1.25,
@@ -107,7 +117,7 @@ local function scaled(w, s) -- kopia bryły s razy większa, razem z kośćmi
 	return c
 end
 for _, r in M.RODZAJE do
-	if not r.golem then
+	if not r.golem and not r.king then
 		r.rozmiar *= M.MOB_SCALE
 		r.predkosc *= M.MOB_SPEED
 	end
@@ -115,9 +125,10 @@ for _, r in M.RODZAJE do
 end
 -- bryła i wymiary rodzaju, times razy większe niż z liczb wyżej (w trakcie gry zmienia to M.resize)
 local function ustawBryle(r, times)
-	r.skala = (if r.golem then GolemConfig.SCALE else M.MOB_SCALE) * times
+	r.skala = (if r.golem then GolemConfig.SCALE elseif r.king then 1 else M.MOB_SCALE) * times
 	local w = script:WaitForChild(r.wzor)
-	w = if r.golem then w:Clone() else scaled(w, r.skala)
+	w = if r.golem or r.king then w:Clone() else scaled(w, r.skala)
+	w:SetAttribute("EmergeTime", r.wychodzenie) -- MobyWidok: the view of this enemy draws how it comes out
 	w:SetAttribute("Scale", r.skala) -- MobyAnimacje: o tyle dłuższy krok i przesunięcia kości; GolemView: skala modelu
 	r.bryla = w
 	local biodra = w:FindFirstChild("biodra") -- kość w punkcie między stopami
@@ -393,6 +404,9 @@ function M.obrazenia(mob, ile, zabojca, crit, weapon)
 		moby[mob] = nil
 		table.insert(zdarzenia.usun, idMoba(d) + WEAPON_CODE[weapon or ""])
 		mob:Destroy()
+		if M.RODZAJE[d.rodzaj].king then
+			BoneKingBrain.died(idMoba(d)) -- the players see him fall apart
+		end
 		M.Zabity:Fire(mob, d.rodzaj, poz, zabojca)
 		return true
 	end
@@ -850,6 +864,9 @@ function M.refresh()
 		if d.golem then
 			d.golem.rest = math.min(d.golem.rest, GolemConfig.FIRST_REST)
 		end
+		if d.king then
+			d.king.rest = math.min(d.king.rest, BoneKingConfig.FIGHT.FIRST_REST)
+		end
 	end
 	table.clear(nietykalnyDo)
 	for nazwa in M.RODZAJE do
@@ -1008,7 +1025,7 @@ local function przenies(mob, d, cel)
 	d.x, d.z, d.dol, d.vy = p.X, p.Z, grunt, 0
 	d.daleko, d.szybko, d.akcja, d.wspinaSie, d.dotykOd, d.lagodnieDo = false, false, nil, false, nil, nil
 	d.pietro, d.podpory, d.wspinaDo, d.bokDo, d.postepCzas, d.zawrocil = 1, 0, nil, nil, nil, 0
-	d.wychodzi, d.wychodziStart, d.lost = true, nil, false
+	d.wychodzi, d.wychodziStart, d.lost, d.king = true, nil, false, nil
 	mob.CFrame = CFrame.new(p.X, grunt, p.Z) * r.srodek
 	return true
 end
@@ -1067,8 +1084,34 @@ function M.spawnNear(kind, origin, look, count)
 	return #spots
 end
 
+-- a boss that somebody has called: exactly here, with his full strength; nil = it did not come.
+-- wait = seconds more before his first attack, so that several of them do not strike together
+function M.spawnBoss(kind, position, wait)
+	local r = M.RODZAJE[kind]
+	if #zywiGracze() == 0 or not naMapie(position.X, position.Z, r.rozmiar / 2) or ileRodzaju(kind) >= r.maxNaraz then
+		return nil
+	end
+	local mob = stworz(kind, position)
+	moby[mob].wait = wait
+	return mob
+end
+
 -- tyle o świecie musi wiedzieć GolemBrain
 local SWIAT_GOLEMA = { ground = Mapa.wysokosc, onMap = naMapie, gap = przeszkoda, hurt = zran }
+-- and BoneKingBrain; summon = one enemy comes out of the ground here, nil = no room
+local KING_WORLD = {
+	ground = Mapa.wysokosc, hurt = zran,
+	summon = function(kind, x, z)
+		local margin = M.RODZAJE[kind].rozmiar / 2 + 1
+		if M.liczba() >= M.MAX_MOBOW or not naMapie(x, z, margin) or not wolneOdPrzeszkod(x, z, margin) or not bezUrwiska(x, z, margin) then
+			return nil
+		end
+		return stworz(kind, Vector3.new(x, 0, z))
+	end,
+	alive = function(mob)
+		return moby[mob] ~= nil
+	end,
+}
 
 ---------------------------------------------------------------- pętla
 -- pismo trudności: o taką część więcej mobów i szybciej (atrybut Difficulty, liczy go SSS.PlayerStats)
@@ -1178,7 +1221,7 @@ local function krok(dt)
 			px = math.clamp(poz.X, MAPA_OD + promien, MAPA_DO - promien),
 			pz = math.clamp(poz.Z, MAPA_OD + promien, MAPA_DO - promien),
 		}
-		if d.wychodzi and d.wychodziStart and czasSerwera >= d.wychodziStart + WYCHODZENIE.CZAS then
+		if d.wychodzi and d.wychodziStart and czasSerwera >= d.wychodziStart + (r.wychodzenie or WYCHODZENIE.CZAS) then
 			d.wychodzi, d.wychodziStart = false, nil
 			d.lagodnieDo = teraz + 2 -- mógł wyjść tuż obok innych mobów: rozsuwa się łagodnie
 		end
@@ -1226,6 +1269,9 @@ local function krok(dt)
 			d.daleko = true
 			d.akcja = nil
 			d.golem = nil
+			if d.king then
+				BoneKingBrain.leave(d, r, idMoba(d))
+			end
 			d.kierunek = kierunek
 			d.nastepnyKierunek = teraz + M.CO_ILE_DALEKO * (0.8 + math.random() * 0.4)
 			d.szybko = odl > M.ZASIEG_SZYBKO -- bardzo daleko: szybciej, żeby dogonił gracza
@@ -1255,7 +1301,17 @@ local function krok(dt)
 					d.lagodnieDo = teraz + 1 -- kończy skok: rozsuwa te, na których wyląduje
 				end
 			end
-			local dalej = poz + naprzod * (e.predkosc or r.predkosc) * dt
+			local pace = e.predkosc or r.predkosc
+			if r.king then
+				if not frozen or d.king and d.king.attack then
+					-- he goes in pulls: `pace` changes all the time, but around rocks and up walls he goes with his usual speed
+					naprzod, pace, e.patrz = BoneKingBrain.step(d, r, idMoba(d), najblizszy, odl, kierunek, dt, gracze, KING_WORLD)
+					e.kierunek = naprzod
+				else
+					BoneKingBrain.hold(d, idMoba(d))
+				end
+			end
+			local dalej = poz + naprzod * pace * dt
 			e.x, e.z = dalej.X, dalej.Z
 
 			-- dotyk gracza: rani od razu, bez animacji, ale tylko przy prawdziwym dotknięciu: bryła moba styka się

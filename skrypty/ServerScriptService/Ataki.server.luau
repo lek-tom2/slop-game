@@ -877,14 +877,16 @@ local function hitboxShapes()
 	end
 	return { enemies = enemies, player = Moby.HITBOX.player, rib = Moby.HITBOX.rib }
 end
--- and the circle of a golem's slam at the moment GolemBrain checks who is inside
-require(script.Parent:WaitForChild("GolemBrain")).onStrike = function(middle, reach, height)
+-- and the circle of a slam of a golem or the Bone King, at the moment the server checks who is inside
+local function onStrike(middle, reach, height)
 	for _, g in Players:GetPlayers() do
 		if g:GetAttribute("Admin_Hitboxes") then
 			admin:FireClient(g, "slam", middle, reach, height)
 		end
 	end
 end
+require(script.Parent:WaitForChild("GolemBrain")).onStrike = onStrike
+require(script.Parent:WaitForChild("BoneKingBrain")).onStrike = onStrike
 
 -- skrzynka z panelu: tuż przy graczu, najlepiej przed nim i na tej samej wysokości, zamkiem do niego
 local function skrzynkaObok(g)

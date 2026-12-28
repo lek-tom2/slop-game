@@ -1,0 +1,208 @@
+--!strict
+-- ServerScriptService.BoneKingBrain: what the boss Bone King does. He pulls himself to the nearest player with his left hand, cuts
+-- with the sword (a part of a circle in front of him), slams the ground (a circle under the hand) and calls skeletons.
+-- He can be hit all the time, also while he comes out of the ground. SSS.Moby calls step() every frame for every king near a player
+-- (not in a pause), moves his body and sends its position. Only the server decides who is hurt; the numbers are in
+-- RS.BoneKingConfig (FIGHT). SSS.BoneKing.spawn makes one.
+-- BoneKingMoves (enemy id, animation of RS.BoneKingMotion, server time of its start, how many times faster) tells the players what to
+-- draw (StarterPlayerScripts.BoneKings). It goes out only when the animation changes.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS:WaitForChild("BoneKingConfig")) :: any
+local Motion = require(RS:WaitForChild("BoneKingMotion")) :: any
+local C = Config.FIGHT
+
+local moves: any = RS:FindFirstChild("BoneKingMoves") or Instance.new("RemoteEvent")
+moves.Name = "BoneKingMoves"
+moves.Parent = RS
+
+local FEET = 3 -- HumanoidRootPart of a standing player above the ground
+local NATURAL = Config.CRAWL_STRIDE * Config.SCALE / Config.CRAWL_CYCLE -- average speed of the animation Crawl, studs per second
+local CLOSE, AWAY = 1.2, 5 -- stops this near a player, and crawls again when he is this far (from the side of the body)
+
+local Brain = {}
+-- BETA, for HITBOXES in the admin panel (SSS.Ataki), like in GolemBrain: the circle of the slam when it is checked
+Brain.onStrike = nil :: any
+
+local function turn(from: number, to: number, limit: number): (number, number)
+	local off = (to - from + math.pi) % (2 * math.pi) - math.pi
+	return from + math.clamp(off, -limit, limit), math.abs(off)
+end
+
+-- a new animation: he and the players start it together
+local function play(g: any, id: number, clip: string, rate: number)
+	g.clip, g.rate, g.time = clip, rate, 0
+	moves:FireAllClients(id, clip, workspace:GetServerTimeNow(), rate)
+end
+
+-- where the circle or the part of a circle has its middle
+local function middle(d: any, a: any, forward: Vector3, scale: number): (number, number)
+	local ahead, side = (a.forward or 0) * scale, (a.side or 0) * scale
+	return d.x + forward.X * ahead - forward.Z * side, d.z + forward.Z * ahead + forward.X * side -- his right is forward x up
+end
+
+local function minions(g: any, world: any): number
+	for i = #g.minions, 1, -1 do
+		if not world.alive(g.minions[i]) then
+			table.remove(g.minions, i)
+		end
+	end
+	return #g.minions
+end
+
+-- an attack for this distance, or nil when none would make sense from here
+local function choose(d: any, r: any, g: any, target: any, distance: number, forward: Vector3, world: any): any
+	local level = world.ground(d.x, d.z)
+	if math.abs(d.dol - level) > 1 then
+		return nil -- stands on a rock or a ruin
+	end
+	local p = target.hrp.Position
+	local sameLevel = math.abs(world.ground(p.X, p.Z) - level) <= C.LEVEL
+	local fits = {}
+	for _, a in C.ATTACKS do
+		if distance < a.from * r.skala or distance > a.to * r.skala then
+			continue
+		end
+		if a.kind then
+			if g.calm <= 0 and a.count > 0 and minions(g, world) <= a.most then
+				table.insert(fits, a)
+			end
+		elseif sameLevel then
+			local x, z = middle(d, a, forward, r.skala)
+			if not a.forward then -- the cut: the ground in the middle of it
+				x, z = d.x + forward.X * a.radius * r.skala / 2, d.z + forward.Z * a.radius * r.skala / 2
+			end
+			if math.abs(world.ground(x, z) - level) <= C.FLAT then
+				table.insert(fits, a)
+			end
+		end
+	end
+	local last = #fits > 1 and table.find(fits, g.last)
+	if last then
+		table.remove(fits, last)
+	end
+	return if #fits > 0 then fits[math.random(#fits)] else nil
+end
+
+local function strike(d: any, r: any, a: any, forward: Vector3, players: { any }, world: any)
+	local x, z = middle(d, a, forward, r.skala)
+	local level, radius = world.ground(d.x, d.z), a.radius * r.skala
+	for _, target in players do
+		local p = target.hrp.Position
+		local way = Vector3.new(p.X - x, 0, p.Z - z)
+		local ground = world.ground(p.X, p.Z)
+		local inside = way.Magnitude <= radius and math.abs(ground - level) <= C.LEVEL and p.Y - FEET - ground <= a.over
+		if inside and a.angle and way.Magnitude > 1 then
+			inside = way.Unit:Dot(forward) >= math.cos(math.rad(math.min(a.angle, 360) / 2))
+		end
+		if inside then
+			world.hurt(target, a.damage, Vector3.new(d.x, d.dol, d.z), true)
+		end
+	end
+	if Brain.onStrike and not a.angle then
+		Brain.onStrike(Vector3.new(x, level, z), radius, FEET + a.over)
+	end
+end
+
+local function summon(d: any, r: any, a: any, g: any, forward: Vector3, world: any)
+	local start = math.atan2(forward.Z, forward.X)
+	for i = 1, a.count do
+		-- a few places next to the right one, when there is a tree or a wall
+		for _, try in { { 0, 1 }, { 0.3, 1 }, { -0.3, 1 }, { 0, 1.35 }, { 0.3, 1.35 }, { -0.3, 1.35 } } do
+			local angle, far = start + (i - 0.5) / a.count * 2 * math.pi + try[1], a.radius * r.skala * try[2]
+			local one = world.summon(a.kind, d.x + math.cos(angle) * far, d.z + math.sin(angle) * far)
+			if one then
+				table.insert(g.minions, one)
+				break
+			end
+		end
+	end
+	g.calm = a.pause
+end
+
+-- d = the enemy in SSS.Moby (his own state is in d.king), r = his kind in Moby.RODZAJE, toPlayer = flat direction to the nearest one.
+-- world = { ground(x, z), hurt(target, damage, from, always), summon(kind, x, z) -> enemy or nil, alive(enemy) }
+-- Returns the direction and speed of the step and where he faces.
+function Brain.step(d: any, r: any, id: number, target: any, distance: number, toPlayer: Vector3, dt: number, players: { any }, world: any): (Vector3, number, Vector3)
+	local g = d.king
+	if not g then
+		g = { yaw = math.atan2(toPlayer.X, toPlayer.Z), rest = C.FIRST_REST + (d.wait or 0), calm = 0, minions = d.minions or {}, clip = "", time = 0, rate = 1 }
+		d.wait, d.minions = nil, g.minions -- the skeletons are still his when he comes back from far away
+		d.king = g
+	end
+	g.time += dt
+	g.calm -= dt
+	local wanted = if distance > 0.1 then math.atan2(toPlayer.X, toPlayer.Z) else g.yaw
+
+	local a = g.attack
+	if a then
+		local t = g.time * g.rate
+		if t < a.lock then
+			g.yaw = turn(g.yaw, wanted, math.rad(C.TURN_ATTACK) * dt)
+		end
+		local forward = Vector3.new(math.sin(g.yaw), 0, math.cos(g.yaw))
+		if not g.hit and g.time >= a.hit / g.rate + C.VIEW_DELAY then
+			g.hit = true
+			if a.kind then
+				summon(d, r, a, g, forward, world)
+			else
+				strike(d, r, a, forward, players, world)
+			end
+		end
+		if t >= a.finish and g.hit then
+			g.attack = nil
+			g.rest = a.rest[1] + math.random() * math.max(0, a.rest[2] - a.rest[1])
+		end
+		return Vector3.zero, 0, forward
+	end
+
+	local off
+	g.yaw, off = turn(g.yaw, wanted, math.rad(C.TURN) * dt)
+	g.rest -= dt
+	local forward = Vector3.new(math.sin(g.yaw), 0, math.cos(g.yaw))
+	if g.rest <= 0 and off <= math.rad(C.AIM) and d.vy == 0 and not d.wspinaSie then
+		a = choose(d, r, g, target, distance, forward, world)
+		if a then
+			g.attack, g.last, g.hit = a, a, false
+			play(g, id, a.clip, C.ATTACK_SPEED)
+			return Vector3.zero, 0, forward
+		end
+	end
+	local side = distance - r.rozmiar / 2
+	if r.predkosc <= 0 or side <= (if g.clip == "Crawl" then CLOSE else AWAY) and not d.wspinaSie then
+		if g.clip ~= "Idle" then
+			play(g, id, "Idle", 1)
+		end
+		return Vector3.zero, 0, forward
+	end
+	local rate = r.predkosc / (NATURAL * r.skala)
+	if g.clip ~= "Crawl" or math.abs(rate - g.rate) > 0.001 then
+		play(g, id, "Crawl", rate)
+		return forward, 0, forward
+	end
+	-- exactly as far as the hand in the animation pulls him
+	local way = Motion.crawled(g.time * rate) - Motion.crawled(math.max(0, g.time - dt) * rate)
+	return forward, if dt > 0 then way * Config.SCALE * r.skala / dt else 0, forward
+end
+
+-- FREEZE MOBS: he stands
+function Brain.hold(d: any, id: number)
+	local g = d.king
+	if g and g.clip ~= "Idle" then
+		play(g, id, "Idle", 1)
+	end
+end
+
+-- too far from everybody: SSS.Moby moves him evenly, so he just crawls on
+function Brain.leave(d: any, r: any, id: number)
+	local g = d.king
+	d.king = nil
+	if g.clip ~= "Crawl" then
+		play(g, id, "Crawl", r.predkosc / (NATURAL * r.skala))
+	end
+end
+
+function Brain.died(id: number)
+	moves:FireAllClients(id, "Death", workspace:GetServerTimeNow(), 1)
+end
+
+return Brain

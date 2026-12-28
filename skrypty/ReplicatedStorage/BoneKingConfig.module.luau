@@ -1,5 +1,5 @@
 --!strict
--- ReplicatedStorage.BoneKingConfig: numbers of the boss Bone King. The numbers of his fight will come here too.
+-- ReplicatedStorage.BoneKingConfig: numbers of the boss Bone King. The fight is in FIGHT.
 -- Places are in the units of the design, he looks at +Z there (BoneKingView turns him to -Z).
 local function v(x: number, y: number, z: number): Vector3
 	return Vector3.new(x, y, z)
@@ -10,6 +10,56 @@ return {
 	CRAWL_CYCLE = 1.4, -- seconds between two grips of the hand
 	CRAWL_STRIDE = 4.2, -- units he moves with one grip (12.2 studs)
 	ROCKS_HEIGHT = 1.96, -- how deep the stones around him hide before he comes out
+
+	-- The fight. Studs and seconds. Read by the server (SSS.Moby, SSS.BoneKingBrain) and by StarterPlayerScripts.BoneKings.
+	-- All numbers are our proposal, most of them are the ones of the golem (GolemConfig).
+	FIGHT = {
+		HEALTH = 600, -- three golems; grows with the time of the run like for every enemy
+		SPEED = 8.7, -- average, he goes in pulls (one grip is 12.2 studs in 1.4 s); a player runs 16.7
+		TOUCH_DAMAGE = 10,
+		TOUCH_PAUSE = 1.5,
+		BODY = 17.6, -- width for collisions
+		HEIGHT = 10, -- of the box that weapons aim at; he is taller
+		TALL = 27, -- how high he looks: damage numbers stand above that
+		MAX_ALIVE = 10,
+		EMERGE = 5.2, -- the length of the animation Emerge: change them together
+
+		ATTACK_SPEED = 1,
+		FIRST_REST = 1.5, -- no attack so long after he came out
+		NEXT_KING = 0.8, -- every further king waits so much longer with his first attack
+		TURN = 90, -- degrees per second while crawling
+		TURN_ATTACK = 60, -- and at the beginning of an attack, until lock
+		AIM = 25, -- attacks only when he faces the player this closely (degrees)
+		LEVEL = 12, -- hurts players standing at most so much higher or lower
+		FLAT = 3, -- cuts and slams only where the ground is this flat
+		VIEW_DELAY = 0.1, -- players see enemies this much later than the server (OPOZNIENIE in MobyWidok)
+
+		-- clip = animation in BoneKingMotion; from, to = distance to the player at which it can start; rest = crawls so long after it.
+		-- The red place is seen from `show` to `hit`; lock = from then on he does not turn any more. show, lock, hit and finish are
+		-- moments of the animation: change them only together with it. over = feet so high above the ground are safe
+		ATTACKS = {
+			{
+				name = "SWORD SLASH", clip = "Slash", damage = 35, from = 0, to = 32,
+				radius = 35, angle = 130, -- a part of a circle around him; degrees
+				over = 14, -- a jump does not save
+				show = 0.1, lock = 0.8, hit = 1.55, finish = 3.4, rest = { 2, 3 },
+			},
+			{
+				name = "HAND SLAM", clip = "Slam", damage = 40, from = 0, to = 32,
+				radius = 15, forward = 17, side = -7, -- a circle under his left hand
+				over = 4, -- a jump at the right moment saves
+				show = 0.1, lock = 0.8, hit = 1.5, finish = 3.2, rest = { 2, 3 },
+			},
+			{
+				name = "SUMMON SKELETONS", clip = "Summon", from = 0, to = 120,
+				kind = "Szkielet", count = 5,
+				radius = 20, -- they come out on a circle around him
+				most = 4, -- not while more of his skeletons than that are alive
+				pause = 20, -- not again for so many seconds
+				lock = 0.4, hit = 1, finish = 3.6, rest = { 2, 3 },
+			},
+		},
+	},
 
 	PIVOT = { -- where every bone turns
 		body = v(0, 0, -0.5), ribL = v(0.1, 2.8, -0.7), ribR = v(-0.1, 2.8, -0.7), cape = v(0, 5, -0.75), heart = v(0, 2.7, 0.1),
