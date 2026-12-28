@@ -39,8 +39,8 @@ local MODELS: { [string]: any } = {
 	},
 	-- it spins clockwise, and the light follows its left point
 	MoonBlade = {
-		mesh = 0, picture = 0, glow = 0, middle = Vector3.new(0.0067, 0, -0.5335),
-		trail = { picture = 0, from = Vector3.new(-2.19, 0, 2.29), to = Vector3.new(-1.57, 0, 1.79), time = 0.15, flat = true },
+		mesh = 118743657862693, picture = 101110634236499, glow = 82480343984097, middle = Vector3.new(0.0067, 0, -0.5335),
+		trail = { picture = 114269852821410, from = Vector3.new(-2.19, 0, 2.29), to = Vector3.new(-1.57, 0, 1.79), time = 0.15, flat = true },
 	},
 	-- halves of killed enemies: they get the picture of the living one. whole = height of the mesh before it was cut
 	SlimeTop = { mesh = 122843747679513, middle = Vector3.new(-0.0036, 0.3459, 0.0172), whole = 1.7767 },
@@ -61,7 +61,7 @@ local PICTURES = {
 	ClockWave = { picture = 110960444217465, size = 27.2, cell = 64, columns = 4, sides = { "Top" } },
 	ClockFade = { picture = 74833856349072, size = 24, cell = 256, columns = 2, sides = { "Top" } },
 	Acid = { picture = 96085028132438, size = 17.2, cell = 64, columns = 4, sides = { "Top" } }, -- puddle: 0-7 bubbles, 8-13 falls apart, 16-23 the wave
-	MoonWave = { picture = 0, size = 12, cell = 48, columns = 4, sides = { "Top" } },
+	MoonWave = { picture = 131625973860332, size = 12, cell = 48, columns = 4, sides = { "Top" } },
 }
 -- What rolls over the ground and tears it up: a strip that stays where it was drawn. The picture repeats after `long` studs.
 local TRACKS = {
