@@ -1063,6 +1063,7 @@ local function losujGracza(gracze)
 end
 
 local spawner = MobSpawner.new()
+M.extraGolems = 0 -- o tyle więcej golemów przychodzi o każdej ich porze (razem żyje najwyżej maxNaraz); po śmierci wszystkich znowu 0
 
 M.pauza = false -- true = moby stoją (np. gdy gracz wybiera kartę)
 
@@ -1090,6 +1091,7 @@ local function krok(dt)
 		siatkaMobow = nil
 		czasStartu = os.clock()
 		spawner = MobSpawner.new()
+		M.extraGolems = 0
 		return
 	end
 	PlayerShield.step(dt)
@@ -1121,6 +1123,7 @@ local function krok(dt)
 				return pojaw(rodzaj, losujGracza(gracze))
 			end,
 			looks = #GolemConfig.LOOKS,
+			golems = 1 + M.extraGolems,
 			golem = function(look)
 				return ileRodzaju("Golem") < (M.RODZAJE.Golem.maxNaraz or math.huge) and pojaw("Golem", losujGracza(gracze), look)
 			end,
