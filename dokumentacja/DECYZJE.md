@@ -14,6 +14,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 ## Wrogowie
 
 - Tylko zielony slime, klasyczny szkielet, mumia, wojownik i golem. Inne slime'y i boss zostały usunięte.
+- Wojownik (szkielet z mieczem i tarczą) na razie nie pojawia się sam: ma `waga = 0` w `Moby.RODZAJE` (właściciel, 28.12.2026, nie wie jeszcze, czy zostanie). Model, kod i animacje zostają. Żeby wrócił, wpisz znowu `waga = 15`. Przycisk WARRIOR w panelu admina dalej go stawia.
 - Golem walczy w grze razem z innymi wrogami. Są dwa modele, 1 i 5, losowane przy każdym pojawieniu. Modele 1A, 1B, 1C, 1D i 5A zostały odrzucone 25.12.2026 i nie wracają. Ma swoje animacje chodu, uderzenia w ziemię i skoku z uderzeniem oraz pikselowy pył i iskry. Odłamki skał przy uderzeniu zostały odrzucone. Zastąpił ciemnoszarego, omszałego golema z panelu admina, który nie ma wracać do gry.
 - Atak wręcz: bez animacji, obrażenia od razu, mob się nie zatrzymuje. Powód: właściciel chce natychmiastowych obrażeń. Dotyczy też przyszłych wrogów. Wyjątek: uderzenia golema w ziemię mają animacje i ranią dopiero, gdy pięści trafią w ziemię.
 - Obrażenia wręcz tylko przy prawdziwym dotknięciu, nie z odległości.
@@ -169,6 +170,11 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Zamiast muru na brzegu są góry i niewidzialna ściana. Poprzednia mapa jest zachowana w `ServerStorage.MapaZMurem` i ma tam zostać.
 - Mgła wokół gracza, na testach od 24.12.2026: do około 200 studsów czysto, potem stopniowo gęstnieje, od 384 nic nie widać. Od 480 ozdoby i skrzynki nie są rysowane i nie rzucają cienia; te 96 studsów zapasu jest na szybki bieg. Mgłę da się wyłączyć w panelu admina.
 - Mgła jest błękitna od 25.12.2026. Właściciel wybrał ją z pięciu pokazanych wersji (pozostałe: poranna, lawendowa, nocna i pikselowe chmury na błękitnej) i chciał ładniejszego przejścia między lekką a pełną mgłą. Dlatego lekka zaczyna się wcześniej, od 200 studsów zamiast 290; ta liczba to propozycja, jeszcze nie zatwierdzona.
+
+## Złote monety
+
+- Z zabitego moba wylatuje złoto i leci do gracza (właściciel, 28.12.2026). Z pięciu propozycji wybrał fontannę, z monetami o połowę mniejszymi niż na podglądzie. Odrzucone: wężyk, wybuch, orbita i duża moneta.
+- Monety są tylko obrazem. Ile ich wylatuje z którego moba, że widzi je tylko zabijający i że nie mają dźwięku, to nasze założenia.
 
 ## Odrzucone wcześniej
 

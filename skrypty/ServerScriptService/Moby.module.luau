@@ -71,7 +71,8 @@ M.RODZAJE = {
 		golem = true, ciezki = true, bezWchodzenia = true, maxNaraz = GolemConfig.MAX_ALIVE, maxLosowo = GolemConfig.MAX_RANDOM,
 	},
 	Wojownik = {
-		wzor = "Wojownik", hp = 45, predkosc = 10, obrazenia = 12, rozmiar = 3.2, kolor = Color3.fromRGB(156, 141, 108), od = 0, waga = 15, przerwa = 1.25,
+		-- waga 0: na razie nie pojawia się sam (Tomek, 28.12.2026, nie wie, czy zostanie); żeby wrócił, wpisz znowu 15
+		wzor = "Wojownik", hp = 45, predkosc = 10, obrazenia = 12, rozmiar = 3.2, kolor = Color3.fromRGB(156, 141, 108), od = 0, waga = 0, przerwa = 1.25,
 	},
 }
 -- Wszystkie moby są MOB_SCALE razy większe od swoich brył i chodzą MOB_SPEED razy szybciej (życzenie Tomka: 2 i 2).

@@ -130,6 +130,13 @@ function MODULES.Kulki()
 		upusc = function() end,
 	}
 end
+function MODULES.GoldCoins()
+	return {
+		drop = function(player, position, count)
+			table.insert(world.coins, { player = player, position = position, count = count })
+		end,
+	}
+end
 function MODULES.GolemBrain()
 	return {}
 end
@@ -165,7 +172,7 @@ local function freshWorld()
 		find[name] = remote(name)
 	end
 	workspace = realInstance.new("Folder")
-	world = { time = 0, enemies = {}, players = {} }
+	world = { time = 0, enemies = {}, players = {}, coins = {} }
 	SERVICES.Players = { PlayerAdded = signal(), PlayerRemoving = signal(), GetPlayers = function() return table.clone(world.players) end }
 	SERVICES.RunService = { Heartbeat = signal(), IsStudio = function() return true end }
 	SERVICES.DataStoreService = { GetDataStore = function() error("not allowed in a test") end }

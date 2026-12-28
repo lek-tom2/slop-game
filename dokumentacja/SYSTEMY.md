@@ -44,7 +44,7 @@ Wszystkie moby są 2 razy większe od swoich brył i chodzą 2 razy szybciej (`M
 | `Kulak` | zielony slime | 10 | 18 | 5 | 50 | 1 | 1 |
 | `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 16 | 6 | 20 | 2 | 2 |
 | `Mumia` | mumia | 30 | 13 | 10 | 15 | 3 | 3 |
-| `Wojownik` | szkielet wojownik | 45 | 20 | 12 | 15 | 4 | 4 |
+| `Wojownik` | szkielet wojownik | 45 | 20 | 12 | 0 (wyłączony, było 15) | 4 | 4 |
 | `Golem` | golem, jeden z dwóch modeli | 200 | 6 | 10 za dotyk, 35 i 40 za uderzenia | 2 | 25 | 25 |
 
 Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP` i `GOLD` w `BalanceConfig`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Golem pojawia się od 60 sekundy, pozostałe rodzaje od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`. Ta liczba i tempo fal są w `BalanceConfig.WAVES`.
@@ -208,6 +208,15 @@ Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).
 - Exp dostaje ten, kto zebrał, a nie ten, kto zabił.
 - Gdy mob zostawia kilka kryształków (pismo Exp zabójcy), każdy ma cały exp moba, a następne leżą 2 studsy od pierwszego.
 
+### GoldCoins (złote monety)
+
+Z zabitego moba wyskakują monety, odbijają się raz od ziemi i lecą do gracza, który go zabił. To sam obraz: złoto dolicza `Ataki` od razu przy zabiciu, a liczba monet nie jest liczbą złota.
+
+- `GoldCoins.drop(gracz, miejsce, ile)` wypuszcza monety z dowolnego miejsca, nie tylko z moba. Czwarty argument to wysokość, od której się odbijają, gdy nie jest to ziemia mapy. Złoto dodaje ten, kto to woła.
+- Widzi je tylko ten gracz. Serwer wysyła wszystkie wyrzuty z klatki w jednej wiadomości, po 9 bajtów na wyrzut. Zgubiony pakiet to tylko kilka monet, których nie widać.
+- Najwyżej 60 monet naraz, na dotyku 30. Od połowy limitu z każdego miejsca wylatuje połowa. Bez cieni i bez dźwięku.
+- Wszystkie liczby są w `GoldCoinsConfig`, ruch w `CoinFountain`, a rysuje je `GoldCoinsView`. W pauzie monety stoją.
+
 ### DamageNumbers (liczby obrażeń)
 
 Liczba wyskakuje nad trafionym mobem i nad graczem, którego coś zraniło. Moduł sam nic nie liczy. Mówi mu o tym `Moby` w dwóch miejscach, przez które przechodzą wszystkie obrażenia: w `Moby.obrazenia` i w `zran`. Nowa broń ani nowy atak moba nie potrzebują więc nic dodatkowego.
@@ -225,6 +234,7 @@ Liczba wyskakuje nad trafionym mobem i nad graczem, którego coś zraniło. Modu
 | `GolemView` | Dokłada golemom model, animacje, pył, iskry i biały błysk po trafieniu. Tempo chodu wynika z prawdziwej prędkości golema, a atak rusza 0,1 s po serwerze, tak jak cały widok mobów. Pył i iskry wychodzą przy znaczniku `Uderzenie` w animacji. Gdy `MobyWidok` schowa bryłę golema za mgłą, `GolemView` chowa z nią cały model, a chód stoi. Nowy mob z własnym modelem musi robić tak samo. |
 | `MobyAnimacje` | Rusza kośćmi szkieletów i mumii oraz zielonego slime'a, który zamiast chodzić skacze (pozy z `SlimeHop`). Wszystkie moby jednego rodzaju są w tej samej chwili kroku. Kopia z atrybutem `Wychodzi` (wychodzi z ziemi) nie chodzi. W pełnej mgle i za nią (od `MapConfig.FOG_FULL` studsów od gracza) kończyny stoją. Tempo kroku liczy się samo z atrybutów wzoru `Predkosc` i `Scale` oraz z długości kroku (`KROK`), więc zmiana prędkości albo rozmiaru moba niczego tu nie wymaga. |
 | `KulkiWidok` | Rysuje kryształki i ich łączenie (`CrystalMerge`). Gdy kryształek doleci do tego gracza, gra dźwięk (`CrystalSound`). |
+| `GoldCoinsView` | Rysuje złote monety, które lecą do tego gracza (`GoldCoins`), i złote piksele, gdy dolecą. Monety wracają do użycia. |
 | `Movement` | Ruch gracza: ślizg (Ctrl albo C), bunnyhop na wyczucie, lot, dodatkowe skoki, własna grawitacja gracza. Opis niżej. |
 | `MouseCamera` | Mysz obraca kamerę cały czas, bez prawego przycisku. Kursor wraca przy kartach i oknie skrzyni (atrybut `Choosing`), podczas pisania na czacie oraz po naciśnięciu M, na przykład żeby kliknąć ADMIN. Ustawia też widok z Megabonka: pole widzenia 85°, 21 studsów odległości na start, punkt patrzenia 7,5 studsa nad stopami i krótkie ugięcie przy lądowaniu. Obrót jest bardzo lekko wygładzony: widok jest za myszą o `CAMERA_DELAY` (0,03 s), tak samo przy każdej liczbie klatek. Wymaga ustawień miejsca, których skrypt nie może zmienić: w `StarterPlayer` wyłączone `EnableMouseLockOption`, a `DevTouchCameraMovementMode` i `DevComputerCameraMovementMode` na `Classic` (tryb Follow sam obraca kamerę, a to dawałoby prędkość za darmo; wygładzanie też jest zrobione pod Classic). |
 | `MobyHUD` | Górny pasek: czas, złoto, zabite moby, cena następnej skrzyni, level i exp. |
@@ -295,6 +305,8 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - `OknoSkrzyni`: okno otwierania skrzyni z animacją: trzęsienie, wybuch wieka, awans rzadkości od Common do wylosowanej, odsłona. Czasy faz są w tabeli `TIMES` na górze pliku, zmierzone w dźwiękach otwierania (każda rzadkość ma inne), więc zmieniaj je razem z dźwiękami. Kliknięcie, dotyk i `ster.skip()` od razu pokazują przedmiot. Pod nim są REMOVE i TAKE, takie jak pod kartami. Po REMOVE przedmiot dostaje czerwony krzyżyk i rozpada się na piksele, a wybór idzie do serwera dopiero wtedy (`REMOVED`), bo od tej chwili gra rusza dalej. `ster.update(item, note)` pokazuje nowy stan przycisku przy tym samym przedmiocie, na przykład po zakupie. Zdarzenia po OPEN są dodawane przez `at(czas, funkcja)`. Dźwięki są w tabeli `M.DZWIEKI`: `beforeOpen` od pokazania okna do OPEN (raz w całości, potem w pętli od `loopFrom`), `open1`-`open4` od OPEN, `itemLoop` w pętli, dopóki widać przedmiot. Po REMOVE / TAKE wszystko milknie w `CLOSE_FADE`, a same przyciski nie mają dźwięku. `beforeOpen` i `open1`-`open4` to fragmenty jednego wgranego pliku (`region`, w sekundach), bo Roblox ogranicza liczbę wgrań. Fragment musi mieć ustawione `TimePosition` na swój początek, inaczej dźwięk, który się jeszcze wczytuje, rusza od początku pliku. `M.preload()` zostawia w `SoundService` po jednym dźwięku z każdego pliku, bez tego każdy nowy spóźnia się o około 0,4 s.
 - `ItemIcons` (beta): emotki zamiast grafik przedmiotów i ich pikselowe sylwetki, z których powstaje obwódka w kolorze rzadkości (`UIStroke` nie rysuje się wokół emotek). Nowa emotka wymaga też wpisu w `SILHOUETTES`, inaczej nie ma obwódki. Przedmiot z ustawionym `icon` w `BalanceConfig.ITEMS` pokazuje obrazek po wylosowaniu, bez obwódki.
 - `CrystalSound`: dźwięk zbierania kryształków, słyszy go tylko zbierający. Przy zbieraniu pod rząd ton rośnie, a po 0,8 s przerwy zaczyna od początku. Fioletowy kryształek gra dwoma głosami, czerwony czterema. Najwyżej około 20 kryształków na sekundę ma dźwięk, nadmiar czeka do 0,58 s albo milczy (exp liczy się zawsze). Głośność: `M.VOLUME`.
+- `GoldCoinsConfig`: ile monet z którego moba, limity i wszystkie liczby ich ruchu.
+- `CoinFountain`: sam ruch monet, bez wiedzy, skąd są i kto je rysuje.
 - `CrystalMerge`: dwie animacje, w których jeden kryształek wlatuje w drugi, i losowanie między nimi. Każda to jeden wpis w `ANIMATIONS`: ile trwa i jak rysować oba kryształki oraz piksele w danej chwili. Piksele widać do 120 studsów od kamery.
 - `RuchMobow`: dane animacji. Plik tworzy `tekstury/generuj_ruch.pl`, nie poprawiaj go ręcznie.
 - `SlimeHop`: skok zielonego slime'a, czyli wysokość, spłaszczenie, pochylenie i długość jednego skoku (`STEP`; tempo wychodzi z niej i z prędkości moba). Skacze tylko obraz: dla serwera, zderzeń i hitboxów slime cały czas stoi na ziemi. Każdy punkt siatki wisi naraz na czterech kościach, rogach ostrosłupa `CORNERS`, dlatego cztery kości wystarczają na rozciąganie i pochylanie całego ciała. Liczby można zmieniać od razu, ale po zmianie `CORNERS` trzeba zrobić nową siatkę (`budowanie/SlimeBones.build.luau`).
@@ -316,6 +328,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 | `BalanceEvents` | w obie strony | panel balansu (beta): lista liczb i zmiany, tworzone przy starcie gry |
 | `WeaponEvents` | serwer do klienta | początek ataku broni, który trzeba narysować: czyj, gdzie, w którą stronę, jak duży i jak długi, oraz dalszy los shurikenów, kart i naboi w locie (`Flying`), tworzone przy starcie gry |
 | `DamageNumbers` (Unreliable) | serwer do klienta | ile obrażeń zadał i dostał ten gracz, tworzone przy starcie gry |
+| `GoldCoins` (Unreliable) | serwer do klienta | skąd i ile monet wylatuje do tego gracza, tworzone przy starcie gry |
 
 Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `Shield`, `MaxShield`, `Difficulty`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Loadout`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina. `ReplicatedStorage.BalanceShared` (Configuration, tworzona przy starcie gry) ma po jednym atrybucie na każdą zmienioną liczbę, którą czytają też skrypty graczy.
 
@@ -327,7 +340,7 @@ Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 - `ReplicatedStorage.GolemModels`: dwa modele golema z kośćmi, animacjami, pyłem i iskrami. Razem z bryłą `Moby.Golem` robi je `budowanie/GolemEnemy.build.luau` z pełnowymiarowych modeli w `ServerStorage.GolemyAnimowane`. Animacje WALK, GROUND SLAM i LEAP SLAM: Golem 1 ma 129699941194720, 100088740420972 i 119180710498843, a Golem 5 ma 102321797328613, 81245853920282 i 132419030944408.
 - `ReplicatedStorage.WeaponMeshes`: kosa, tarcza i wskazówki zegara, dzida, shuriken i karta ze swoimi smugami (`Trail`), potka i jej szkło, kamień i jego ślad na ziemi, rewolwer z osobnym bębenkiem i kurkiem, nabój ze smugą, bumerang ze smugą, połówki czterech mobów i płaskie obrazki smug i kałuży. Robi je `budowanie/WeaponMeshes.build.luau` z siatek i obrazków z grupy (numery są w tym skrypcie), można go uruchamiać ponownie.
 - `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w wersji 192 z historii miejsca, w `ServerStorage.KopiaBudowle` (później usuniętym).
-- `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25`.
+- `ReplicatedStorage`: RemoteEventy `LevelUp`, `Lup`, `Admin` oraz bryły `KrysztalExp`, `KrysztalExp5`, `KrysztalExp25` i `GoldCoin` (robi ją `budowanie/GoldCoin.build.luau`, nic nie jest wgrywane).
 - `ReplicatedStorage.MobyWychodzenie.Pyl`: ParticleEmitter z pikselowym pyłem (obrazek 136726216905675, ten sam co przy golemach z animacjami, tylko mniejszy, Lifetime 0,3-0,55 s). Bez niego moby wychodzą z ziemi bez pyłu.
 - `MaterialService`: warianty materiałów poniżej.
 

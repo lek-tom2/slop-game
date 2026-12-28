@@ -4,6 +4,7 @@
 #   testy/studio.sh Weapons > testy.luau   same bronie (SSS.Weapons)
 #   testy/studio.sh Ataki > testy.luau     cały skrypt SSS.Ataki z kartami, statystykami i panelem balansu
 #   testy/studio.sh WeaponsView > testy.luau  rysowanie broni: czy widać je tylko podczas ataku
+#   testy/studio.sh GoldCoins > testy.luau  złote monety: ruch, limity i wiadomość z serwera
 set -e
 cd "$(dirname "$0")/.."
 SSS=skrypty/ServerScriptService
@@ -37,9 +38,15 @@ local script = find :: any
 KONIEC
 if [ "$1" = Ataki ]; then
 	tr -d '\r' < testy/swiat.luau
-	for name in GolemConfig MovementConfig MobyWychodzenie; do module $name $RS/$name.module.luau; done
+	for name in GolemConfig MovementConfig MobyWychodzenie GoldCoinsConfig; do module $name $RS/$name.module.luau; done
 	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Balance; do module $name $SSS/$name.module.luau; done
 	module Ataki $SSS/Ataki.server.luau
+fi
+if [ "$1" = GoldCoins ]; then
+	for name in GoldCoinsConfig CoinFountain; do module $name $RS/$name.module.luau; done
+	module GoldCoins $SSS/GoldCoins.module.luau
+	tr -d "\r" < testy/GoldCoins.test.luau
+	exit
 fi
 module WeaponMotion $RS/WeaponMotion.module.luau
 if [ "$1" = WeaponsView ]; then
