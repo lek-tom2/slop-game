@@ -44,12 +44,16 @@ Wszystkie moby są 2 razy większe od swoich brył i chodzą 2 razy szybciej (`M
 | `Kulak` | zielony slime | 10 | 18 | 5 | 50 | 1 | 1 |
 | `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 16 | 6 | 20 | 2 | 2 |
 | `Mumia` | mumia | 30 | 13 | 10 | 15 | 3 | 3 |
+| `Spider` | czarna wdowa | 12 | 20 | 6 | 15 | 2 | 2 |
+| `Ghost` | zjawa | 20 | 15 | 8 | 12 | 3 | 3 |
+| `Grabber` | mimik z długimi rękami (Łapacz) | 45 | 15 | 12 | 10 | 4 | 4 |
+| `Hermit` | mimik z nogami i szczypcami (Pustelnik) | 70 | 11 | 14 | 8 | 5 | 5 |
 | `Wojownik` | szkielet wojownik | 45 | 20 | 12 | 0 (wyłączony, było 15) | 4 | 4 |
 | `Golem` | golem, jeden z dwóch modeli | 200 | 6 | 10 za dotyk, 35 i 40 za uderzenia | 0 (przychodzi o stałych porach) | 25 | 25 |
 
-Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP` i `GOLD` w `BalanceConfig`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Slime przychodzi od początku, szkielet od 1:00, mumia od 2:00 (`od`), a golem w 3:00 i 8:00. HP rośnie z czasem: `hp * (1 + sekundy / 180)`. Ta liczba i całe tempo są w `BalanceConfig.WAVES`.
+Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP` i `GOLD` w `BalanceConfig`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Slime przychodzi od początku, szkielet od 1:00, mumia od 2:00, pająk od 2:30, duch od 4:30, Łapacz od 5:30, Pustelnik od 6:30 (`od`), a golem w 3:00 i 8:00. HP rośnie z czasem: `hp * (1 + sekundy / 180)`. Ta liczba i całe tempo są w `BalanceConfig.WAVES`.
 
-- **Ile ich przychodzi** (`MobSpawner`, zasady z Megabonka 1.0.69): co sekundę przybywa punktów, na początku 1, a z każdą minutą o 0,5 więcej. Co 2 sekundy wszystkie punkty idą na grupę mobów. Slime kosztuje 1, szkielet 1,25, mumia 1,5, wojownik 2 (`koszt`). Jest też liczba mobów, które powinny żyć: 5 na początku i równo coraz więcej, do 205 w 10. minucie. Gdy tyle żyje, przybywa tylko 25% punktów. Kto szybko zabija, ma więc ciągle nowych, a kto nie zabija, nie jest zalany.
+- **Ile ich przychodzi** (`MobSpawner`, zasady z Megabonka 1.0.69): co sekundę przybywa punktów, na początku 1, a z każdą minutą o 0,5 więcej. Co 2 sekundy wszystkie punkty idą na grupę mobów. Slime kosztuje 1, szkielet 1,25, pająk 1,25, mumia i duch 1,5, Łapacz i wojownik 2, Pustelnik 2,5 (`koszt`). Jest też liczba mobów, które powinny żyć: 5 na początku i równo coraz więcej, do 205 w 10. minucie. Gdy tyle żyje, przybywa tylko 25% punktów. Kto szybko zabija, ma więc ciągle nowych, a kto nie zabija, nie jest zalany.
 - **Nowy rodzaj** przez pierwsze 30 sekund przychodzi sam, bez innych.
 - **Roje:** w 4:00 same slime'y, w 7:00 same mumie, 30 sekund, 5,5 moba na sekundę. **Golem** przychodzi w 3:00 (losowy: zwykły albo z mchem) i w 8:00 (zawsze ten drugi), a przez 20 sekund jest wtedy tylko 25% innych mobów. Po 10 minutach pory liczą się od nowa.
 - **Kilku graczy:** każdy następny to o 50% więcej mobów.
@@ -317,6 +321,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - `CoinFountain`: sam ruch monet, bez wiedzy, skąd są i kto je rysuje.
 - `CrystalMerge`: dwie animacje, w których jeden kryształek wlatuje w drugi, i losowanie między nimi. Każda to jeden wpis w `ANIMATIONS`: ile trwa i jak rysować oba kryształki oraz piksele w danej chwili. Piksele widać do 120 studsów od kamery.
 - `RuchMobow`: dane animacji. Plik tworzy `tekstury/generuj_ruch.pl`, nie poprawiaj go ręcznie.
+- `MobMoves`: chód pająka, ducha i obu mimików: 32 chwile jednego cyklu dla każdej kości (te same dane co na wystawie) i długość kroku (`step`). `MobyAnimacje` odtwarza je tak jak `SlimeHop`. Ci wrogowie nie mają połówek w `WeaponMeshes`, więc kosa, zegar i karty odrzucają ich w całości (`WHOLE` w `WeaponsView.Halves`).
 - `SlimeHop`: skok zielonego slime'a, czyli wysokość, spłaszczenie, pochylenie i długość jednego skoku (`STEP`; tempo wychodzi z niej i z prędkości moba). Skacze tylko obraz: dla serwera, zderzeń i hitboxów slime cały czas stoi na ziemi. Każdy punkt siatki wisi naraz na czterech kościach, rogach ostrosłupa `CORNERS`, dlatego cztery kości wystarczają na rozciąganie i pochylanie całego ciała. Liczby można zmieniać od razu, ale po zmianie `CORNERS` trzeba zrobić nową siatkę (`budowanie/SlimeBones.build.luau`).
 - `MobyWychodzenie`: liczby wychodzenia mobów z ziemi, wspólne dla `Moby` i `MobyWidok` (`CZAS`, `GLEBOKOSC`, `PRZESUW`, `TRZESIENIE_HZ`, ilość pyłu) i funkcja `przesuniecie(wiek, wysokosc, rozmiar, los)`: o ile mob jest pod ziemią i o ile w bok. Wzór może mieć atrybut `WysokoscWidoku`, gdy widoczny model jest wyższy niż bryła do zderzeń: wtedy chowa się na tę wysokość.
 - `MobCollision`: zderzenia gracza z mobami, opis przy `Movement`. Listę mobów daje mu `MobyWidok`. Kształty czyta z wzorów w `MobyWzory`: szerokość i ciężar z atrybutów `Promien` i `Ciezki`, które wpisuje `Moby`, a wysokość z `WysokoscWidoku` albo z wielkości bryły.
@@ -344,7 +349,7 @@ Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `Shield
 
 Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
-- `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem`, niewidoczna bryła do zderzeń. `Slime` robi `budowanie/SlimeBones.build.luau`: to siatka 135729340252293, czyli dawna 82173984265647 z dodanymi kośćmi do skoku.
+- `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem`, niewidoczna bryła do zderzeń. `Spider`, `Ghost`, `Grabber` i `Hermit` robi `budowanie/FourEnemies.build.luau` z modeli na wystawie (siatki 76337204113022, 90970304410439, 81335157414837, 127951917255959). `Slime` robi `budowanie/SlimeBones.build.luau`: to siatka 135729340252293, czyli dawna 82173984265647 z dodanymi kośćmi do skoku.
 - `ReplicatedStorage.GolemModels`: dwa modele golema z kośćmi, animacjami, pyłem i iskrami. Razem z bryłą `Moby.Golem` robi je `budowanie/GolemEnemy.build.luau` z pełnowymiarowych modeli w `ServerStorage.GolemyAnimowane`. Animacje WALK, GROUND SLAM i LEAP SLAM: Golem 1 ma 129699941194720, 100088740420972 i 119180710498843, a Golem 5 ma 102321797328613, 81245853920282 i 132419030944408.
 - `ReplicatedStorage.WeaponMeshes`: kosa, tarcza i wskazówki zegara, dzida, shuriken i karta ze swoimi smugami (`Trail`), potka i jej szkło, kamień i jego ślad na ziemi, rewolwer z osobnym bębenkiem i kurkiem, nabój ze smugą, bumerang ze smugą, połówki czterech mobów i płaskie obrazki smug i kałuży. Robi je `budowanie/WeaponMeshes.build.luau` z siatek i obrazków z grupy (numery są w tym skrypcie), można go uruchamiać ponownie.
 - `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w wersji 192 z historii miejsca, w `ServerStorage.KopiaBudowle` (później usuniętym).

@@ -11,6 +11,7 @@ local Art = require(script.Parent:WaitForChild("Art")) :: any
 local Effects = require(script.Parent:WaitForChild("Effects")) :: any
 
 local MESHES = { Kulak = "Slime", Szkielet = "Skeleton", Mumia = "Mummy", Wojownik = "Warrior" } -- the others only burst into pixels
+local WHOLE = { Spider = true, Ghost = true, Grabber = true, Hermit = true } -- without halves in WeaponMeshes: what would cut them throws them back
 local MOST = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then 5 else 12 -- at once; more of them only burst
 local STILL = 0.04 -- seconds: for a moment a body that was cut only flashes
 local FLY, FALL, SPIN = 18, 34, 2.6 -- the upper half: studs per second up, studs it falls in the first second, radians per second
@@ -177,11 +178,11 @@ local WAYS: { [string]: { make: Way, still: number, time: number, flash: number,
 function Halves.take(mob: any, way: string, direction: Vector3): boolean
 	local kind = mob.wzor
 	local name, width, height = kind.nazwa, kind.promien * 1.3, kind.wysokosc
-	if #bodies >= MOST or mob.wychodziOd or not MESHES[name] then
+	if #bodies >= MOST or mob.wychodziOd or not (MESHES[name] or WHOLE[name]) then
 		burst(name, mob.p + Vector3.new(0, height * 0.5, 0), if name == "Golem" then 60 else 34, width, height * 0.8)
 		return false
 	end
-	local how = WAYS[way]
+	local how = WAYS[if WHOLE[name] and (way == "cut" or way == "split") then "throw" else way]
 	local parts, pose = how.make(mob, direction)
 	for _, part in parts do
 		part.Color = Color3.new(1, 1, 1)

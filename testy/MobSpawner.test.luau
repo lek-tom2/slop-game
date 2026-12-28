@@ -6,6 +6,10 @@ local KINDS = { -- the same as in Moby.RODZAJE, the last one is switched off
 	{ name = "Kulak", weight = 50, cost = 1, from = 0 },
 	{ name = "Szkielet", weight = 20, cost = 1.25, from = 60 },
 	{ name = "Mumia", weight = 15, cost = 1.5, from = 120 },
+	{ name = "Spider", weight = 15, cost = 1.25, from = 150 },
+	{ name = "Ghost", weight = 12, cost = 1.5, from = 270 },
+	{ name = "Grabber", weight = 10, cost = 2, from = 330 },
+	{ name = "Hermit", weight = 8, cost = 2.5, from = 390 },
 	{ name = "Wojownik", weight = 0, cost = 2, from = 300 },
 }
 type Run = { spawned: number, alive: number, most: number, golems: { number }, looks: { number }, kinds: { [string]: number }, log: { { at: number, kind: string } }, state: any }
@@ -92,11 +96,16 @@ function tests.who_kills_gets_more()
 end
 
 function tests.a_new_kind_comes_alone_for_a_while()
-	local r = play(0, 230, { kill = 4 })
+	local r = play(0, 238, { kill = 4 })
 	assert(count(r, 62, 90) == count(r, 62, 90, "Szkielet") and count(r, 62, 90) > 10)
 	assert(count(r, 122, 150) == count(r, 122, 150, "Mumia"))
-	for _, kind in { "Kulak", "Szkielet", "Mumia" } do
-		assert(count(r, 152, 230, kind) > 5, kind)
+	assert(count(r, 152, 178) == count(r, 152, 178, "Spider"))
+	for _, kind in { "Kulak", "Szkielet", "Mumia", "Spider" } do
+		assert(count(r, 182, 238, kind) > 5, kind)
+	end
+	r = play(0, 470, { kill = 4 })
+	for _, kind in { "Ghost", "Grabber", "Hermit" } do
+		assert(count(r, 452, 470, kind) > 3, kind)
 	end
 	assert(not r.kinds.Wojownik)
 end

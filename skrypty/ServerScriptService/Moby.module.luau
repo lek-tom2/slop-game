@@ -65,6 +65,19 @@ M.RODZAJE = {
 	Mumia = {
 		wzor = "Mumia", hp = 30, predkosc = 6.5, obrazenia = 10, rozmiar = 2.8, kolor = Color3.fromRGB(74, 120, 84), od = 120, waga = 15, koszt = 1.5, przerwa = 1.25,
 	},
+	-- the spider, the ghost and the two mimics: their walk is in ReplicatedStorage.MobMoves
+	Spider = { -- quick and weak
+		wzor = "Spider", hp = 12, predkosc = 10, obrazenia = 6, rozmiar = 3, kolor = Color3.fromRGB(44, 42, 54), od = 150, waga = 15, koszt = 1.25, przerwa = 0.9,
+	},
+	Ghost = {
+		wzor = "Ghost", hp = 20, predkosc = 7.5, obrazenia = 8, rozmiar = 2.6, kolor = Color3.fromRGB(200, 212, 222), od = 270, waga = 12, koszt = 1.5, przerwa = 1.1,
+	},
+	Grabber = { -- a chest that pulls itself along with long arms
+		wzor = "Grabber", hp = 45, predkosc = 7.5, obrazenia = 12, rozmiar = 3.4, kolor = Color3.fromRGB(136, 88, 56), od = 330, waga = 10, koszt = 2, przerwa = 1.25,
+	},
+	Hermit = { -- a chest with legs and claws: slow and tough
+		wzor = "Hermit", hp = 70, predkosc = 5.5, obrazenia = 14, rozmiar = 3.8, kolor = Color3.fromRGB(136, 88, 56), od = 390, waga = 8, koszt = 2.5, przerwa = 1.3,
+	},
 	-- golem: liczby w ReplicatedStorage.GolemConfig, ataki w GolemBrain, modele i animacje u gracza w GolemView.
 	-- obrazenia = za dotyk, ciezki = inne moby go nie przepychają, maxLosowo = gdy tyle żyje, następny nie pojawia się sam
 	Golem = {
