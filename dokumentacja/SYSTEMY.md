@@ -6,7 +6,7 @@ Opis powstał z kodu w `skrypty/` w wersji v0.1. Gdy opis i kod się różnią, 
 
 1. Serwer buduje losową mapę (`Mapa`) i stawia 50 skrzyń (`Ataki`).
 2. Gracz pojawia się na środku losowego płaskiego kafelka.
-3. Moby pojawiają się wokół graczy coraz szybciej i liczniej (`Moby`).
+3. Moby pojawiają się wokół graczy tak jak w Megabonku: spokojny początek, co minutę szybciej, roje i golemy o stałych porach (`MobSpawner`, `Moby`).
 4. Gracz zaczyna z kosą, a następne bronie bierze z kart. Bronie atakują same (`Weapons`). Zabity mob daje od razu złoto i licznik zabitych, a exp zostaje w kryształku (`Kulki`).
 5. Po levelu gracz wybiera 1 z 3 kart. Karty i otwarta skrzynia **zatrzymują grę wszystkim graczom**, aż gracz wybierze.
 6. Śmierć zeruje graczowi level, karty, przedmioty, złoto, cenę skrzyni i użycia przycisków REMOVE, SKIP i SHUFFLE, a to, co wyrzucił, może przyjść znowu. Użycia kupione za Robuxy zostają. Gdy nikt nie żyje, znikają też moby i kryształki, a czas gry rusza od zera. Mapa i otwarte skrzynie zostają.
@@ -45,15 +45,20 @@ Wszystkie moby są 2 razy większe od swoich brył i chodzą 2 razy szybciej (`M
 | `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 16 | 6 | 20 | 2 | 2 |
 | `Mumia` | mumia | 30 | 13 | 10 | 15 | 3 | 3 |
 | `Wojownik` | szkielet wojownik | 45 | 20 | 12 | 0 (wyłączony, było 15) | 4 | 4 |
-| `Golem` | golem, jeden z dwóch modeli | 200 | 6 | 10 za dotyk, 35 i 40 za uderzenia | 2 | 25 | 25 |
+| `Golem` | golem, jeden z dwóch modeli | 200 | 6 | 10 za dotyk, 35 i 40 za uderzenia | 0 (przychodzi o stałych porach) | 25 | 25 |
 
-Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP` i `GOLD` w `BalanceConfig`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Golem pojawia się od 60 sekundy, pozostałe rodzaje od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`. Ta liczba i tempo fal są w `BalanceConfig.WAVES`.
+Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP` i `GOLD` w `BalanceConfig`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Slime przychodzi od początku, szkielet od 1:00, mumia od 2:00 (`od`), a golem w 3:00 i 8:00. HP rośnie z czasem: `hp * (1 + sekundy / 180)`. Ta liczba i całe tempo są w `BalanceConfig.WAVES`.
+
+- **Ile ich przychodzi** (`MobSpawner`, zasady z Megabonka 1.0.69): co sekundę przybywa punktów, na początku 1, a z każdą minutą o 0,5 więcej. Co 2 sekundy wszystkie punkty idą na grupę mobów. Slime kosztuje 1, szkielet 1,25, mumia 1,5, wojownik 2 (`koszt`). Jest też liczba mobów, które powinny żyć: 5 na początku i równo coraz więcej, do 205 w 10. minucie. Gdy tyle żyje, przybywa tylko 25% punktów. Kto szybko zabija, ma więc ciągle nowych, a kto nie zabija, nie jest zalany.
+- **Nowy rodzaj** przez pierwsze 30 sekund przychodzi sam, bez innych.
+- **Roje:** w 4:00 same slime'y, w 7:00 same mumie, 30 sekund, 5,5 moba na sekundę. **Golem** przychodzi w 3:00 i 8:00, a przez 20 sekund jest wtedy tylko 25% innych mobów. Po 10 minutach pory liczą się od nowa.
+- **Kilku graczy:** każdy następny to o 50% więcej mobów.
 
 - **Limit:** 250 mobów (`MAX_MOBOW`), w panelu admina 1-500. Pismo trudności go podnosi, ale najwyżej do 400 (`WAVES.mostWithDifficulty`).
-- **Trudność z pism** (atrybut gracza `Difficulty`, 0,3 to 30%): przy tym graczu pojawia się o tyle więcej mobów, a przerwy między falami są krótsze u wszystkich, o średnią z graczy. Moby nie chodzą przez to szybciej. Skutek rośnie szybciej niż liczba na karcie: w symulacji 90 s 30% dało 1,7 raza więcej mobów, a 100% 3,9 raza.
-- **Pojawianie:** zwykle 100-120 studsów od gracza, nigdy bliżej niż 70, przed biegnącym do 40% dalej. Nie przy krawędzi wyższego kafelka, bo wychodzący z ziemi mob wystawałby ze ściany.
+- **Trudność z pism** (atrybut gracza `Difficulty`, 0,3 to 30%): o średnią z graczy więcej mobów i o tyle krótsze przerwy między grupami, a nowy mob częściej pojawia się przy tym, kto wziął pismo. Moby nie chodzą przez to szybciej. 30% na karcie to 1,3 raza więcej mobów (przed zmianą na MobSpawner wychodziło 1,7 raza).
+- **Pojawianie:** zwykle 100-120 studsów, nigdy bliżej niż 70, a co minutę o 4% dalej, najwyżej 1,5 raza. Liczy się to od miejsca, do którego gracz dobiegnie, zanim mob wyjdzie z ziemi (1,2 s). Gdy gracz biegnie w jedną stronę, ok. 85% mobów pojawia się przed nim (`SPAWN_AHEAD_BIAS`). Nie przy krawędzi wyższego kafelka, bo wychodzący z ziemi mob wystawałby ze ściany.
 - **Wychodzenie z ziemi:** każdy nowy i przeniesiony mob przez 1,2 s wysuwa się z ziemi, lekko drgając w lewo i w prawo (cały model, bez przechyłu), w pikselowym pyle. W tym czasie stoi i patrzy na gracza, nie rani i nie rzuca, ale można go trafić. Czas, głębokość, siła drgania i ilość pyłu są w `ReplicatedStorage.MobyWychodzenie`.
-- **Daleko od graczy:** powyżej 180 studsów (`ZASIEG_BLISKO`) mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 384 (`MapConfig.HURRY_FROM`) idzie 1,5 raza szybciej. Gdy co najmniej 40% mobów (`PROG_ZGUBIONYCH`) jest za pełną mgłą każdego gracza, czyli dalej niż 384 (`RELOCATE_FROM`, z `MapConfig.FOG_FULL`), najstarszy z nich (po jednym na klatkę) przenosi się w pobliże gracza, w zwykłą odległość pojawiania się, i znów wychodzi z ziemi. Przy mniejszej części nikt się nie przenosi. Nic nie znika: zdrowie, rodzaj i exp zostają. Te liczby są też w panelu BALANCE, w „FAR FROM THE PLAYER”. `RELOCATE_FROM` musi być większe niż najdalsze miejsce pojawiania się (168), inaczej wciąż przenosiłyby się te same moby.
+- **Daleko od graczy:** powyżej 180 studsów (`ZASIEG_BLISKO`) mob rzadziej sprawdza kierunek i nie zderza się z innymi, powyżej 384 (`MapConfig.HURRY_FROM`) idzie 1,5 raza szybciej. Gdy co najmniej 40% mobów (`PROG_ZGUBIONYCH`) jest za pełną mgłą każdego gracza, czyli dalej niż 384 (`RELOCATE_FROM`, z `MapConfig.FOG_FULL`), najstarszy z nich (po jednym na klatkę) przenosi się w pobliże gracza, w zwykłą odległość pojawiania się, i znów wychodzi z ziemi. Przy mniejszej części nikt się nie przenosi. Nic nie znika: zdrowie, rodzaj i exp zostają. Te liczby są też w panelu BALANCE, w „FAR FROM THE PLAYER”. `RELOCATE_FROM` musi być większe niż najdalsze miejsce pojawiania się (180 i to, co gracz przebiegnie w 1,2 s), inaczej wciąż przenosiłyby się te same moby.
 - **Ruch w pionie:** spadają z normalną grawitacją, wspinają się 12 studsów na sekundę.
 - **Stosy:** szybszy mob wchodzi na wolniejszego tylko wtedy, gdy ten stoi na ziemi albo na co najmniej dwóch innych. Z tego wychodzą niskie piramidy, nie wieże.
 - **Przeszkody:** ozdoby mapy są po starcie zamieniane na siatkę co 1 stud. Mob wybiera, co szybsze: obejść czy wejść. Na przeszkody wyższe niż 8 studsów się nie wspina. Drzewo liczy się na wysokość całego pnia, więc moby je obchodzą, a przez liście i krzaki przechodzą.
@@ -72,7 +77,7 @@ Moby obok gracza stawia `Moby.spawnNear(rodzaj, pozycja, kierunek, ile)`.
 - **Ataki** prowadzi `ServerScriptService.GolemBrain`, wołany z `Moby` co klatkę. GROUND SLAM to uderzenie pięściami w ziemię z bliska, a LEAP SLAM to skok w stronę gracza i uderzenie. W czasie ataku golem nie idzie.
 - **Obrażenia** z uderzenia padają raz, w kole przed golemem, w chwili, gdy gracz widzi pięści trafiające w ziemię. Da się z tego koła uciec albo przeskoczyć falę. Sam dotyk rani słabiej, tak jak u innych mobów.
 - **Bez ataku:** na rampie, na skale i na ruinie oraz gdy gracz stoi dużo wyżej albo niżej. Golem nie skacze też przez ścianę, urwisko ani drzewo, tylko idzie dalej.
-- **Liczba:** sam pojawia się, gdy żyją mniej niż trzy (`maxLosowo`), a z panelu admina może ich być do dziesięciu (`maxNaraz`).
+- **Liczba:** jeden w 3:00 i jeden w 8:00 (`WAVES.golems`), razem żyje najwyżej dziesięć (`maxNaraz`). Między zwykłymi mobami nie przychodzi, dopóki jego waga to 0; po jej zmianie losuje się, gdy żyją mniej niż trzy (`maxLosowo`).
 - Inne moby go nie przepychają (`ciezki`) i nie wchodzą mu na głowę (`bezWchodzenia`). Przeniesiony bliżej gracza przerywa atak, a w pauzie czekają atak i animacja.
 
 **Sieć:** części mobów leżą na serwerze w `ServerStorage.MobySerwer` i nie trafiają do graczy. Serwer wysyła 20 razy na sekundę skrót ruchu (10 bajtów na moba), a klient rysuje własne kopie. **Zmiana wyglądu części na serwerze nie będzie widoczna u graczy.** Błysk, rzut i zniknięcie idą przez `MobyZdarzenia`. Bajt rodzaju w pakiecie to numer rodzaju (1-63) + 64, gdy mob wychodzi z ziemi, + 128, gdy jest daleko. Wychodzenie liczy się od czasu pierwszego pakietu z tym mobem, tak samo u serwera i u gracza. Przeniesiony mob ma ten sam numer, a gracz robi mu nową kopię w nowym miejscu.

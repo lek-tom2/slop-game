@@ -129,7 +129,7 @@ local KIND_NAMES = { Kulak = "SLIME", Szkielet = "SKELETON", Mumia = "MUMMY", Wo
 local KIND_ORDER = { "Kulak", "Szkielet", "Mumia", "Wojownik", "Golem" }
 -- fields of M.RODZAJE that are not here have their own row below, come from other numbers or are the animation
 local KIND_SKIP = {
-	hp = true, obrazenia = true, przerwa = true, predkosc = true, rozmiar = true, waga = true, od = true, maxLosowo = true,
+	hp = true, obrazenia = true, przerwa = true, predkosc = true, rozmiar = true, waga = true, koszt = true, od = true, maxLosowo = true,
 	maxNaraz = true, wysokosc = "from the size", szerokosc = "from the size", skala = "from the size",
 }
 local THROW = {
@@ -160,7 +160,7 @@ local ATTACK_SKIP = {
 -- numbers of the golem that the game reads from RS.GolemConfig too
 local GOLEM = {
 	hp = "HEALTH", predkosc = "SPEED", obrazenia = "TOUCH_DAMAGE", przerwa = "TOUCH_PAUSE", rozmiar = "BODY", od = "FROM",
-	waga = "WEIGHT", maxLosowo = "MAX_RANDOM", maxNaraz = "MAX_ALIVE",
+	waga = "WEIGHT", koszt = "COST", maxLosowo = "MAX_RANDOM", maxNaraz = "MAX_ALIVE",
 }
 
 local refreshers: { [string]: () -> () } = {}
@@ -200,6 +200,7 @@ local function describeKind(kind: string, all: { [string]: Stat })
 	end
 	section = "HOW OFTEN IT COMES"
 	number("waga", "CHANCE", nil, 0, 1e6, { share = "spawn" })
+	number("koszt", "COSTS", "POINTS", 0.05, 1000, {})
 	number("od", "NOT BEFORE", "S", 0, 1e5, {})
 	number("maxLosowo", "NO MORE WHILE THERE ARE", nil, 0, 500, { whole = true })
 	number("maxNaraz", "MOST AT ONCE", nil, 0, 500, { whole = true })
@@ -312,16 +313,33 @@ local function describeEnemies()
 
 	page, section = "SPAWNING", "WAVES"
 	local waves = BalanceConfig.WAVES
-	field("Waves/pause", "FIRST PAUSE BETWEEN WAVES", "S", 0.02, 600, waves, "pause")
-	field("Waves/shorterEvery", "IT GETS 1 S SHORTER EVERY", "S", 0.1, 1e6, waves, "shorterEvery")
-	field("Waves/shortestPause", "SHORTEST PAUSE", "S", 0.02, 600, waves, "shortestPause")
-	field("Waves/first", "MONSTERS IN THE FIRST WAVE", nil, 0, 500, waves, "first", { whole = true })
-	field("Waves/moreEvery", "ONE MORE IN A WAVE EVERY", "S", 0.1, 1e6, waves, "moreEvery")
+	field("Waves/rate", "POINTS PER SECOND AT THE START", nil, 0, 500, waves, "rate")
+	field("Waves/rateGrowth", "MORE OF THEM EVERY MINUTE", "%", 0, 100, waves, "rateGrowth")
+	field("Waves/groupPause", "PAUSE BETWEEN GROUPS", "S", 0.05, 600, waves, "pause")
+	field("Waves/newKindFor", "A NEW KIND COMES ALONE FOR", "S", 0, 600, waves, "newKindFor")
+	field("Waves/perPlayer", "MORE FOR EVERY NEXT PLAYER", "%", 0, 10, waves, "perPlayer")
+	section = "HOW MANY SHOULD BE ALIVE"
+	field("Waves/wantedStart", "AT THE START", nil, 0, 500, waves, "wantedStart", { whole = true })
+	field("Waves/wantedEnd", "LATER", nil, 0, 500, waves, "wantedEnd", { whole = true })
+	field("Waves/wantedAfter", "SO MANY AFTER", "S", 1, 1e5, waves, "wantedAfter")
+	field("Waves/fullRate", "WHEN THEY ARE, POINTS LEFT", "%", 0, 1, waves, "fullRate")
 	add("Waves/MAX_MOBOW", "MOST ALIVE AT ONCE", nil, 1, 500, Moby.MAX_MOBOW, function(value)
 		Moby.MAX_MOBOW = value
 		workspace:SetAttribute("Admin_MaxMobow", value) -- MOB LIMIT in the admin panel
 	end, { whole = true })
 	field("Waves/mostWithDifficulty", "AND WITH DIFFICULTY SCROLLS", nil, 1, 500, waves, "mostWithDifficulty", { whole = true })
+	section = "GOLEM AND SWARM TIMES (0 = NEVER)"
+	for i in waves.golems do
+		field(`Waves/golems/{i}`, `GOLEM {i}`, "S", 0, 1e5, waves.golems, i)
+	end
+	field("Waves/golemSlow", "OTHERS WITH A GOLEM", "%", 0, 1, waves, "golemSlow")
+	field("Waves/golemSlowFor", "FOR", "S", 0, 600, waves, "golemSlowFor")
+	for i, swarm in waves.swarms do
+		field(`Waves/swarms/{i}`, `SWARM {i}`, "S", 0, 1e5, swarm, "at")
+	end
+	field("Waves/swarmFor", "A SWARM LASTS", "S", 0, 600, waves, "swarmFor")
+	field("Waves/swarmRate", "MONSTERS PER SECOND IN IT", nil, 0, 500, waves, "swarmRate")
+	field("Waves/period", "ALL OF THEM AGAIN EVERY", "S", 1, 1e6, waves, "period")
 	section = "HARDER WITH TIME"
 	field("Waves/healthEvery", "+100% HEALTH EVERY", "S", 1, 1e6, waves, "healthEvery", { after = "mobs" })
 	section = "HOW FAR FROM THE PLAYER"
@@ -329,7 +347,10 @@ local function describeEnemies()
 	add("Waves/PROMIEN_POJAWIANIA", "FARTHEST", "STUDS", 5, 500, Moby.PROMIEN_POJAWIANIA + 10, function(value)
 		Moby.PROMIEN_POJAWIANIA = value - 10 -- punktNaOkregu in SSS.Moby adds these 10
 	end)
-	field("Waves/DALEJ_PRZED_GRACZEM", "FARTHER AHEAD OF A RUNNER BY", "%", 0, 5, Moby, "DALEJ_PRZED_GRACZEM")
+	field("Waves/SPAWN_FARTHER", "FARTHER EVERY MINUTE BY", "%", 0, 5, Moby, "SPAWN_FARTHER")
+	field("Waves/SPAWN_FARTHEST", "BUT AT MOST", "X", 1, 5, Moby, "SPAWN_FARTHEST")
+	field("Waves/SPAWN_AHEAD_TIME", "WHERE A RUNNER WILL BE IN", "S", 0, 5, Moby, "SPAWN_AHEAD_TIME")
+	field("Waves/SPAWN_AHEAD_BIAS", "MORE AHEAD OF A RUNNER", nil, 0, 0.96, Moby, "SPAWN_AHEAD_BIAS")
 end
 
 ---------------------------------------------------------------- weapons

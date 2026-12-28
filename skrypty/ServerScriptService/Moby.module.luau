@@ -28,6 +28,7 @@ local PlayerShield = require(script.Parent:WaitForChild("PlayerShield")) -- tarc
 local Mapa = require(script.Parent:WaitForChild("Mapa")) -- wysokość podłogi (losowe kwadraty)
 local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig")) -- fale mobów, nietykalność gracza i limit pancerza
 local GolemConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("GolemConfig")) -- wszystkie liczby golema
+local MobSpawner = require(script.Parent:WaitForChild("MobSpawner")) -- ile mobów przychodzi i jakie
 local GolemBrain = require(script.Parent:WaitForChild("GolemBrain")) -- co robi golem: idzie, uderza w ziemię albo skacze
 local MovementConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("MovementConfig")) -- zderzenia z graczem (MOB_...)
 local WYCHODZENIE = require(game:GetService("ReplicatedStorage"):WaitForChild("MobyWychodzenie")) -- czas wychodzenia z ziemi
@@ -47,32 +48,33 @@ local GRAWITACJA = workspace.Gravity -- spadają tak jak postać gracza (196.2 s
 M.WSPINANIE = 12 -- studsy na sekundę w górę po ścianie albo po innym mobie (było 15)
 
 -- wzor = bryła w tym skrypcie, rozmiar = szerokość do zderzeń; mob z kośćmi ma rozmiar bryły, a bryła golema jest skalowana do rozmiaru.
+-- od = sekunda gry, od której przychodzi; koszt = ile punktów za niego płaci MobSpawner (silniejszy przychodzi rzadziej)
 -- przerwa = sekund między ciosami jednego moba; rzut: czas = długość animacji, trafia = kiedy wylatuje żebro, tempo = ile razy szybciej
 -- idzie cały rzut, pierwszy = w ciągu tylu sekund od zobaczenia gracza, zasieg w studsach
 M.RODZAJE = {
 	Kulak = {
-		wzor = "Slime", hp = 10, predkosc = 9, obrazenia = 5, rozmiar = 2.5, kolor = Color3.fromRGB(110, 200, 90), od = 0, waga = 50, przerwa = 0.8,
+		wzor = "Slime", hp = 10, predkosc = 9, obrazenia = 5, rozmiar = 2.5, kolor = Color3.fromRGB(110, 200, 90), od = 0, waga = 50, koszt = 1, przerwa = 0.8,
 	},
 	Szkielet = {
-		wzor = "Szkielet", hp = 15, predkosc = 8, obrazenia = 6, rozmiar = 2.8, kolor = Color3.fromRGB(156, 141, 108), od = 0, waga = 20, przerwa = 1.2,
+		wzor = "Szkielet", hp = 15, predkosc = 8, obrazenia = 6, rozmiar = 2.8, kolor = Color3.fromRGB(156, 141, 108), od = 60, waga = 20, koszt = 1.25, przerwa = 1.2,
 		rzut = {
 			atrybut = "Rzut", czas = 2, stoi = 1.1, trafia = 0.88, tempo = 1, zasieg = 45, odZasiegu = 9,
 			pierwszy = 1.5, przerwaOd = 4, przerwaDo = 6, obrazenia = 8, predkosc = 38, lot = 60,
 		},
 	},
 	Mumia = {
-		wzor = "Mumia", hp = 30, predkosc = 6.5, obrazenia = 10, rozmiar = 2.8, kolor = Color3.fromRGB(74, 120, 84), od = 0, waga = 15, przerwa = 1.25,
+		wzor = "Mumia", hp = 30, predkosc = 6.5, obrazenia = 10, rozmiar = 2.8, kolor = Color3.fromRGB(74, 120, 84), od = 120, waga = 15, koszt = 1.5, przerwa = 1.25,
 	},
 	-- golem: liczby w ReplicatedStorage.GolemConfig, ataki w GolemBrain, modele i animacje u gracza w GolemView.
 	-- obrazenia = za dotyk, ciezki = inne moby go nie przepychają, maxLosowo = gdy tyle żyje, następny nie pojawia się sam
 	Golem = {
 		wzor = "Golem", hp = GolemConfig.HEALTH, predkosc = GolemConfig.SPEED, obrazenia = GolemConfig.TOUCH_DAMAGE, rozmiar = GolemConfig.BODY,
-		kolor = Color3.fromRGB(134, 146, 194), od = GolemConfig.FROM, waga = GolemConfig.WEIGHT, przerwa = GolemConfig.TOUCH_PAUSE,
+		kolor = Color3.fromRGB(134, 146, 194), od = GolemConfig.FROM, waga = GolemConfig.WEIGHT, koszt = GolemConfig.COST, przerwa = GolemConfig.TOUCH_PAUSE,
 		golem = true, ciezki = true, bezWchodzenia = true, maxNaraz = GolemConfig.MAX_ALIVE, maxLosowo = GolemConfig.MAX_RANDOM,
 	},
 	Wojownik = {
 		-- waga 0: na razie nie pojawia się sam (Tomek, 28.12.2026, nie wie, czy zostanie); żeby wrócił, wpisz znowu 15
-		wzor = "Wojownik", hp = 45, predkosc = 10, obrazenia = 12, rozmiar = 3.2, kolor = Color3.fromRGB(156, 141, 108), od = 0, waga = 0, przerwa = 1.25,
+		wzor = "Wojownik", hp = 45, predkosc = 10, obrazenia = 12, rozmiar = 3.2, kolor = Color3.fromRGB(156, 141, 108), od = 300, waga = 0, koszt = 2, przerwa = 1.25,
 	},
 }
 -- Wszystkie moby są MOB_SCALE razy większe od swoich brył i chodzą MOB_SPEED razy szybciej (życzenie Tomka: 2 i 2).
@@ -127,8 +129,11 @@ M.ZASIEG_SZYBKO = require(game:GetService("ReplicatedStorage"):WaitForChild("Map
 M.MNOZNIK_DALEKO = 1.5
 M.PROG_ZGUBIONYCH = 0.4 -- gdy tyle mobów jest dalej niż RELOCATE_FROM, najstarszy z nich przenosi się bliżej gracza (po jednym na klatkę)
 M.RELOCATE_FROM = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig")).FOG_FULL -- od najbliższego gracza: za pełną mgłą, więc nikt nie widzi, że mob znika
-M.POJAWIANIE_OD = 70 -- najbliżej gracza, jak mob może się pojawić (zwykle i tak 100-120)
-M.DALEJ_PRZED_GRACZEM = 0.4 -- biegnący gracz: przed nim moby pojawiają się do 40% dalej (najwyżej 168, poniżej ZASIEG_BLISKO)
+M.POJAWIANIE_OD = 70 -- najbliżej, jak mob może się pojawić (zwykle i tak 100-120), licząc od miejsca, do którego gracz dobiegnie
+M.SPAWN_AHEAD_TIME = WYCHODZENIE.CZAS -- przez tyle sekund: zanim mob wyjdzie z ziemi, biegnący gracz będzie już dalej (jak w Megabonku)
+M.SPAWN_AHEAD_BIAS = 0.4 -- gdy gracz biegnie w jedną stronę, więcej mobów pojawia się przed nim: 0,1 = po równo, 0,4 = ok. 84% (jak w Megabonku)
+M.SPAWN_FARTHER = 0.04 -- co minutę gry pojawiają się o tyle dalej (jak w Megabonku)...
+M.SPAWN_FARTHEST = 1.5 -- ...najwyżej tyle razy dalej: 120 * 1,5 to ZASIEG_BLISKO
 M.MAX_STOS = math.huge -- bez limitu pięter (piramida zostaje: wejść można tylko na moba na ziemi albo na dwóch innych)
 
 M.Zabity = Instance.new("BindableEvent")
@@ -601,24 +606,15 @@ local function ileRodzaju(nazwa)
 	return n
 end
 
-local function losujRodzaj()
-	local t = M.czas()
+-- rodzaje, które mogą teraz same przyjść (dla MobSpawner)
+local function rodzajeTeraz(t)
 	local pula = {}
-	local suma = 0
 	for nazwa, r in M.RODZAJE do
 		if r.waga and r.waga > 0 and t >= r.od and (not r.maxLosowo or ileRodzaju(nazwa) < r.maxLosowo) then
-			table.insert(pula, { nazwa, r.waga })
-			suma += r.waga
+			table.insert(pula, { name = nazwa, weight = r.waga, cost = r.koszt or 1, from = r.od })
 		end
 	end
-	local x = math.random() * suma
-	for _, e in pula do
-		x -= e[2]
-		if x <= 0 then
-			return e[1]
-		end
-	end
-	return if #pula > 0 then pula[#pula][1] else nil -- nil = teraz nic nie może się pojawić
+	return pula
 end
 
 ---------------------------------------------------------------- przeszkody: drzewa, kamienie, krzaki, ruiny
@@ -902,44 +898,75 @@ local function bezUrwiska(x, z, margines)
 	return true
 end
 
+-- dokąd gracz ostatnio biegnie: [Player] = wektor o długości do 4, po ok. pół sekundy biegu 1, po dwóch sekundach 4;
+-- gdy stoi, powoli wraca do zera. Krótki skok w bok niewiele zmienia.
+local bieg = {}
+local function zapamietajBieg(gracze, dt)
+	local nowe = {}
+	for _, g in gracze do
+		local v = g.hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+		local b = bieg[g.gracz] or Vector3.zero
+		if v.Magnitude < 4 then
+			b *= math.exp(-dt)
+		else
+			b += v.Unit * 2 * dt
+			if b.Magnitude > 4 then
+				b = b.Unit * 4
+			end
+		end
+		nowe[g.gracz] = b
+	end
+	bieg = nowe
+end
+
+-- kierunek od gracza do nowego moba: gdy gracz od chwili biegnie w jedną stronę, częściej przed nim
+local function kierunekPojawienia(b)
+	local dokad = math.random() * math.pi * 2
+	local przewaga = math.clamp((b.Magnitude - 1) / 3, 0, M.SPAWN_AHEAD_BIAS)
+	if przewaga <= 0.1 then
+		return dokad
+	end
+	local wprzod = 1 - 2 * math.random() ^ (przewaga * 10) -- od 1 (prosto przed nim) do -1 (za nim)
+	local bok = math.sqrt(math.max(0, 1 - wprzod * wprzod)) * math.cos(dokad)
+	return math.atan2(b.Z, b.X) + math.atan2(bok, wprzod)
+end
+
 -- losowy punkt na okręgu wokół gracza, ale tylko na mapie (z odstępem od krawędzi na promień moba).
 -- Gracz w rogu mapy ma na niej co najmniej ćwierć okręgu, więc kilkanaście prób wystarcza;
 -- nil = nic się nie znalazło (np. gracz spadł poza mapę) i tym razem mob się nie pojawia.
-local function punktNaOkregu(srodek, margines, ruch)
-	-- ruch = prędkość gracza; gdy biegnie, w stronę biegu odległość rośnie (tam i tak zaraz dobiegnie)
-	local ruchPoziomo = ruch and Vector3.new(ruch.X, 0, ruch.Z) or Vector3.zero
-	local szybkosc = ruchPoziomo.Magnitude
-	for _ = 1, 20 do
-		local kat = math.random() * math.pi * 2
+local function punktNaOkregu(cel, margines)
+	local stoi = cel.hrp.Position
+	local dobiegnie = stoi + cel.hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * M.SPAWN_AHEAD_TIME
+	local dalej = math.clamp(1 + M.czas() / 60 * M.SPAWN_FARTHER, 1, math.max(1, M.SPAWN_FARTHEST))
+	for proba = 1, 30 do
+		-- biegnie w stronę krawędzi mapy i tam nie ma miejsca: druga połowa prób równo wokół miejsca, gdzie stoi
+		local przed = proba <= 15
+		local kat = kierunekPojawienia(if przed then bieg[cel.gracz] or Vector3.zero else Vector3.zero)
 		-- odległość losowa: zwykle 100-120, czasem bliżej (do POJAWIANIE_OD)
 		local u = math.random()
-		local r = M.POJAWIANIE_OD + (M.PROMIEN_POJAWIANIA + 10 - M.POJAWIANIE_OD) * (1 - u * u)
-		if szybkosc > 4 then
-			local wprzod = (math.cos(kat) * ruchPoziomo.X + math.sin(kat) * ruchPoziomo.Z) / szybkosc
-			if wprzod > 0 then
-				r *= 1 + M.DALEJ_PRZED_GRACZEM * wprzod * math.min(szybkosc / 16, 1)
-			end
-		end
-		local p = srodek + Vector3.new(math.cos(kat) * r, 0, math.sin(kat) * r)
-		if naMapie(p.X, p.Z, margines) and wolneOdPrzeszkod(p.X, p.Z, margines) and bezUrwiska(p.X, p.Z, margines) then
+		local r = (M.POJAWIANIE_OD + (M.PROMIEN_POJAWIANIA + 10 - M.POJAWIANIE_OD) * (1 - u * u)) * dalej
+		local p = (if przed then dobiegnie else stoi) + Vector3.new(math.cos(kat) * r, 0, math.sin(kat) * r)
+		local odGracza = ((p - stoi) * Vector3.new(1, 0, 1)).Magnitude
+		if odGracza >= math.min(25, M.POJAWIANIE_OD) and naMapie(p.X, p.Z, margines) and wolneOdPrzeszkod(p.X, p.Z, margines) and bezUrwiska(p.X, p.Z, margines) then
 			return p
 		end
 	end
 	return nil
 end
 
-local function pojaw(nazwa, srodek, ruch)
-	local p = punktNaOkregu(srodek, M.RODZAJE[nazwa].rozmiar / 2 + 1, ruch)
+local function pojaw(nazwa, cel) -- false = nie było miejsca
+	local p = punktNaOkregu(cel, M.RODZAJE[nazwa].rozmiar / 2 + 1)
 	if p then
 		stworz(nazwa, p)
 	end
+	return p ~= nil
 end
 
 -- daleki mob przenosi się w pobliże gracza (tak jak przy pojawianiu się) i znów wychodzi z ziemi;
 -- zostaje tym samym mobem (zdrowie, rodzaj, exp, numer u graczy). false = tym razem nie było miejsca
 local function przenies(mob, d, cel)
 	local r = M.RODZAJE[d.rodzaj]
-	local p = punktNaOkregu(cel.hrp.Position, r.rozmiar / 2 + 1, cel.hrp.AssemblyLinearVelocity)
+	local p = punktNaOkregu(cel, r.rozmiar / 2 + 1)
 	if not p then
 		return false
 	end
@@ -1014,11 +1041,23 @@ local SWIAT_GOLEMA = { ground = Mapa.wysokosc, onMap = naMapie, gap = przeszkoda
 local function trudnosc(cel)
 	return cel.gracz:GetAttribute("Difficulty") or 0
 end
-local function ileRazy(x) -- ułamek to szansa: 1,3 daje 1, a w 30% prób 2
-	return math.floor(x) + (if math.random() < x % 1 then 1 else 0)
+-- przy kim pojawia się następny mob: kto wziął pismo trudności, przy tym pojawia się ich odpowiednio więcej
+local function losujGracza(gracze)
+	local suma = 0
+	for _, g in gracze do
+		suma += 1 + trudnosc(g)
+	end
+	local x = math.random() * suma
+	for _, g in gracze do
+		x -= 1 + trudnosc(g)
+		if x <= 0 then
+			return g
+		end
+	end
+	return gracze[#gracze]
 end
 
-local doPojawienia = 0
+local spawner = MobSpawner.new()
 
 M.pauza = false -- true = moby stoją (np. gdy gracz wybiera kartę)
 
@@ -1045,6 +1084,7 @@ local function krok(dt)
 		end
 		siatkaMobow = nil
 		czasStartu = os.clock()
+		spawner = MobSpawner.new()
 		return
 	end
 	PlayerShield.step(dt)
@@ -1059,28 +1099,28 @@ local function krok(dt)
 	end
 	frozen = freeze
 
-	-- 1) pojawianie się: coraz szybciej i coraz więcej naraz
-	doPojawienia -= dt
+	-- 1) pojawianie się: ile i jakie, decyduje MobSpawner (jak w Megabonku), a miejsce punktNaOkregu
+	zapamietajBieg(gracze, dt)
 	local bezSpawnu = workspace:GetAttribute("Admin_BezSpawnu") == true -- panel admina
-	if doPojawienia <= 0 and not bezSpawnu then
+	if not bezSpawnu then
 		local fale = BalanceConfig.WAVES
 		local srednia = 0 -- trudność z pism, średnio na gracza
 		for _, g in gracze do
 			srednia += trudnosc(g) / #gracze
 		end
-		doPojawienia = math.max(fale.shortestPause, fale.pause - t / fale.shorterEvery) / (1 + srednia)
 		local limit = math.max(M.MAX_MOBOW, math.min(M.MAX_MOBOW * (1 + srednia), fale.mostWithDifficulty))
-		local ile = fale.first + math.floor(t / fale.moreEvery)
-		for _ = 1, ile do
-			local cel = gracze[math.random(1, #gracze)]
-			for _ = 1, ileRazy(1 + trudnosc(cel)) do -- kto wziął pismo, u tego pojawia się ich więcej
-				local rodzaj = if M.liczba() < limit then losujRodzaj() else nil
-				if not rodzaj then
-					break
+		MobSpawner.step(spawner, fale, {
+			time = t, alive = M.liczba(), limit = limit, players = #gracze, difficulty = srednia,
+			kinds = rodzajeTeraz(t),
+			spawn = function(rodzaj)
+				return pojaw(rodzaj, losujGracza(gracze))
+			end,
+			golem = function()
+				if ileRodzaju("Golem") < (M.RODZAJE.Golem.maxNaraz or math.huge) then
+					pojaw("Golem", losujGracza(gracze))
 				end
-				pojaw(rodzaj, cel.hrp.Position, cel.hrp.AssemblyLinearVelocity)
-			end
-		end
+			end,
+		}, dt)
 	end
 
 	-- 2) ruch w stronę najbliższego gracza + obrażenia przy dotyku

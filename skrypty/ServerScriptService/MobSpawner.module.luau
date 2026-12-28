@@ -1,0 +1,156 @@
+--!strict
+-- ServerScriptService.MobSpawner: decides how many enemies come and which ones, the way Megabonk does it. SSS.Moby asks it every
+-- frame and puts the enemies on the map; the numbers are in BalanceConfig.WAVES. This module touches nothing in the game.
+--
+-- Every second the spawner gets points (more every minute), every `pause` seconds it spends them all on enemies: a group comes.
+-- A stronger enemy costs more points (cost in Moby.RODZAJE). There is also a wanted number of living enemies, which grows with
+-- time: while so many are alive, only a part of the points comes (fullRate). So whoever kills quickly gets new ones
+-- quickly, and whoever does not is not flooded. At the limit of living enemies nothing comes and no points are saved up.
+-- Events, at set times of every `period`: a golem (few others come for a while), and a swarm (one kind only, many of them).
+-- A kind that joins later (od in Moby.RODZAJE) comes alone for its first newKindFor seconds.
+local Spawner = {}
+
+export type Kind = { name: string, weight: number, cost: number, from: number }
+export type State = { points: number, wait: number, last: number }
+export type World = {
+	time: number, -- seconds of the run
+	alive: number,
+	limit: number, -- nobody comes when so many are alive
+	players: number,
+	difficulty: number, -- of the scrolls, 0.3 = 30%, mean of the players
+	kinds: { Kind }, -- those that may come now
+	spawn: (kind: string) -> boolean, -- false = there was no room
+	golem: () -> (),
+}
+
+function Spawner.new(): State
+	return { points = 0, wait = 0, last = 0 }
+end
+
+-- scrolls and more players: so many times more enemies
+function Spawner.times(waves: any, difficulty: number, players: number): number
+	return (1 + difficulty) * (1 + waves.perPlayer * (math.max(players, 1) - 1))
+end
+
+-- so many should be alive in this second of the run
+function Spawner.wanted(waves: any, time: number, times: number): number
+	local part = math.clamp(time / waves.wantedAfter, 0, 1)
+	return (waves.wantedStart + (waves.wantedEnd - waves.wantedStart) * part) * times
+end
+
+-- points per second in this second of the run, before the wanted number is reached
+function Spawner.rate(waves: any, time: number, times: number): number
+	return waves.rate * (1 + waves.rateGrowth * time / 60) * times
+end
+
+local function within(time: number, from: number, long: number, period: number): boolean
+	return from > 0 and time % period >= from and time % period < from + long
+end
+
+-- the kind of the swarm that is going on, nil = none
+function Spawner.swarm(waves: any, time: number): string?
+	for _, swarm in waves.swarms do
+		if within(time, swarm.at, waves.swarmFor, waves.period) then
+			return swarm.kind
+		end
+	end
+	return nil
+end
+
+local function find(kinds: { Kind }, name: string): Kind?
+	for _, kind in kinds do
+		if kind.name == name and kind.weight > 0 then
+			return kind
+		end
+	end
+	return nil
+end
+
+local function draw(kinds: { Kind }, points: number): Kind?
+	local sum = 0
+	for _, kind in kinds do
+		if kind.cost <= points then
+			sum += kind.weight
+		end
+	end
+	local x = math.random() * sum
+	for _, kind in kinds do
+		if kind.cost <= points and kind.weight > 0 then
+			x -= kind.weight
+			if x <= 0 then
+				return kind
+			end
+		end
+	end
+	return nil
+end
+
+function Spawner.step(state: State, waves: any, world: World, dt: number)
+	local time = world.time
+	local times = Spawner.times(waves, world.difficulty, world.players)
+	local before = state.last
+	state.last = time
+
+	-- a jump of the clock (+5 MIN in the admin panel) does not bring the golems it skipped
+	local slow = 1
+	for _, at in waves.golems do
+		if within(time, at, waves.golemSlowFor, waves.period) then
+			slow = waves.golemSlow
+			if time - before < 5 and not within(before, at, waves.golemSlowFor, waves.period) then
+				world.golem()
+			end
+		end
+	end
+
+	local kinds = world.kinds
+	local pause = waves.pause / (1 + world.difficulty)
+	local swarm = Spawner.swarm(waves, time)
+	local only: Kind? = nil
+	if swarm then
+		only = find(kinds, swarm)
+	else
+		for _, kind in kinds do
+			if kind.from > 0 and kind.weight > 0 and time >= kind.from and time < kind.from + waves.newKindFor then
+				only = kind
+			end
+		end
+	end
+	if only then
+		kinds = { only }
+	end
+
+	local alive = world.alive
+	if alive < world.limit then
+		local rate
+		if swarm then
+			rate = waves.swarmRate * times * (if only then only.cost else 1) -- enemies, not points, per second
+			pause = math.min(pause, 0.5)
+		else
+			rate = Spawner.rate(waves, time, times) * slow
+			if alive >= math.min(Spawner.wanted(waves, time, times), world.limit) then
+				rate *= waves.fullRate
+			end
+		end
+		state.points += rate * dt
+	else
+		state.points = 0
+	end
+
+	state.wait -= dt
+	if state.wait > 0 then
+		return
+	end
+	state.wait = pause
+	while state.points > 0 and alive < world.limit do
+		local kind = draw(kinds, state.points)
+		if not kind then
+			break -- too few points for anybody: they wait for the next group
+		end
+		state.points -= math.max(kind.cost, 0.05)
+		if world.spawn(kind.name) then
+			alive += 1
+		end
+	end
+end
+
+return Spawner

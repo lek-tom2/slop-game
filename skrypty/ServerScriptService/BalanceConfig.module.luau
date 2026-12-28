@@ -253,11 +253,22 @@ B.GOLD = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = GolemConfig
 
 ---------------------------------------------------------------- how the run gets harder (t = seconds from its start)
 B.WAVES = {
-	pause = 1.2, -- between waves at the start; it gets shorter by t / shorterEvery...
-	shorterEvery = 120,
-	shortestPause = 0.15, -- ...down to this
-	first = 1, -- enemies in a wave at the start; one more every moreEvery seconds
-	moreEvery = 45,
+	-- how enemies come, like in Megabonk; SSS.MobSpawner explains the points. [M] = the number of Megabonk (version 1.0.69)
+	rate = 1, -- points per second at the start [M]; most enemies cost 1 to 1.5 (cost in Moby.RODZAJE)
+	rateGrowth = 0.5, -- every minute so many times the start more [M]: 3.5 points per second in minute 5, 6 in minute 10
+	pause = 2, -- seconds between groups [M]
+	wantedStart = 5, -- so many should be alive at the start [M]...
+	wantedEnd = 205, -- ...and so many from the second wantedAfter on [M]
+	wantedAfter = 600,
+	fullRate = 0.25, -- when that many are alive, only this part of the points comes [M]
+	newKindFor = 30, -- a new kind comes alone for so long [M]
+	perPlayer = 0.5, -- every further player brings this part more (ours, Megabonk is for one player)
+	period = 600, -- the events below come again after so many seconds (ours, in Megabonk the stage ends here)
+	golems = { 180, 480 }, -- a golem comes [M: minibosses]...
+	golemSlow = 0.25, golemSlowFor = 20, -- ...and for so long only this part of the others [M]
+	swarms = { { at = 240, kind = "Kulak" }, { at = 420, kind = "Mumia" } }, -- one kind only, many of them [M]
+	swarmFor = 30, -- [M]
+	swarmRate = 5.5, -- enemies per second in a swarm; Megabonk has 12, but room for 550 living enemies and we for 250
 	healthEvery = 180, -- a new enemy has 100% more HP for every healthEvery seconds of the run
 	mostWithDifficulty = 400, -- the difficulty scroll raises the limit of living enemies (Moby.MAX_MOBOW) at most to this
 }
