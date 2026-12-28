@@ -54,6 +54,9 @@ ProximityPromptService.PromptShown:Connect(function(prompt, wejscie)
 	tablica.Active = true
 	tablica.ResetOnSpawn = false
 	tablica.Size = UDim2.fromOffset(szer + 8, 72)
+	if prompt.Parent:IsA("Attachment") then
+		tablica.SizeOffset = Vector2.new(0, 0.5) -- the whole button is above the attachment, on every screen (vases)
+	end
 	tablica.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 	local b = Instance.new("TextButton")

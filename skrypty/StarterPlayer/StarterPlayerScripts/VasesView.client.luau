@@ -10,7 +10,6 @@ local SHARDS: { [string]: { string } } = { Clay = { "ClayShard" }, Mossy = { "St
 local COUNT = 10 -- pieces of one vase
 local GRAVITY = 70
 local STAY, SHRINK = 1.1, 0.35 -- seconds: everything lies there, then it gets smaller
-local THICK = 0.08 -- the middle of a lying piece above the ground
 
 type Piece = { part: BasePart, size: Vector3, from: Vector3, speed: Vector3, axis: Vector3, spin: number, lands: number, lying: CFrame }
 type Broken = { age: number, bottom: BasePart, size: Vector3, ground: CFrame, middle: Vector3, pieces: { Piece } }
@@ -61,6 +60,8 @@ local function step(dt: number)
 end
 
 local models = RS:WaitForChild("VaseMeshes") :: any
+local SCALE = models:GetAttribute("Scale") :: number -- size of the vases against the drawn ones
+local THICK = 0.08 * SCALE -- the middle of a lying piece above the ground
 local events = RS:WaitForChild("VaseEvents") :: RemoteEvent
 events.OnClientEvent:Connect(function(kind: string, ground: CFrame, _player: Player, _gold: number)
 	local camera = workspace.CurrentCamera
@@ -75,8 +76,8 @@ events.OnClientEvent:Connect(function(kind: string, ground: CFrame, _player: Pla
 		local part = models[names[(i - 1) % #names + 1]]:Clone() :: BasePart
 		local angle = (i + random:NextNumber(-0.4, 0.4)) / COUNT * 2 * math.pi
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		local from = ground.Position + out * 0.9 + Vector3.new(0, random:NextNumber(1.4, 3), 0)
-		local speed = out * random:NextNumber(3, 7) + Vector3.new(0, random:NextNumber(5, 13), 0)
+		local from = ground.Position + (out * 0.9 + Vector3.new(0, random:NextNumber(1.4, 3), 0)) * SCALE
+		local speed = (out * random:NextNumber(3, 7) + Vector3.new(0, random:NextNumber(5, 13), 0)) * math.sqrt(SCALE) -- so they fly SCALE times as far
 		-- when it falls to the ground: from.Y + speed.Y t - GRAVITY / 2 t^2 = ground + THICK
 		local high = from.Y - ground.Y - THICK
 		local lands = (speed.Y + math.sqrt(speed.Y ^ 2 + 2 * GRAVITY * high)) / GRAVITY

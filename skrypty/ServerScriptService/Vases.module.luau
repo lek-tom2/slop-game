@@ -7,6 +7,7 @@ local RS = game:GetService("ReplicatedStorage")
 local VASES = require(script.Parent:WaitForChild("BalanceConfig")).VASES
 
 local KINDS = { "Clay", "Mossy" } -- mixed on the map, both give the same
+local BUTTON = 0.3 -- studs from the top of a vase to the button: a vase is small, on it the button would hide it
 local FARTHER = 6 -- studs more than openDistance are still fine, because the server sees a running player a moment later
 
 export type World = {
@@ -46,7 +47,7 @@ function Vases.start(world: World)
 		warn("Vases: ReplicatedStorage.VaseMeshes is missing (budowanie/VaseMeshes.build.luau), so there are no vases")
 	end
 	local broken = 0
-	local standing: { [BasePart]: { kind: string, ground: CFrame } } = {}
+	local standing: { [BasePart]: { kind: string, ground: CFrame, prompt: ProximityPrompt } } = {}
 
 	local function open(player: Player, vase: BasePart)
 		local about = standing[vase]
@@ -78,28 +79,31 @@ function Vases.start(world: World)
 		vase.Name = "Vase"
 		vase.CanCollide, vase.CanQuery = true, true
 		vase.CFrame = ground * CFrame.new(vase:GetAttribute("Middle") :: Vector3)
+		local above = Instance.new("Attachment")
+		above.Name = "Button"
+		above.Position = Vector3.new(0, vase.Size.Y / 2 + BUTTON, 0)
+		above.Parent = vase
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Break"
 		prompt.ObjectText = "Vase"
-		prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by StarterPlayerScripts.PikselPrompt
+		prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by StarterPlayerScripts.PikselPrompt, above the attachment
 		prompt.HoldDuration = 0
 		prompt.MaxActivationDistance = VASES.openDistance
 		prompt.RequiresLineOfSight = false
-		prompt.Parent = vase
+		prompt.Parent = above
 		prompt.Triggered:Connect(function(player)
 			open(player, vase)
 		end)
-		standing[vase] = { kind = kind, ground = ground }
+		standing[vase] = { kind = kind, ground = ground, prompt = prompt }
 		vase.Parent = folder
 	end
 
 	-- after a change in the balance panel: the vases that still stand get the new numbers
 	local function refresh()
 		local vases = {}
-		for vase in standing do
+		for vase, about in standing do
 			table.insert(vases, vase)
-			local prompt = vase:FindFirstChildOfClass("ProximityPrompt") :: ProximityPrompt
-			prompt.MaxActivationDistance = VASES.openDistance
+			about.prompt.MaxActivationDistance = VASES.openDistance
 		end
 		local wanted = if models then math.max(VASES.count - broken, 0) else 0
 		if wanted > #vases then

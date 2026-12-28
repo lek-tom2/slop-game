@@ -603,7 +603,7 @@ function tests.vases_stand_on_the_map_and_give_gold_or_exp()
 	assert(#all == 6, #all .. " vases")
 	for i, a in all do
 		near(a.Position.Y, 1.9)
-		assert(a:FindFirstChildOfClass("ProximityPrompt").MaxActivationDistance == config.openDistance)
+		assert(a.Button:FindFirstChildOfClass("ProximityPrompt").MaxActivationDistance == config.openDistance)
 		for k, b in all do
 			assert(i == k or (a.Position - b.Position).Magnitude >= 8, "two vases in one place")
 		end
