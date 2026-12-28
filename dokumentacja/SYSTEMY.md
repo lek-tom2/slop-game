@@ -42,7 +42,7 @@ Wszystkie moby są 2 razy większe od swoich brył i chodzą 2 razy szybciej (`M
 | Rodzaj w kodzie | Kto to | HP | Prędkość | Obrażenia | Waga losowania | Exp | Złoto |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Kulak` | zielony slime | 10 | 18 | 5 | 50 | 1 | 1 |
-| `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 16 | 6 | 20 | 2 | 2 |
+| `Szkielet` | szkielet w fioletowym kapturze, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 16 | 6 | 20 | 2 | 2 |
 | `Mumia` | mumia | 30 | 13 | 10 | 15 | 3 | 3 |
 | `Spider` | czarna wdowa | 12 | 20 | 6 | 15 | 2 | 2 |
 | `Ghost` | zjawa | 20 | 15 | 8 | 12 | 3 | 3 |
@@ -351,7 +351,7 @@ Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `Shield
 
 Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
 
-- `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem`, niewidoczna bryła do zderzeń. `Spider`, `Ghost`, `Grabber` i `Hermit` robi `budowanie/FourEnemies.build.luau` z modeli na wystawie (siatki 76337204113022, 90970304410439, 81335157414837, 127951917255959). `Slime` robi `budowanie/SlimeBones.build.luau`: to siatka 135729340252293, czyli dawna 82173984265647 z dodanymi kośćmi do skoku.
+- `ServerScriptService.Moby`: MeshParty `Slime`, `Szkielet`, `Mumia`, `Wojownik`, `Zebro` oraz Part `Golem`, niewidoczna bryła do zderzeń. `Spider`, `Ghost`, `Grabber` i `Hermit` robi `budowanie/FourEnemies.build.luau` z modeli na wystawie (siatki 76337204113022, 90970304410439, 81335157414837, 127951917255959). `Szkielet` i `Zebro` robi `budowanie/HoodedSkeleton.build.luau` z plików `tekstury/szkielet5*`. `Slime` robi `budowanie/SlimeBones.build.luau`: to siatka 135729340252293, czyli dawna 82173984265647 z dodanymi kośćmi do skoku.
 - `ReplicatedStorage.GolemModels`: dwa modele golema z kośćmi, animacjami, pyłem i iskrami. Razem z bryłą `Moby.Golem` robi je `budowanie/GolemEnemy.build.luau` z pełnowymiarowych modeli w `ServerStorage.GolemyAnimowane`. Animacje WALK, GROUND SLAM i LEAP SLAM: Golem 1 ma 129699941194720, 100088740420972 i 119180710498843, a Golem 5 ma 102321797328613, 81245853920282 i 132419030944408.
 - `ReplicatedStorage.WeaponMeshes`: kosa, tarcza i wskazówki zegara, dzida, shuriken i karta ze swoimi smugami (`Trail`), potka i jej szkło, kamień i jego ślad na ziemi, rewolwer z osobnym bębenkiem i kurkiem, nabój ze smugą, bumerang ze smugą, połówki czterech mobów i płaskie obrazki smug i kałuży. Robi je `budowanie/WeaponMeshes.build.luau` z siatek i obrazków z grupy (numery są w tym skrypcie), można go uruchamiać ponownie.
 - `ServerScriptService.Mapa.Wzory`: 65 wzorów (drzewa, krzaki, trawa, skały, kłody, elementy ruin). Bez wzorów `Ruin*` skrypt `Struktury` nie działa. Jak powstały: `budowanie/Budowle.build.luau`. Stare budowle są w wersji 192 z historii miejsca, w `ServerStorage.KopiaBudowle` (później usuniętym).
