@@ -62,6 +62,7 @@ function tests.a_run_starts_with_the_scythe_and_it_kills()
 	assert(slime.hp <= 0 and #slime.hits == 1 and slime.hits[1].player == player, "the slime is alive")
 	assert(#far.hits == 0 and looks("Scythe") == 1)
 	assert(player:GetAttribute("Zabite") == 1 and player:GetAttribute("Zloto") == 1, "no gold for it")
+	assert(#world.coins == 1 and world.coins[1].player == player and world.coins[1].count == 3, "no golden coins")
 	assert(find.WeaponEvents.sent[1][1] == "all" and find.WeaponEvents.sent[1][2].owner == player)
 end
 

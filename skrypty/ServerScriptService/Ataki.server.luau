@@ -12,6 +12,8 @@ local RS = game:GetService("ReplicatedStorage")
 local Moby = require(script.Parent:WaitForChild("Moby"))
 local Mapa = require(script.Parent:WaitForChild("Mapa"))
 local Kulki = require(script.Parent:WaitForChild("Kulki"))
+local GoldCoins = require(script.Parent:WaitForChild("GoldCoins"))
+local COINS = require(RS:WaitForChild("GoldCoinsConfig")).COINS -- [kind of enemy] = how many coins fly out of it
 local PlayerStats = require(script.Parent:WaitForChild("PlayerStats"))
 local PlayerShield = require(script.Parent:WaitForChild("PlayerShield"))
 local Loot = require(script.Parent:WaitForChild("Loot"))
@@ -403,6 +405,7 @@ Moby.Zabity.Event:Connect(function(_, rodzaj, pozycja, zabojca)
 	-- złoto (ułamki się sumują, na ekranie pokazujemy całe)
 	s.zlotoDokladne += (ZLOTO_ZA[rodzaj] or 1) * PlayerStats.gold(g)
 	g:SetAttribute("Zloto", math.floor(s.zlotoDokladne))
+	GoldCoins.drop(g, pozycja, COINS[rodzaj] or 1) -- only a picture, the gold is already his
 	PlayerStats.heal(g, PlayerStats.total(g, "healPerKill")) -- wampirzy kieł
 	-- jeden mob zostawia jeden kryształek, a pismo expa czasem dokłada następne, każdy z całym expem moba
 	Kulki.upusc(pozycja, EXP_ZA[rodzaj] or 1, 1 + PlayerStats.times(PlayerStats.total(g, "exp")))
