@@ -641,6 +641,88 @@ function tests.vases_stand_on_the_map_and_give_gold_or_exp()
 	Vases.running.refresh()
 	assert(#folder:GetChildren() == 1)
 end
+local function atTotem(player, totem, away: number?)
+	player.Character.HumanoidRootPart.Position = totem.CFrame * Vector3.new(away or 4, 3 - totem.Size.Y / 2, 0)
+end
+local function promptOf(totem)
+	return totem.Button:FindFirstChildOfClass("ProximityPrompt")
+end
+function tests.every_clicked_totem_brings_one_more_boss()
+	freshWorld()
+	local player, friend = join(), join()
+	local folder, Totems, Moby = workspace.Totems, require("BossTotems"), require("Moby")
+	local click = Totems.running.click
+	local all = folder:GetChildren()
+	assert(#all == 4 and Moby.extraGolems == 0 and Totems.extraBosses() == 0)
+	for i, a in all do
+		near((a.CFrame * Vector3.new(0, -a.Size.Y / 2, 0)).Y, 0)
+		assert(promptOf(a).ObjectText == "Totem: +1 boss")
+		for k, b in all do
+			assert(i == k or (a.Position - b.Position).Magnitude >= 40, "two totems next to each other")
+		end
+		for _, other in { workspace.Vases, workspace.Skrzynki } do
+			for _, b in other:GetChildren() do
+				assert(((a.Position - b.Position) * Vector3.new(1, 0, 1)).Magnitude >= 8, "a totem in something")
+			end
+		end
+	end
+	-- from far away, in a pause and dead: nothing happens
+	atTotem(player, all[1], 40)
+	click(player, all[1])
+	atTotem(player, all[1])
+	Moby.pauza = true
+	click(player, all[1])
+	Moby.pauza = false
+	local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+	humanoid.Health = 0
+	click(player, all[1])
+	humanoid.Health = 100
+	click(player, workspace.Vases:GetChildren()[1])
+	click(player, nil)
+	assert(Moby.extraGolems == 0 and promptOf(all[1]))
+	-- once, and nobody else can click it either
+	click(player, all[1])
+	click(player, all[1])
+	atTotem(friend, all[1])
+	click(friend, all[1])
+	assert(Moby.extraGolems == 1 and not promptOf(all[1]) and all[1].Parent == folder, "clicked twice")
+	assert(#all[1]:GetChildren() == 2, "the old look stayed")
+	-- the count is common
+	atTotem(friend, all[2])
+	click(friend, all[2])
+	assert(Moby.extraGolems == 2 and Totems.extraBosses() == 2 and workspace:GetAttribute("BossTotems") == 2)
+	-- one of them starts a new life, the run goes on
+	newLife(player)
+	assert(Totems.extraBosses() == 2)
+	-- nobody is alive: everything again
+	Moby.NewRun.Event:Fire()
+	assert(Moby.extraGolems == 0 and Totems.extraBosses() == 0 and workspace:GetAttribute("BossTotems") == 0)
+	local new = folder:GetChildren()
+	assert(#new == 4 and not table.find(new, all[3]))
+	for _, totem in new do
+		atTotem(player, totem)
+		click(player, totem)
+	end
+	atTotem(player, all[3])
+	click(player, all[3]) -- an old one
+	assert(Moby.extraGolems == 4, Moby.extraGolems)
+end
+function tests.the_panel_changes_the_totems()
+	freshWorld()
+	local player = join()
+	local folder, Totems, Moby = workspace.Totems, require("BossTotems"), require("Moby")
+	local first = folder:GetChildren()[1]
+	atTotem(player, first)
+	Totems.running.click(player, first)
+	find.BalanceEvents.OnServerEvent:Fire(player, "set", { ["Totems/count"] = 7, ["Totems/bosses"] = 2, ["Totems/openDistance"] = 15 })
+	assert(#folder:GetChildren() == 7 and Moby.extraGolems == 2, #folder:GetChildren() .. " " .. Moby.extraGolems)
+	for _, totem in folder:GetChildren() do
+		assert(totem == first or promptOf(totem).ObjectText == "Totem: +2 bosses" and promptOf(totem).MaxActivationDistance == 15)
+	end
+	run(1)
+	find.BalanceEvents.OnServerEvent:Fire(player, "set", { ["Totems/count"] = 0 })
+	assert(#folder:GetChildren() == 1 and first.Parent == folder and Moby.extraGolems == 2, "a clicked one is gone")
+end
 function tests.gold_and_exp_of_a_vase_stay_in_the_range()
 	freshWorld()
 	local Vases, seen = require("Vases"), {}

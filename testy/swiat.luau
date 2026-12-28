@@ -102,7 +102,7 @@ function MODULES.Moby()
 			Kulak = kind(10), Szkielet = kind(15, { rzut = rib }), Mumia = kind(30), Wojownik = kind(45),
 			Golem = kind(GolemConfig.HEALTH, { golem = true, maxNaraz = 2, maxLosowo = 1, dropsFreeChest = true }),
 		},
-		Zabity = { Event = signal() }, refresh = nothing, resize = nothing, wyczysc = nothing, dodajCzas = nothing, spawnNear = nothing,
+		Zabity = { Event = signal() }, NewRun = { Event = signal() }, extraGolems = 0, refresh = nothing, resize = nothing, wyczysc = nothing, dodajCzas = nothing, spawnNear = nothing,
 	}
 	function Moby.wPromieniu(position, radius)
 		local result = {}
@@ -199,6 +199,7 @@ local function freshWorld()
 	SERVICES.DataStoreService = { GetDataStore = function() error("not allowed in a test") end }
 	require("BalanceConfig").CHESTS.count = 3
 	require("BalanceConfig").VASES.count = 6
+	require("BalanceConfig").TOTEMS.apart = 40
 	local models = realInstance.new("Folder")
 	for _, name in { "ClayVase", "MossyVase" } do
 		local part = realInstance.new("Part", models)

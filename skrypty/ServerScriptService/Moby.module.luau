@@ -19,6 +19,7 @@
 --   Moby.obrazenia(mob, 10, gracz) -- zadaje dokładnie tyle obrażeń, zabija przy 0 HP (gracz dostaje exp)
 --   Moby.wPromieniu(pozycja, 15)   -- lista mobów w promieniu
 --   Moby.Zabity.Event:Connect(function(mob, rodzaj, pozycja, zabojca) end)
+--   Moby.NewRun.Event:Connect(function() end) -- nikt już nie żyje: czas i moby zaczynają od nowa
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -150,6 +151,7 @@ M.SPAWN_FARTHER = 0.04 -- co minutę gry pojawiają się o tyle dalej (jak w Meg
 M.SPAWN_FARTHEST = 1.5 -- ...najwyżej tyle razy dalej: 120 * 1,5 to ZASIEG_BLISKO
 M.MAX_STOS = math.huge -- bez limitu pięter (piramida zostaje: wejść można tylko na moba na ziemi albo na dwóch innych)
 
+M.NewRun = Instance.new("BindableEvent") -- nikt już nie żyje i gra zaczyna się od nowa (raz, nie co klatkę)
 M.Zabity = Instance.new("BindableEvent")
 
 -- Części mobów są tylko na serwerze (ServerStorage nie trafia do graczy). Do graczy idzie 20 razy na sekundę
@@ -952,7 +954,20 @@ end
 -- losowy punkt na okręgu wokół gracza, ale tylko na mapie (z odstępem od krawędzi na promień moba).
 -- Gracz w rogu mapy ma na niej co najmniej ćwierć okręgu, więc kilkanaście prób wystarcza;
 -- nil = nic się nie znalazło (np. gracz spadł poza mapę) i tym razem mob się nie pojawia.
-local function punktNaOkregu(cel, margines)
+local ODSTEP_CIEZKICH = 6 -- tyle studsów między bryłami dwóch golemów; ręce wystają poza bryłę
+local function zDalaOdCiezkich(x, z, r) -- żeby golem nie wyszedł z ziemi w innym golemie
+	for _, d in moby do
+		local o = M.RODZAJE[d.rodzaj]
+		local min = (r.rozmiar + o.rozmiar) / 2 + ODSTEP_CIEZKICH
+		if o.ciezki and (d.x - x) * (d.x - x) + (d.z - z) * (d.z - z) < min * min then
+			return false
+		end
+	end
+	return true
+end
+
+local function punktNaOkregu(cel, r)
+	local margines = r.rozmiar / 2 + 1
 	local stoi = cel.hrp.Position
 	local dobiegnie = stoi + cel.hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * M.SPAWN_AHEAD_TIME
 	local dalej = math.clamp(1 + M.czas() / 60 * M.SPAWN_FARTHER, 1, math.max(1, M.SPAWN_FARTHEST))
@@ -962,10 +977,11 @@ local function punktNaOkregu(cel, margines)
 		local kat = kierunekPojawienia(if przed then bieg[cel.gracz] or Vector3.zero else Vector3.zero)
 		-- odległość losowa: zwykle 100-120, czasem bliżej (do POJAWIANIE_OD)
 		local u = math.random()
-		local r = (M.POJAWIANIE_OD + (M.PROMIEN_POJAWIANIA + 10 - M.POJAWIANIE_OD) * (1 - u * u)) * dalej
-		local p = (if przed then dobiegnie else stoi) + Vector3.new(math.cos(kat) * r, 0, math.sin(kat) * r)
+		local daleko = (M.POJAWIANIE_OD + (M.PROMIEN_POJAWIANIA + 10 - M.POJAWIANIE_OD) * (1 - u * u)) * dalej
+		local p = (if przed then dobiegnie else stoi) + Vector3.new(math.cos(kat) * daleko, 0, math.sin(kat) * daleko)
 		local odGracza = ((p - stoi) * Vector3.new(1, 0, 1)).Magnitude
-		if odGracza >= math.min(25, M.POJAWIANIE_OD) and naMapie(p.X, p.Z, margines) and wolneOdPrzeszkod(p.X, p.Z, margines) and bezUrwiska(p.X, p.Z, margines) then
+		if odGracza >= math.min(25, M.POJAWIANIE_OD) and naMapie(p.X, p.Z, margines) and wolneOdPrzeszkod(p.X, p.Z, margines) and bezUrwiska(p.X, p.Z, margines)
+			and (not r.ciezki or zDalaOdCiezkich(p.X, p.Z, r)) then
 			return p
 		end
 	end
@@ -973,7 +989,7 @@ local function punktNaOkregu(cel, margines)
 end
 
 local function pojaw(nazwa, cel, look) -- false = nie było miejsca
-	local p = punktNaOkregu(cel, M.RODZAJE[nazwa].rozmiar / 2 + 1)
+	local p = punktNaOkregu(cel, M.RODZAJE[nazwa])
 	if p then
 		stworz(nazwa, p, look)
 	end
@@ -984,7 +1000,7 @@ end
 -- zostaje tym samym mobem (zdrowie, rodzaj, exp, numer u graczy). false = tym razem nie było miejsca
 local function przenies(mob, d, cel)
 	local r = M.RODZAJE[d.rodzaj]
-	local p = punktNaOkregu(cel, r.rozmiar / 2 + 1)
+	local p = punktNaOkregu(cel, r)
 	if not p then
 		return false
 	end
@@ -1081,6 +1097,7 @@ M.extraGolems = 0 -- o tyle więcej golemów przychodzi o każdej ich porze (raz
 M.pauza = false -- true = moby stoją (np. gdy gracz wybiera kartę)
 
 local pauzaByla = false
+local pusto = true -- nikt nie żyje
 local function krok(dt)
 	if M.pauza ~= pauzaByla then
 		pauzaByla = M.pauza
@@ -1105,8 +1122,13 @@ local function krok(dt)
 		czasStartu = os.clock()
 		spawner = MobSpawner.new()
 		M.extraGolems = 0
+		if not pusto then
+			pusto = true
+			M.NewRun:Fire()
+		end
 		return
 	end
+	pusto = false
 	PlayerShield.step(dt)
 	local t = M.czas()
 	local freeze = workspace:GetAttribute("Admin_FreezeMobs") == true
