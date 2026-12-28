@@ -60,4 +60,29 @@ function WeaponMotion.along(points: { Vector3 }, distance: number): (Vector3, Ve
 	return points[1], -Vector3.zAxis
 end
 
+-- all the studs of such a way
+function WeaponMotion.length(points: { Vector3 }): number
+	local length = 0
+	for i = 2, #points do
+		local way = points[i] - points[i - 1]
+		length += math.sqrt(way.X * way.X + way.Z * way.Z)
+	end
+	return length
+end
+
+-- A boomerang flies out slower and slower, spins in one place for a moment and comes back faster and faster. u = the part of its
+-- flight that is over (0-1). At TURNS its way back begins.
+WeaponMotion.TURNS = 0.5
+-- how far away it is then: 0 = at its player, 1 = where it turns back
+function WeaponMotion.away(u: number): number
+	return if u < 0.6 then 1 - (1 - WeaponMotion.part(u, 0, 0.4)) ^ 3 else 1 - WeaponMotion.part(u, 0.6, 1) ^ 2
+end
+-- Where it is then. It was thrown along points, length = all their studs. home = where its player is now: it comes back to him,
+-- wherever he has gone, and over a ramp in the same height above the ground.
+function WeaponMotion.boomerang(points: { Vector3 }, length: number, home: Vector3, u: number): Vector3
+	local away = WeaponMotion.away(u)
+	local at = WeaponMotion.along(points, length * away)
+	return if u > WeaponMotion.TURNS then at + (home - points[1]) * (1 - away) else at
+end
+
 return WeaponMotion

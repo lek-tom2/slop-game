@@ -7,7 +7,8 @@ local AssetService = game:GetService("AssetService")
 local RS = game:GetService("ReplicatedStorage")
 
 -- middle = where the middle of the mesh was when it was drawn (studs); the weapons are put in their places by the point zero.
--- trail = the light it leaves behind: its picture (the head is at the top), both its sides and how many seconds it stays
+-- trail = the light it leaves behind: its picture (the head is at the top), both its sides and how many seconds it stays; flat = it
+-- is not turned to the camera
 local MODELS: { [string]: any } = {
 	Scythe = { mesh = 89131662176693, picture = 71032948066098, glow = 115123320092944, middle = Vector3.new(-3.9116, 0.1348, 0) },
 	LongHand = { mesh = 74485304244602, picture = 88881039748020, glow = 136731915862885, middle = Vector3.new(0, 0.285, -3.9) },
@@ -36,6 +37,11 @@ local MODELS: { [string]: any } = {
 		mesh = 100174343696175, picture = 85659723507186, glow = 82608902808318, middle = Vector3.new(0, 0, -0.06),
 		trail = { picture = 97448104327984, from = Vector3.new(0, 0.36, 0), to = Vector3.new(0, -0.36, 0), time = 0.2 },
 	},
+	-- it spins clockwise, and the light follows its left point
+	MoonBlade = {
+		mesh = 0, picture = 0, glow = 0, middle = Vector3.new(0.0067, 0, -0.5335),
+		trail = { picture = 0, from = Vector3.new(-2.19, 0, 2.29), to = Vector3.new(-1.57, 0, 1.79), time = 0.15, flat = true },
+	},
 	-- halves of killed enemies: they get the picture of the living one. whole = height of the mesh before it was cut
 	SlimeTop = { mesh = 122843747679513, middle = Vector3.new(-0.0036, 0.3459, 0.0172), whole = 1.7767 },
 	SlimeBottom = { mesh = 139081527225834, middle = Vector3.new(0, -0.349, 0), whole = 1.7767 },
@@ -55,6 +61,7 @@ local PICTURES = {
 	ClockWave = { picture = 110960444217465, size = 27.2, cell = 64, columns = 4, sides = { "Top" } },
 	ClockFade = { picture = 74833856349072, size = 24, cell = 256, columns = 2, sides = { "Top" } },
 	Acid = { picture = 96085028132438, size = 17.2, cell = 64, columns = 4, sides = { "Top" } }, -- puddle: 0-7 bubbles, 8-13 falls apart, 16-23 the wave
+	MoonWave = { picture = 0, size = 12, cell = 48, columns = 4, sides = { "Top" } },
 }
 -- What rolls over the ground and tears it up: a strip that stays where it was drawn. The picture repeats after `long` studs.
 local TRACKS = {
@@ -106,7 +113,8 @@ for name, model in MODELS do
 		look.Parent = part
 	end
 	if model.trail then
-		trailOn(part, model.trail.from, model.trail.to, model.trail.picture, model.trail.time)
+		local trail = trailOn(part, model.trail.from, model.trail.to, model.trail.picture, model.trail.time)
+		trail.FaceCamera = not model.trail.flat
 	end
 	still(part, name)
 end
