@@ -50,7 +50,7 @@ local Instance = {
 	new = function(class: string, parent: any?): any
 		if class == "ProximityPrompt" then -- a real one, but a test can press it: world.press(player, thing with the prompt)
 			local real, triggered = realInstance.new(class), signal()
-			return setmetatable({ Triggered = triggered }, {
+			return setmetatable({ Triggered = triggered, Destroy = function() real:Destroy() end }, {
 				__index = real,
 				__newindex = function(_, key, value)
 					(real :: any)[key] = value
