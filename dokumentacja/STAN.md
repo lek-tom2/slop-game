@@ -8,6 +8,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 
 - [ ] start gry od razu na mapie po usunięciu lobby
 - [ ] mapa, przyciski i okno skrzyni po usunięciu nieużywanego kodu (skrypty się wczytują, nic nie używa usuniętych nazw)
+- [ ] darmowa skrzynka po bossie: w „tak” od wersji 323 (28.12.2026). W edytorze, z prawdziwą mapą, `Moby` i `Ataki`: golem z 3:00 i z 8:00 zostawia po jednej, 150 golemów w różnych miejscach mapy dało po jednej skrzynce, żadna nie stała w skale ani nad krawędzią, otwarcie nie bierze złota i nie zmienia ceny, drugie nie działa. Niesprawdzone: Play, przycisk i napis nad skrzynką, telefon, kilku graczy
 - [ ] wazy (`Vases`, `VasesView`): w „tak” od wersji 319 (28.12.2026). W Studio w trybie edycji przeszło 28 z 28 testów `Ataki`, na prawdziwej mapie zmieściło się 75 waz (co najmniej 40 studsów od siebie, 8 od skrzynek), a wygląd i rozbijanie obejrzano na zdjęciach. Jedna waza ma około 1300-1600 trójkątów. Niesprawdzone: Play, przycisk nad wazą, telefon i płynność
 - [ ] obrażenia wręcz tylko przy prawdziwym dotknięciu
 - [ ] moby 2 razy większe i szybsze: czy chód pasuje do animacji, czy duże moby mieszczą się między drzewami i ruinami, ucieczka przed slime i wojownikiem (szybsze od gracza), zasięgi golema, FPS serwera przy 400 mobach

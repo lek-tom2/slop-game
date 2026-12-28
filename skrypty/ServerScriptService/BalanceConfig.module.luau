@@ -274,7 +274,7 @@ B.WAVES = {
 	newKindFor = 30, -- a new kind comes alone for so long [M]
 	perPlayer = 0.5, -- every further player brings this part more (ours, Megabonk is for one player)
 	period = 600, -- the events below come again after so many seconds (ours, in Megabonk the stage ends here)
-	golems = { 180, 480 }, -- a golem comes [M: minibosses]...
+	golems = { 180, 480 }, -- a golem comes [M: minibosses], each time the other one (plain, with moss)...
 	golemSlow = 0.25, golemSlowFor = 20, -- ...and for so long only this part of the others [M]
 	swarms = { { at = 240, kind = "Kulak" }, { at = 420, kind = "Mumia" } }, -- one kind only, many of them [M]
 	swarmFor = 30, -- [M]

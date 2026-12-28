@@ -149,7 +149,8 @@ C.TURN = 90 -- degrees per second while walking
 C.TURN_ATTACK = 60 -- and while raising the fists
 C.STRIDE = 1.25 -- how much farther it goes than its feet do; more = slower steps, but the feet slide
 
----------------------------------------------------------------- looks: every golem gets a random one of these models
+---------------------------------------------------------------- looks: Golem 1 is plain, Golem 5 has moss
+-- golems that come at set times take turns (SSS.MobSpawner), others get a random one of these models
 -- slower: how many times longer the attack animations of this model last; glow: colour of its rings in SHOCKWAVES
 C.LOOKS = {
 	{ model = "Golem 1", slower = 1, glow = Color3.fromRGB(255, 176, 44) },

@@ -4,6 +4,9 @@
 -- HUD czyta jej Position i Size). Widoczne części są jej dziećmi: korpus, a w folderze "Wieko" wieko z zamkiem.
 -- Przód skrzyni to LookVector (-Z), zawias wieka biegnie wzdłuż tylnej górnej krawędzi korpusu.
 -- Pikselowe tekstury to warianty materiałów z MaterialService: DrewnoPixel, ZlotoPixel i ZelazoPixel.
+-- zbuduj(baza, true) = the free chest that a killed boss leaves: the same shape out of the stone of a golem, a glowing gem instead
+-- of the lock (no gold needed), and the folder "Signs" with a pillar of light and the word FREE, seen from far away.
+local Piksele = require(game:GetService("ReplicatedStorage"):WaitForChild("Piksele"))
 local M = {}
 
 M.SZER, M.GLEB = 3.4, 2.4 -- wymiary bez wystających okuć (X, Z)
@@ -24,7 +27,20 @@ local WYGLAD = {
 	nit = { GLADKI, "", Color3.fromRGB(240, 205, 110) },
 	dziurka = { GLADKI, "", Color3.fromRGB(28, 22, 18) },
 }
-local BEZ_CIENIA = { zelazo = true, nit = true, dziurka = true } -- drobiazgi nie rzucają cienia
+-- the free chest: these looks instead of the ones above, nothing here is uploaded, the textures are from the map
+local ROCK = Enum.Material.Rock
+local GLOW = Color3.fromRGB(120, 255, 90)
+local FREE_LOOK = setmetatable({
+	deska1 = { ROCK, "SkalaPixel", Color3.fromRGB(238, 246, 255) },
+	deska2 = { ROCK, "SkalaPixel", Color3.fromRGB(205, 215, 240) },
+	deska3 = { ROCK, "SkalaPixel", Color3.fromRGB(222, 231, 250) },
+	rama = { METAL, "ZlotoPixel", Color3.fromRGB(255, 255, 255) },
+	bok = { ROCK, "SkalaPixel", Color3.fromRGB(175, 184, 212) },
+	rdzen = { ROCK, "SkalaPixel", Color3.fromRGB(85, 90, 110) },
+	gem = { Enum.Material.Neon, "", GLOW },
+	gemLight = { Enum.Material.Neon, "", Color3.fromRGB(205, 255, 185) },
+}, { __index = WYGLAD })
+local BEZ_CIENIA = { zelazo = true, nit = true, dziurka = true, gem = true, gemLight = true } -- drobiazgi nie rzucają cienia
 
 -- Części zamkniętej skrzyni: { klasa, wygląd, szer, wys, gł, x, y, z, pochylenie w stopniach, odbicie }.
 -- Środek (0, 0, 0) = środek spodu skrzyni. Odbicie "x" / "z" / "xz" dodaje takie same części po drugiej stronie.
@@ -64,6 +80,24 @@ local WIEKO = {
 	{ "Part", "dziurka", 0.1, 0.2, 0.04, 0, 1.7, -1.385 },
 	{ "Part", "zelazo", 0.3, 0.3, 0.06, 0.85, 1.98, 1.25, "x" },
 }
+-- the lid of the free chest: no lock but a gem, and spikes of stone on top like on the back of a golem
+local FREE_LID = {}
+for _, piece in WIEKO do
+	if piece[2] ~= "dziurka" and piece[8] ~= -1.26 and piece[8] ~= -1.32 then
+		table.insert(FREE_LID, piece)
+	end
+end
+for _, piece in {
+	{ "Part", "zloto", 1.06, 0.98, 0.14, 0, 1.79, -1.28 },
+	{ "Part", "gem", 0.42, 0.74, 0.12, 0, 1.79, -1.36 }, -- a pixel diamond
+	{ "Part", "gem", 0.74, 0.42, 0.12, 0, 1.79, -1.355 },
+	{ "Part", "gemLight", 0.2, 0.3, 0.04, -0.06, 1.85, -1.41 },
+	{ "WedgePart", "deska2", 0.62, 0.8, 0.45, 0, 3.02, -0.225, "z" },
+	{ "WedgePart", "deska1", 0.5, 0.52, 0.36, 0.86, 2.9, -0.18, "xz" },
+} do
+	table.insert(FREE_LID, piece)
+end
+local PILLAR = { { 0.5, 7, 0.45 }, { 0.6, 7, 0.6 }, { 0.55, 7, 0.75 }, { 0.5, 7, 0.88 } } -- from the ground up: width, height, transparency
 -- klocek obrócony o 180 stopni ma ten sam kształt, ale pokazuje inny kawałek tekstury
 local OBROTY = { CFrame.identity, CFrame.Angles(0, math.pi, 0), CFrame.Angles(math.pi, 0, 0), CFrame.Angles(0, 0, math.pi) }
 
@@ -84,8 +118,41 @@ function M.czesc(rodzic, klasa, rozmiar, cf, kolor, material, wariant)
 	return p
 end
 
+-- what tells from far away that this chest costs nothing; SSS.Ataki removes it when the chest opens
+local function addSigns(chest, base)
+	local signs = Instance.new("Folder")
+	signs.Name = "Signs"
+	local y = M.WYS_CALA
+	for _, piece in PILLAR do
+		local part = M.czesc(signs, "Part", Vector3.new(piece[1], piece[2], piece[1]), base * CFrame.new(0, y + piece[2] / 2, 0), GLOW, Enum.Material.Neon)
+		part.Transparency = piece[3]
+		part.CastShadow = false
+		y += piece[2]
+	end
+	local board = Instance.new("BillboardGui")
+	board.Name = "Free"
+	board.Adornee = chest
+	board.Size = UDim2.fromScale(6, 2)
+	board.StudsOffsetWorldSpace = Vector3.new(0, M.WYS_CALA / 2 + 2.6, 0)
+	board.StudsOffset = Vector3.new(0, 0, 1.2) -- in front of the pillar
+	board.LightInfluence = 0
+	board.MaxDistance = 200
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromScale(1, 1)
+	text.FontFace = Piksele.CZCIONKA
+	text.Text = "FREE"
+	text.TextScaled = true
+	text.TextColor3 = Color3.new(1, 1, 1)
+	text.TextStrokeColor3 = Piksele.CIEMNY
+	text.TextStrokeTransparency = 0
+	text.Parent = board
+	board.Parent = signs
+	signs.Parent = chest
+end
+
 -- baza = środek spodu skrzyni, LookVector = przód
-function M.zbuduj(baza)
+function M.zbuduj(baza, free)
 	local k = Instance.new("Part")
 	k.Name = "Skrzynka"
 	k.Anchored = true
@@ -100,7 +167,7 @@ function M.zbuduj(baza)
 	local n = 0
 	local function ustaw(rodzic, lista)
 		for _, c in lista do
-			local w = WYGLAD[c[2]]
+			local w = (if free then FREE_LOOK else WYGLAD)[c[2]]
 			local kat = type(c[9]) == "number" and math.rad(c[9]) or 0
 			local odbicie = type(c[#c]) == "string" and c[#c] or ""
 			for _, sx in odbicie:find("x") and { 1, -1 } or { 1 } do
@@ -119,7 +186,10 @@ function M.zbuduj(baza)
 		end
 	end
 	ustaw(k, KORPUS)
-	ustaw(wieko, WIEKO)
+	ustaw(wieko, if free then FREE_LID else WIEKO)
+	if free then
+		addSigns(k, baza)
+	end
 	return k
 end
 

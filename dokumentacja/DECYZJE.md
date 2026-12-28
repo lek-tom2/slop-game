@@ -15,7 +15,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 - Tylko zielony slime, klasyczny szkielet, mumia, wojownik i golem. Inne slime'y i boss zostały usunięte.
 - Wojownik (szkielet z mieczem i tarczą) na razie nie pojawia się sam: ma `waga = 0` w `Moby.RODZAJE` (właściciel, 28.12.2026, nie wie jeszcze, czy zostanie). Model, kod i animacje zostają. Żeby wrócił, wpisz znowu `waga = 15`. Przycisk WARRIOR w panelu admina dalej go stawia.
-- Golem walczy w grze razem z innymi wrogami. Są dwa modele, 1 i 5, losowane przy każdym pojawieniu. Modele 1A, 1B, 1C, 1D i 5A zostały odrzucone 25.12.2026 i nie wracają. Ma swoje animacje chodu, uderzenia w ziemię i skoku z uderzeniem oraz pikselowy pył i iskry. Odłamki skał przy uderzeniu zostały odrzucone. Zastąpił ciemnoszarego, omszałego golema z panelu admina, który nie ma wracać do gry.
+- Golem walczy w grze razem z innymi wrogami. Są dwa modele, 1 (zwykły) i 5 (z mchem). W 3:00 przychodzi losowy z nich, a w 8:00 zawsze ten drugi (właściciel, 28.12.2026). Modele 1A, 1B, 1C, 1D i 5A zostały odrzucone 25.12.2026 i nie wracają. Ma swoje animacje chodu, uderzenia w ziemię i skoku z uderzeniem oraz pikselowy pył i iskry. Odłamki skał przy uderzeniu zostały odrzucone. Zastąpił ciemnoszarego, omszałego golema z panelu admina, który nie ma wracać do gry.
 - Atak wręcz: bez animacji, obrażenia od razu, mob się nie zatrzymuje. Powód: właściciel chce natychmiastowych obrażeń. Dotyczy też przyszłych wrogów. Wyjątek: uderzenia golema w ziemię mają animacje i ranią dopiero, gdy pięści trafią w ziemię.
 - Obrażenia wręcz tylko przy prawdziwym dotknięciu, nie z odległości.
 - Szkielet rzuca połówką żebra, potem idzie dalej, a żebro odrasta w marszu. Następny rzut dopiero, gdy odrośnie.
@@ -133,6 +133,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - W oknie skrzyni są tylko dwa przyciski, REMOVE i TAKE, takie same jak pod kartami. REMOVE działa jak przy kartach: przedmiot nie wypadnie już do końca biegu. Użycia REMOVE są wspólne, więc użyte przy kartach ubywa też w skrzyni i odwrotnie (właściciel, 27.12.2026).
 - Tego, że REMOVE najpierw pokazuje listę szans, gdy jego następne użycie jest kupione albo trzeba je kupić, wymagają zasady Robloxa o płatnym losowaniu. Nie usuwaj tego.
 - AI dobrało przy REMOVE w skrzyni: przedmioty, które gracz już ma, zostają, ostatniego możliwego przedmiotu nie da się wyrzucić, a przed zamknięciem okna przedmiot dostaje krzyżyk i rozpada się na piksele. Można to zmieniać.
+- Zabity golem z 3:00 i 8:00, a potem też boss, zostawia darmową skrzynkę, z modelem na podstawie tej, która już jest (właściciel, 28.12.2026). Wygląd (kamień, zielony klejnot, słup światła, FREE) dobrało AI, można go zmieniać.
 
 ## Wazy
 

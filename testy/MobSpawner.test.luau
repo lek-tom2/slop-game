@@ -8,12 +8,12 @@ local KINDS = { -- the same as in Moby.RODZAJE, the last one is switched off
 	{ name = "Mumia", weight = 15, cost = 1.5, from = 120 },
 	{ name = "Wojownik", weight = 0, cost = 2, from = 300 },
 }
-type Run = { spawned: number, alive: number, most: number, golems: { number }, kinds: { [string]: number }, log: { { at: number, kind: string } }, state: any }
+type Run = { spawned: number, alive: number, most: number, golems: { number }, looks: { number }, kinds: { [string]: number }, log: { { at: number, kind: string } }, state: any }
 
 -- from..to seconds; o.kill = seconds an enemy lives (nil = nobody dies), o.jump = { at, seconds }
 local function play(from: number, to: number, o: any): Run
 	o = o or {}
-	local r: Run = { spawned = 0, alive = 0, most = 0, golems = {}, kinds = {}, log = {}, state = o.state or Spawner.new() }
+	local r: Run = { spawned = 0, alive = 0, most = 0, golems = {}, looks = {}, kinds = {}, log = {}, state = o.state or Spawner.new() }
 	local deaths = {}
 	local time, dt, first = from, 1 / 30, 1
 	while time < to do
@@ -47,8 +47,11 @@ local function play(from: number, to: number, o: any): Run
 				end
 				return true
 			end,
-			golem = function()
+			looks = o.looks or 2,
+			golem = function(look)
 				table.insert(r.golems, time)
+				table.insert(r.looks, look)
+				return not (o.golemFails and #r.golems == o.golemFails)
 			end,
 		}, dt)
 		time += dt
@@ -116,6 +119,34 @@ function tests.golems_come_on_time_and_slow_the_others()
 	assert(count(r, 182, 200) < 0.45 * count(r, 202, 220))
 end
 
+function tests.golems_take_turns()
+	local firsts = { 0, 0 }
+	for _ = 1, 60 do
+		local last = nil
+		for i = 1, 6 do
+			local look = Spawner.nextLook(last, 2)
+			assert(look == 1 or look == 2)
+			assert(look ~= last, "the same golem twice in a row")
+			if i == 1 then
+				firsts[look] += 1
+			end
+			last = look
+		end
+	end
+	assert(firsts[1] > 0 and firsts[2] > 0, "the first one is random")
+	for _ = 1, 4 do
+		local r = play(0, 1100, { kill = 4 })
+		assert(#r.looks == 4 and r.looks[1] ~= r.looks[2] and r.looks[2] ~= r.looks[3] and r.looks[3] ~= r.looks[4])
+	end
+	-- one that found no room does not count
+	local r = play(0, 1100, { kill = 4, golemFails = 2 })
+	assert(r.looks[3] ~= r.looks[1])
+	assert(Spawner.nextLook(1, 1) == 1 and Spawner.nextLook(3, 2) <= 2)
+	for _ = 1, 50 do
+		assert(Spawner.nextLook(2, 3) ~= 2)
+	end
+end
+
 function tests.plus_five_minutes_does_not_bring_what_was_skipped()
 	local r = play(100, 200, { kill = 4, jump = { 110, 300 } }) -- the clock goes from 110 to 410
 	assert(#r.golems == 0)
@@ -150,7 +181,7 @@ function tests.no_room_and_strange_numbers_do_not_hang()
 	assert(#play(0, 700, { waves = waves, kill = 4 }).golems == 0)
 	waves.swarms = { { at = 10, kind = "Nobody" } }
 	play(0, 60, { waves = waves })
-	Spawner.step(Spawner.new(), WAVES, { time = 5, alive = 0, limit = 250, players = 1, difficulty = 0, kinds = {}, spawn = error, golem = error } :: any, 1)
+	Spawner.step(Spawner.new(), WAVES, { time = 5, alive = 0, limit = 250, players = 1, difficulty = 0, kinds = {}, spawn = error, looks = 2, golem = error } :: any, 1)
 end
 
 local names, failed, report = {}, 0, {}
