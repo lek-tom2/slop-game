@@ -707,6 +707,57 @@ function tests.every_clicked_totem_brings_one_more_boss()
 	click(player, all[3]) -- an old one
 	assert(Moby.extraGolems == 4, Moby.extraGolems)
 end
+function tests.the_summoner_starts_one_fight_in_a_run()
+	freshWorld()
+	local player, friend = join(), join()
+	local Totems, Moby, bosses = require("BossTotems"), require("Moby"), {}
+	local function toSummoner(who): any
+		local all = workspace.BossSummon:GetChildren()
+		assert(#all == 1)
+		who.Character.HumanoidRootPart.Position = all[1].Position + Vector3.new(5, 0, 0)
+		return all[1]
+	end
+	for _, name in { "Vases", "Skrzynki", "Totems" } do
+		for _, thing in workspace[name]:GetChildren() do
+			assert(((thing.Position - toSummoner(player).Position) * Vector3.new(1, 0, 1)).Magnitude >= 10, "in " .. name)
+		end
+	end
+	local summoner = toSummoner(player)
+	world.press(player, summoner.Button) -- there is no boss in the game yet
+	assert(summoner:GetAttribute("State") == "ready")
+	find.BoneKing = "BoneKing"
+	MODULES.BoneKing = function()
+		return { spawn = function(position, index, total)
+			table.insert(bosses, total)
+			return true
+		end }
+	end
+	for i, totem in workspace.Totems:GetChildren() do
+		atTotem(friend, totem)
+		Totems.running.click(friend, totem)
+	end
+	toSummoner(friend)
+	friend.Character:FindFirstChildOfClass("Humanoid").Health = 0
+	world.press(friend, summoner.Button)
+	friend.Character:FindFirstChildOfClass("Humanoid").Health = 100
+	local third = join()
+	toSummoner(third)
+	Moby.pauza = true
+	world.press(third, summoner.Button)
+	Moby.pauza = false
+	assert(#bosses == 0, "dead or in a pause")
+	local fourth = join()
+	toSummoner(fourth)
+	world.press(fourth, summoner.Button)
+	world.press(fourth, summoner.Button)
+	assert(#bosses == 5 and bosses[1] == 5 and summoner:GetAttribute("State") == "used", #bosses .. " bosses")
+	Moby.NewRun.Event:Fire()
+	local new = toSummoner(fourth)
+	assert(new ~= summoner and new:GetAttribute("State") == "ready")
+	world.press(fourth, new.Button)
+	assert(#bosses == 6 and bosses[6] == 1, "totems of the last run still count")
+	find.BoneKing = nil
+end
 function tests.the_panel_changes_the_totems()
 	freshWorld()
 	local player = join()
