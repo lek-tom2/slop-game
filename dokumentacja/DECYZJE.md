@@ -142,6 +142,12 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Pierwsze były za duże, mają być co najmniej 2 razy mniejsze (jego słowa): 1,8 i 1,5 studsa wysokości zamiast 3,9 i 3,4 (`SCALE` w `VaseMeshes.build`). Przycisk jest nad wazą, żeby jej nie zasłaniał.
 - AI dobrało: rozbicie za darmo, 5-10 złota albo ćwierć levelu w expie, po połowie szans, bez dźwięku. Można to zmieniać.
 
+## Totemy bossów
+
+- Każdy kliknięty totem to dokładnie o jednego bossa więcej w 3:00, w 8:00 i przy późniejszym bossie (właściciel, 28.12.2026).
+- Wygląd: pięć propozycji czeka na jego wybór. Do tego czasu w kodzie jest model zastępczy.
+- AI dobrało: 4 totemy, kliknięcie za darmo i raz na bieg, wspólny licznik, nowe miejsca po śmierci wszystkich, 250 studsów między totemami. Można to zmieniać.
+
 ## Liczby obrażeń
 
 - Gdy mob dostaje obrażenia, nad nim wyskakuje liczba, ile ich dostał. Tak samo wyskakuje liczba nad graczem, gdy coś go zrani.
