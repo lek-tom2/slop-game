@@ -47,7 +47,8 @@ local function play(from: number, to: number, o: any): Run
 				end
 				return true
 			end,
-			looks = o.looks or 2,
+			looks = 2,
+			golems = o.golems or 1,
 			golem = function(look)
 				table.insert(r.golems, time)
 				table.insert(r.looks, look)
@@ -138,6 +139,9 @@ function tests.golems_take_turns()
 		local r = play(0, 1100, { kill = 4 })
 		assert(#r.looks == 4 and r.looks[1] ~= r.looks[2] and r.looks[2] ~= r.looks[3] and r.looks[3] ~= r.looks[4])
 	end
+	-- more of them at once look the same, the next wave is the other kind
+	local many = play(0, 700, { kill = 4, golems = 3 }).looks
+	assert(#many == 6 and many[1] == many[2] and many[2] == many[3] and many[3] ~= many[4] and many[4] == many[5] and many[5] == many[6])
 	-- one that found no room does not count
 	local r = play(0, 1100, { kill = 4, golemFails = 2 })
 	assert(r.looks[3] ~= r.looks[1])
@@ -181,7 +185,7 @@ function tests.no_room_and_strange_numbers_do_not_hang()
 	assert(#play(0, 700, { waves = waves, kill = 4 }).golems == 0)
 	waves.swarms = { { at = 10, kind = "Nobody" } }
 	play(0, 60, { waves = waves })
-	Spawner.step(Spawner.new(), WAVES, { time = 5, alive = 0, limit = 250, players = 1, difficulty = 0, kinds = {}, spawn = error, looks = 2, golem = error } :: any, 1)
+	Spawner.step(Spawner.new(), WAVES, { time = 5, alive = 0, limit = 250, players = 1, difficulty = 0, kinds = {}, spawn = error, looks = 2, golems = 1, golem = error } :: any, 1)
 end
 
 local names, failed, report = {}, 0, {}

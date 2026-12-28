@@ -22,6 +22,7 @@ export type World = {
 	kinds: { Kind }, -- those that may come now
 	spawn: (kind: string) -> boolean, -- false = there was no room
 	looks: number, -- how many different golems there are
+	golems: number, -- how many golems come at each of their times, all with the same look
 	golem: (look: number) -> boolean, -- false = it did not come
 }
 
@@ -109,8 +110,10 @@ function Spawner.step(state: State, waves: any, world: World, dt: number)
 			slow = waves.golemSlow
 			if time - before < 5 and not within(before, at, waves.golemSlowFor, waves.period) then
 				local look = Spawner.nextLook(state.look, world.looks)
-				if world.golem(look) then
-					state.look = look
+				for _ = 1, world.golems do
+					if world.golem(look) then
+						state.look = look
+					end
 				end
 			end
 		end
