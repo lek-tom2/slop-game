@@ -54,7 +54,7 @@ for _, p in PIECES do
 	part.Parent = king
 end
 local light = Instance.new("PointLight")
-light.Color, light.Range, light.Brightness, light.Shadows = GREEN, 18, 1.2, false
+light.Color, light.Range, light.Brightness, light.Shadows = GREEN, 18, 0.5, false
 light.Parent = king.Heart
 
 local before = RS:FindFirstChild("BoneKing")

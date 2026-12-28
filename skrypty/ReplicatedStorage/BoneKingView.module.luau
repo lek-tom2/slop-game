@@ -83,7 +83,7 @@ function View.show(self: View, ground: CFrame, pose: Motion.Pose, o: Motion.Para
 	workspace:BulkMoveTo(self.parts, self.places, Enum.BulkMoveMode.FireCFrameChanged)
 	local light = self.light
 	if light then
-		light.Brightness = 1.2 * o.heart ^ 2
+		light.Brightness = 0.5 * o.heart ^ 2
 		light.Enabled = o.heart > 0.05
 	end
 end
