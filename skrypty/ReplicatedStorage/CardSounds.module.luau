@@ -8,7 +8,7 @@ local Config = require(RS:WaitForChild("CardWindowConfig"))
 
 local CardSounds = {}
 
-CardSounds.VOLUME = 0.5
+CardSounds.VOLUME = 0.25 -- chosen by the owner, all sounds of the window at once
 
 -- [name] = where it starts and ends in the file, and how long before the moment seen on the screen it has to start (seconds)
 local SOUNDS: { [string]: { number } } = {

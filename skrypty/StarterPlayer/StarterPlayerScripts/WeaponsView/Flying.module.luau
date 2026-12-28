@@ -83,10 +83,7 @@ function Flying.throw(look: any, from: Vector3?)
 			model.part.CastShadow = false
 			model.part.Parent = home
 		end
-		local points, length = thrown.points, 0
-		for k = 2, #points do
-			length += ((points[k] - points[k - 1]) * FLAT).Magnitude
-		end
+		local points = thrown.points
 		local _, direction = WeaponMotion.along(points, 0)
 		local way = points[2] - points[1]
 		if from and (points[2] - from):Dot(way) > 0 then -- he is not closer than the muzzle
@@ -101,7 +98,7 @@ function Flying.throw(look: any, from: Vector3?)
 		table.insert(flights, {
 			weapon = look.weapon, id = thrown.id, model = model, scale = look.size * kind.scale,
 			points = points, speed = look.speed, first = ((points[2] - points[1]) * FLAT).Magnitude, way = way,
-			flown = 0, length = length, struck = false, jump = nil,
+			flown = 0, length = WeaponMotion.length(points), struck = false, jump = nil,
 			at = start, direction = direction, turned = i, age = 0, shed = start,
 		})
 	end

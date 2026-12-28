@@ -96,6 +96,19 @@ return {
 		drawTime = 0.17, -- before the first shot; with a very short cooldown it is shorter too
 		gap = 0.1, -- from one shot to the next, in the same way
 	},
+	-- Flies out, spins in one place for a moment and comes back to the player. It goes through everybody and hits each enemy once
+	-- on the way there and once on the way back; more projectiles = more boomerangs, each at its own enemy.
+	Boomerang = {
+		name = "Boomerang",
+		damage = 10,
+		cooldown = 1.3,
+		count = 1,
+		maxCount = 5,
+		radius = 2.5, -- half of its width
+		range = 24, -- thrown at an enemy at most this far away
+		reach = 22, -- so far from the player it turns back
+		flightTime = 1.15, -- there and back; cards for the projectile speed make it shorter
+	},
 	-- come out of the ground, roll around the player and hit everyone in their way; more projectiles = more stones
 	Boulders = {
 		name = "Boulders",

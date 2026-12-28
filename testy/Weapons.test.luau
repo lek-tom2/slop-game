@@ -106,7 +106,7 @@ function tests.config_is_complete()
 	for id, c in Config do
 		assert(#c.name > 0 and c.damage > 0 and c.cooldown > 0, id)
 	end
-	assert(Config.Scythe and Config.Clock and Config.Spear and Config.Shuriken and Config.Cards and Config.Flask and Config.Boulders and Config.Revolver)
+	assert(Config.Scythe and Config.Clock and Config.Spear and Config.Shuriken and Config.Cards and Config.Flask and Config.Boulders and Config.Revolver and Config.Boomerang)
 end
 
 ---------------------------------------------------------------- scythe
@@ -588,7 +588,6 @@ function tests.what_is_thrown_follows_the_ground()
 	assert(points[#points].X <= 60)
 end
 
----------------------------------------------------------------- all weapons
 ---------------------------------------------------------------- acid flask
 local FLASK = { Flask = 1 }
 
@@ -1045,9 +1044,138 @@ function tests.a_fast_revolver_has_shot_everything_before_the_next_attack()
 	end
 end
 
+---------------------------------------------------------------- boomerang
+local BOOMERANG = { Boomerang = 1 }
+local ROUND = Config.Boomerang.flightTime
+
+function tests.the_boomerang_goes_through_everyone_there_and_back()
+	local row, others = {}, { around(0, 29), enemy(13, 6), around(180, 10) } -- too far, beside its way, behind the player
+	for i = 1, 5 do
+		row[i] = around(0, 5 + 4 * i)
+	end
+	local all = table.clone(row)
+	table.move(others, 1, #others, #all + 1, all)
+	local t = setup(all, { level = BOOMERANG })
+	t.once(ROUND + 0.1)
+	for i, e in row do
+		assert(e.hits == 2 and e.taken == 2 * Config.Boomerang.damage, `enemy {i}: {e.hits} hits`)
+		local before = row[i - 1]
+		assert(not before or before.times[1] <= e.times[1] and before.times[2] >= e.times[2], `enemy {i} is hit in a wrong order`)
+		assert(e.times[1] < t.shown[1].at + ROUND / 2 and e.times[2] >= t.shown[1].at + ROUND / 2 - DT, "both hits on the same way")
+	end
+	for i, e in others do
+		assert(e.hits == 0, `not in its way {i}: {e.hits} hits`)
+	end
+	assert(#t.shown == 1 and #t.system.attacks == 0)
+end
+
+function tests.the_boomerang_comes_back_to_where_the_player_is_now()
+	for _, speed in { 0, 16, 40 } do
+		local target, beside = around(0, 12), enemy(11, 8) -- it flies at the nearer one
+		local t = setup({ target, beside }, { level = BOOMERANG })
+		t.step(DT)
+		local blade = t.system.attacks[1]
+		while #t.system.attacks > 0 do
+			t.root.Position += Vector3.new(0, 0, speed * DT)
+			t.step(DT, true)
+		end
+		assert((blade.at - t.root.Position).Magnitude < 0.01, "it is not in his hand")
+		-- this one stands between the place where it turned back and the place where he has run
+		assert(target.hits >= 1 and beside.hits == (if speed == 16 then 1 else 0), `{speed} studs per second: {beside.hits} hits`)
+	end
+end
+
+function tests.boomerangs_fly_at_different_enemies()
+	local all = { around(0, 10), around(120, 11), around(240, 12) }
+	local t = setup(all, { level = BOOMERANG, projectiles = 2 })
+	t.once(ROUND + 0.1)
+	assert(#t.shown == 1 and #t.shown[1].blades == 3)
+	for i, e in all do
+		assert(e.hits == 2, `enemy {i}: {e.hits} hits`)
+	end
+	-- against one enemy they fly side by side
+	local e = around(20, 12)
+	t = setup({ e }, { level = BOOMERANG, projectiles = 30 })
+	t.once(ROUND + 0.1)
+	assert(#t.shown[1].blades == Config.Boomerang.maxCount and e.hits >= 6, `{#t.shown[1].blades} boomerangs, {e.hits} hits`)
+end
+
+function tests.boomerang_upgrades()
+	local function throw(more)
+		local target, beside = around(0, 13), enemy(13, 6.5)
+		local t = setup({ target, beside }, { level = BOOMERANG, cards = { Boomerang = more } })
+		t.once(ROUND + 0.1)
+		return t.shown[1], target, beside
+	end
+	local plain, _, missed = throw({})
+	near(plain.time, ROUND)
+	assert(plain.size == 1 and missed.hits == 0)
+	-- the size makes it wider, not its way longer
+	local big, _, touched = throw({ size = 1 })
+	assert(big.size == 2 and touched.hits == 2, `{touched.hits} hits`)
+	local a, b = plain.blades[1].points, big.blades[1].points
+	assert(a[#a] == b[#b])
+	near(a[#a].X, Config.Boomerang.reach, 0.01)
+	-- the speed of projectiles makes its flight shorter, the attack speed does not
+	local fast, target = throw({ projectileSpeed = 1 })
+	near(fast.time, ROUND / 2)
+	assert(target.hits == 2 and target.times[2] < fast.at + ROUND / 2)
+	near(throw({ attackSpeed = 3 }).time, ROUND)
+	assert(throw({ projectileSpeed = 100 }).time >= 0.3, "nobody could see it")
+end
+
+function tests.a_wall_turns_the_boomerang_back()
+	local e, behind = enemy(10, 0), enemy(24, 0)
+	local t = setup({ e, behind }, { level = BOOMERANG, ground = function(x) return if x > 15 then 40 else 0 end })
+	t.once(ROUND + 0.1)
+	local blade = t.shown[1].blades[1]
+	assert(e.hits == 2 and behind.hits == 0, `{e.hits} and {behind.hits} hits`)
+	assert(blade.points[#blade.points].X <= 15 and blade.ground.Y < 1, "it flies into the wall")
+end
+
+function tests.the_boomerang_follows_a_ramp()
+	local function ground(x) return math.clamp(x - 6, 0, 30) * 0.6 end
+	local low, high = enemy(10, 0), enemy(20, 0)
+	low.Position, high.Position = Vector3.new(10, ground(10) + 2.5, 0), Vector3.new(20, ground(20) + 2.5, 0)
+	local t = setup({ low, high }, { level = BOOMERANG, ground = ground })
+	t.once(ROUND + 0.1)
+	assert(low.hits == 2 and high.hits == 2, `{low.hits} and {high.hits} hits`)
+	local blade = t.shown[1].blades[1]
+	assert(blade.up.X < -0.4 and math.abs(blade.ground.Y - ground(22)) < 1.5, "the ring does not lie on the ramp")
+end
+
+function tests.a_dead_player_catches_nothing()
+	local e = around(0, 10)
+	local t = setup({ e }, { level = BOOMERANG })
+	t.once(0.4)
+	assert(e.hits == 1)
+	t.died = true
+	t.run(1.5, true)
+	assert(e.hits == 1 and #t.system.attacks == 0)
+end
+
+function tests.slow_frames_do_not_make_the_boomerang_weaker()
+	for _, dt in { 1 / 30, 1 / 15, 0.25, 0.7, 2 } do
+		local row = {}
+		for i = 1, 5 do
+			row[i] = around(0, 5 + 4 * i)
+		end
+		local t = setup(row, { level = BOOMERANG })
+		t.step(dt)
+		for _ = 1, math.ceil(ROUND / dt) + 1 do
+			t.step(dt, true)
+		end
+		for i, e in row do
+			assert(e.hits == 2, `{dt} s per frame, enemy {i}: {e.hits} hits`)
+		end
+		assert(#t.system.attacks == 0)
+	end
+end
+
+---------------------------------------------------------------- all weapons
 function tests.nothing_goes_through_the_ground()
 	local hill = function(x) return if x > 7 and x < 9 then 40 else 0 end
-	for _, weapon in { "Scythe", "Clock", "Flask", "Boulders", "Revolver" } do
+	for _, weapon in { "Scythe", "Clock", "Flask", "Boulders", "Revolver", "Boomerang" } do
 		local hidden = enemy(13, 0)
 		local t = setup({ hidden }, { level = { [weapon] = 1 }, ground = hill })
 		t.run(3)
@@ -1124,7 +1252,7 @@ function tests.players_do_not_share_anything()
 end
 
 function tests.a_new_run_or_leaving_stops_the_attacks()
-	for _, weapon in { "Scythe", "Clock", "Flask", "Boulders", "Revolver" } do
+	for _, weapon in { "Scythe", "Clock", "Flask", "Boulders", "Revolver", "Boomerang" } do
 		for _, how in { "clear", "character" } do
 			local e = around(0, 9)
 			local t = setup({ e }, { level = { [weapon] = 1 } })
@@ -1147,7 +1275,7 @@ function tests.kills_are_final()
 		table.insert(crowd, around(i * 23, 4 + i % 7 * 2, { hp = 20 }))
 	end
 	-- hit() in setup fails on a dead enemy
-	local t = setup(crowd, { level = { Scythe = 1, Clock = 1, Boulders = 1, Revolver = 1 }, projectiles = 3 })
+	local t = setup(crowd, { level = { Scythe = 1, Clock = 1, Boulders = 1, Revolver = 1, Boomerang = 1 }, projectiles = 3 })
 	t.run(20)
 	for i, e in crowd do
 		assert(e.dead, "still alive: " .. i)

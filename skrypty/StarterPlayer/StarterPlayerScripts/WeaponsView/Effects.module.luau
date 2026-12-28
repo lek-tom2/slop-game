@@ -10,6 +10,7 @@ local PIXEL = "rbxasset://textures/particles/SquareParticle.png" -- white square
 local DUST = "rbxassetid://136726216905675" -- four beige clouds, the same as under the golems
 local STAR, GREEN_STAR = "rbxassetid://115785621509642", "rbxassetid://118181819500630" -- sparks of the golems
 local VIOLET_STAR, RED_STAR = "rbxassetid://111415149593705", "rbxassetid://71627248794924"
+local BLUE_STAR = "rbxassetid://112155829461861"
 local PER_SECOND = 700 -- not more particles than that...
 local AT_ONCE = 350 -- ...and in one moment
 local MOST_BOXES = 16 -- of one kind; with more places in one frame some particles would come out in a wrong one
@@ -37,6 +38,7 @@ local STEEL = { "ffffff", "d5dce2", "a4aeb8" }
 local ACID = { "fdffe8", "e2ff8f", "b4f53a", "74d420", "3a9414" }
 local FIRE = { "fff6c4", "ffe06a", "ffb02c", "ff7a18", "e8480f" }
 local STONE = { "cfcfcb", "b4b6b6", "989b9e", "7d8186", "63676c" }
+local MOON = { "ffffff", "cdf3ff", "83d8ff", "3fb0f7", "1c74cc" }
 -- sparks from an enemy that was hit
 local function sparks(texture: string): Kind
 	return { texture = texture, size = { 0.9, 1.6, 0.3 }, life = { 0.25, 0.55 }, speed = { 9, 26 }, spread = 80, gravity = -40, drag = 1.5 }
@@ -81,8 +83,11 @@ local KINDS: { [string]: Kind } = {
 	-- earth and leaves behind a boulder, chips from an enemy it has hit and what is left of it at the end
 	Dirt = { texture = PIXEL, colors = { "4a3a26", "6f5b3e", "83704f", "4c762f", "80aa4b" }, size = { 0.35, 0.8, 0.4 }, life = { 0.25, 0.55 }, speed = { 5, 15 }, spread = 40, gravity = -48, drag = 0 },
 	Stone = { texture = PIXEL, colors = STONE, size = { 0.4, 1, 0.45 }, life = { 0.3, 0.7 }, speed = { 7, 19 }, spread = 60, gravity = -50, drag = 0 },
+	-- off a flying moon blade, and from an enemy it has killed
+	MoonBits = { texture = PIXEL, ages = MOON, size = { 0.3, 0.65, 0.25 }, life = { 0.18, 0.42 }, speed = { 0, 3 }, spread = 180, gravity = -4, drag = 2 },
+	MoonUp = { texture = PIXEL, ages = MOON, size = { 0.35, 0.8, 0.25 }, life = { 0.3, 0.65 }, speed = { 6, 16 }, spread = 40, gravity = -20, drag = 1.5 },
 	-- from every enemy that was hit; the big ones mean a critical hit
-	GreenStar = sparks(GREEN_STAR), Star = sparks(STAR), VioletStar = sparks(VIOLET_STAR), RedStar = sparks(RED_STAR),
+	GreenStar = sparks(GREEN_STAR), Star = sparks(STAR), VioletStar = sparks(VIOLET_STAR), RedStar = sparks(RED_STAR), BlueStar = sparks(BLUE_STAR),
 	Crit = { texture = STAR, size = { 1.3, 2.4, 0.3 }, life = { 0.3, 0.6 }, speed = { 14, 37 }, spread = 80, gravity = -40, drag = 1.5 },
 	Kulak = remains({ "8fe070", "4faa48", "b6f59a", "3a8a3c" }),
 	Szkielet = remains({ "d8ccaa", "968b6a", "efe6cb" }),

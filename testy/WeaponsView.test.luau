@@ -46,7 +46,7 @@ function MODULES.Effects()
 	return { emit = function() end }
 end
 local Scythe, Spear, Flask = require("Scythe"), require("Spear"), require("Flask")
-local Boulders, Revolver = require("Boulders"), require("Revolver")
+local Boulders, Revolver, Boomerang = require("Boulders"), require("Revolver"), require("Boomerang")
 Boulders.map = Instance.new("Folder") -- no floor: then it is 3 studs under the player
 Boulders.map.Parent = Instance.new("Folder")
 
@@ -422,6 +422,93 @@ function tests.a_bullet_that_bounces_flies_straight()
 	end)
 end
 
+-- moon blades to different sides, each 20 studs far
+local function blades(count: number): any
+	local look = { weapon = "Boomerang", size = 1.5, time = 1, blades = {} }
+	for i = 1, count do
+		local way = CFrame.Angles(0, i * 2, 0).LookVector
+		local from, to = AT + way * 2, AT + way * 22
+		look.blades[i] = { points = { from, AT + way * 9, to }, ground = to - Vector3.new(0, 3, 0), up = Vector3.yAxis }
+	end
+	return look
+end
+
+function tests.moon_blades_are_seen_only_in_the_air_and_come_back()
+	local boomerang = Boomerang.new()
+	local at = AT
+	local function draw()
+		at += Vector3.new(0, 0, 16 * DT) -- he runs
+		boomerang:update(DT, at, move)
+	end
+	draw()
+	assert(seen() == 0, "before the first attack")
+	for _, count in { 1, 3, 2 } do
+		at = AT
+		local look = blades(count)
+		boomerang:attack(look, true)
+		draw()
+		assert(seen() == count, `{seen()} of {count} blades`)
+		local inTheAir = {}
+		for _, flight in boomerang.flights do
+			local model = flight.set.blade
+			table.insert(inTheAir, model)
+			assert((model.at - AT).Magnitude < 5 and model.scale < 1, "it does not come out of the player")
+		end
+		for _ = 1, 29 do
+			draw()
+		end
+		for i, model in inTheAir do
+			local points = look.blades[i].points
+			assert((model.at - points[#points]).Magnitude < 0.01 and math.abs(model.scale - 1.5 * 0.95) < 1e-6, "it does not turn back where SSS.Weapons has it")
+		end
+		assert(seen() == 2 * count, "a ring of light under every blade")
+		local seconds = 30 * DT + untilGone(draw)
+		assert(math.abs(seconds - 1) < 2 * DT, `seen for {seconds} s`)
+		for _, model in inTheAir do
+			assert((model.at - at).Magnitude < 4, "it does not come back to where he is now") -- since the throw he has run 16 studs
+			assert(not model.shines, "its light stays")
+		end
+		draw()
+		assert(seen() == 0, "between the attacks")
+	end
+	assert(#models == 3 and #flats == 3, "the same blades every time")
+	boomerang:destroy()
+	assert(#models == 0 and #flats == 0)
+end
+
+function tests.a_moon_blade_pushes_the_way_it_flies()
+	local boomerang = Boomerang.new()
+	local look = blades(1)
+	local points = look.blades[1].points
+	local away = (points[2] - points[1]).Unit
+	boomerang:attack(look, true)
+	for _ = 1, 10 do
+		boomerang:update(DT, AT, move)
+	end
+	assert(boomerang:direction(away, points[2]) == away, "on its way out")
+	for _ = 1, 35 do
+		boomerang:update(DT, AT, move)
+	end
+	assert(boomerang:direction(away, points[2]) == -away, "on its way back")
+	boomerang:destroy()
+end
+
+function tests.never_too_many_moon_blades_are_drawn()
+	local first, second = Boomerang.new(), Boomerang.new()
+	for _ = 1, 5 do
+		first:attack(blades(5), true)
+	end
+	assert(#first.flights == 24)
+	second:attack(blades(2), true)
+	assert(#second.flights == 0)
+	first:stop()
+	second:attack(blades(2), true)
+	assert(#second.flights == 2)
+	first:destroy()
+	second:destroy()
+	assert(#models == 0)
+end
+
 -- a scythe with an attack speed so high that one cut is not over when the next one begins
 function tests.fast_attacks_go_on_from_where_the_last_one_was()
 	for _, view in { Scythe.new(), Spear.new() } do
@@ -440,15 +527,16 @@ function tests.fast_attacks_go_on_from_where_the_last_one_was()
 end
 
 function tests.a_dead_player_has_no_weapons()
-	local views = { Scythe.new(), Spear.new(), Boulders.new(), Revolver.new() } :: { any }
+	local views = { Scythe.new(), Spear.new(), Boulders.new(), Revolver.new(), Boomerang.new() } :: { any }
 	views[1]:attack(cut(), true)
 	views[2]:attack(stab(3), true)
 	views[3]:attack(ring(), true)
 	views[4]:attack({ directions = { Vector3.xAxis }, draw = 0.17, gap = 0.1 }, true)
+	views[5]:attack(blades(3), true)
 	for _, view in views do
 		view:update(DT, AT, move)
 	end
-	assert(seen() > 8)
+	assert(seen() > 11)
 	for _, view in views do
 		view:stop()
 	end

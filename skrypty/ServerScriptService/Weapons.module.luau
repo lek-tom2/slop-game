@@ -7,7 +7,8 @@
 --   Cards: a card flies straight and stops in the first enemy; with a card for it, it goes through more of them.
 --   Flask: thrown into a crowd, breaks there and leaves a puddle of acid that hurts everyone inside again and again.
 --   Revolver: always one gun; it turns to one enemy after another and shoots a bullet at each, the bullets jump on to the next ones.
--- More projectiles = more spears, shurikens, cards, flasks or bullets in one attack, each one at its own enemy or crowd.
+--   Boomerang: flies out through everyone, spins in one place for a moment and comes back to its player through everyone.
+-- More projectiles = more spears, shurikens, cards, flasks, bullets or boomerangs in one attack, each one at its own enemy or crowd.
 -- Who has which weapon and what the upgrades give comes from SSS.PlayerStats, the numbers without upgrades are in Config
 -- (child of this script). The players draw the weapons themselves (StarterPlayerScripts.WeaponsView).
 -- The module requires neither Moby, Mapa nor PlayerStats, it gets their functions in Weapons.new, so it can be tested alone.
@@ -45,7 +46,7 @@ Weapons.Config = Config
 
 local RETRY = 0.1 -- seconds; without a target a weapon does not wait for its whole cooldown
 local MIN_COOLDOWN = 0.2 -- a weapon never attacks more often, whatever the player has
-local MIN_CUT, MIN_TURN, MIN_STAB = 0.08, 0.15, 0.06 -- faster than that nobody could see the blade or the hand
+local MIN_CUT, MIN_TURN, MIN_STAB, MIN_ROUND = 0.08, 0.15, 0.06, 0.3 -- faster than that nobody could see the blade or the hand
 local CUT_HEIGHT = 2.9 -- studs above the ground: here the blade passes through the enemies
 local MAX_TILT = math.rad(40) -- a cut leans down or up at most this much
 local BODY = 0.7 -- this part of the width of an enemy counts when a blade passes it
@@ -620,6 +621,31 @@ function FIRE.Revolver(self, shot)
 	return true
 end
 
+function FIRE.Boomerang(self, shot)
+	local c, stats = shot.config, shot.stats
+	local from = shot.root.Position
+	local radius, count = c.radius * stats.size, countOf(self, shot)
+	local own = ownEnemies(self, from, c.range, count, { radius * 1.3, radius * 0.55, 0.3 })
+	if #own == 0 then
+		return false
+	end
+	local time = math.max(MIN_ROUND, c.flightTime / (1 + self.world.card(shot.owner, shot.weapon, "projectileSpeed")))
+	local blades = {}
+	for i, o in besideEachOther(own, count, { 0, 2.4, -2.4, 4.8, -4.8 }) do
+		local points, length = flight(self, from + o.offset, o.target, c.reach - THROW_FROM)
+		local ground, up = layOnGround(self, points[#points], radius) -- there it turns back
+		blades[i] = { points = points, ground = ground, up = up }
+		table.insert(self.attacks, {
+			weapon = shot.weapon, owner = shot.owner, root = shot.root, stats = stats, age = 0, hit = {},
+			points = points, length = length, at = points[1], radius = radius, time = time, back = false,
+		})
+	end
+	self.world.show({
+		weapon = shot.weapon, owner = shot.owner, cooldown = stats.cooldown, size = stats.size, time = time, blades = blades,
+	})
+	return true
+end
+
 ---------------------------------------------------------------- every frame of an attack; true = it is over
 local UPDATE: { [string]: (self: System, attack: any) -> boolean } = {}
 
@@ -842,6 +868,38 @@ function UPDATE.Revolver(self, gun)
 		end
 	end
 	return gun.shots == #gun.targets
+end
+
+-- moves something round and hits everyone it touches on the way there
+local function sweep(self: System, round: any, to: Vector3)
+	local from = round.at
+	local way = to - from
+	local length = math.sqrt(way.X * way.X + way.Z * way.Z)
+	for _, enemy in self.world.enemiesInRadius((from + to) / 2, way.Magnitude / 2 + round.radius) do
+		if not round.hit[enemy] then
+			local p = enemy.Position - from
+			local beside = p - way * math.clamp((p.X * way.X + p.Z * way.Z) / math.max(length * length, 0.01), 0, 1) -- from the nearest place
+			local touches = round.radius + math.min(enemy.Size.X, enemy.Size.Z) / 2 * 0.8
+			if beside.X * beside.X + beside.Z * beside.Z < touches * touches and math.abs(beside.Y) < enemy.Size.Y / 2 + TALL then
+				strike(self, round, enemy)
+			end
+		end
+	end
+	round.at = to
+end
+
+-- it comes back to where its player is then
+function UPDATE.Boomerang(self, blade)
+	if not self.world.playerAlive(blade.owner) then
+		return true
+	end
+	local home, u = blade.root.Position, blade.age / blade.time
+	if u >= WeaponMotion.TURNS and not blade.back then
+		sweep(self, blade, WeaponMotion.boomerang(blade.points, blade.length, home, WeaponMotion.TURNS)) -- a slow frame does not make its way shorter
+		blade.back, blade.hit = true, {} -- on the way back it hits everybody again
+	end
+	sweep(self, blade, WeaponMotion.boomerang(blade.points, blade.length, home, math.min(u, 1)))
+	return u >= 1
 end
 
 ---------------------------------------------------------------- for SSS.Ataki
