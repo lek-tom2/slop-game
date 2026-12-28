@@ -258,8 +258,8 @@ B.RARITIES = {
 }
 
 ---------------------------------------------------------------- what a killed enemy gives
-B.EXP = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = GolemConfig.EXP }
-B.GOLD = { Kulak = 1, Szkielet = 2, Mumia = 3, Wojownik = 4, Golem = GolemConfig.GOLD }
+B.EXP = { Kulak = 1, Szkielet = 2, Mumia = 3, Spider = 2, Ghost = 3, Grabber = 4, Hermit = 5, Wojownik = 4, Golem = GolemConfig.EXP }
+B.GOLD = { Kulak = 1, Szkielet = 2, Mumia = 3, Spider = 2, Ghost = 3, Grabber = 4, Hermit = 5, Wojownik = 4, Golem = GolemConfig.GOLD }
 
 ---------------------------------------------------------------- how the run gets harder (t = seconds from its start)
 B.WAVES = {

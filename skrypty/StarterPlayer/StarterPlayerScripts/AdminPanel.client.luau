@@ -268,6 +268,10 @@ local MOBS = {
 	{ "Kulak", "SLIME" },
 	{ "Szkielet", "SKELETON" },
 	{ "Mumia", "MUMMY" },
+	{ "Spider", "SPIDER" },
+	{ "Ghost", "GHOST" },
+	{ "Grabber", "GRABBER" },
+	{ "Hermit", "HERMIT" },
 	{ "Wojownik", "WARRIOR" },
 	{ "Golem", "GOLEM" },
 }

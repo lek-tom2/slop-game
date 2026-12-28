@@ -92,6 +92,10 @@ local KINDS: { [string]: Kind } = {
 	Kulak = remains({ "8fe070", "4faa48", "b6f59a", "3a8a3c" }),
 	Szkielet = remains({ "d8ccaa", "968b6a", "efe6cb" }),
 	Mumia = remains({ "6fa67a", "4c7c58", "c9c39a" }),
+	Spider = remains({ "3a3648", "2a2836", "57506b", "c0282e" }),
+	Ghost = remains({ "dfe9f2", "b4c4d4", "8fa3b8" }),
+	Grabber = remains({ "a8713f", "7a4a2a", "d8b04a", "c2486a" }),
+	Hermit = remains({ "a8713f", "7a4a2a", "d8b04a", "8a4a9a" }),
 	Wojownik = remains({ "d8ccaa", "8d97a1", "626b76", "9c2c2c" }),
 	Golem = remains({ "b4b6b6", "7d8186", "cfcfcb" }),
 }

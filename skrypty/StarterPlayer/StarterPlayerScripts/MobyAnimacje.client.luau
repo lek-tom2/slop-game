@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local RUCH = table.clone(require(game:GetService("ReplicatedStorage"):WaitForChild("RuchMobow")))
 local SlimeHop = require(game:GetService("ReplicatedStorage"):WaitForChild("SlimeHop"))
 RUCH.Kulak = SlimeHop
+local MobMoves = require(game:GetService("ReplicatedStorage"):WaitForChild("MobMoves")) -- spider, ghost and mimics
 local folder = workspace:WaitForChild("Moby")
 
 local SKALA = 0.17 -- studsów na piksel modelu (razy atrybut "Scale" wzoru z SSS.Moby, czyli MOB_SCALE)
@@ -16,6 +17,10 @@ local MOB_TEMPLATES = game:GetService("ReplicatedStorage"):WaitForChild("MobyWzo
 -- studsów na pełny cykl chodu przy "Scale" 1; cykli na sekundę = prędkość rodzaju (atrybut "Predkosc" wzoru) / te studsy razy "Scale"
 local KROK = { Szkielet = 5.5, Mumia = 3.2, Wojownik = 6, Kulak = SlimeHop.STEP }
 local TEMPO = { Szkielet = 0, Mumia = 0, Wojownik = 0, Kulak = 0 }
+local FAZA = { Szkielet = 0, Mumia = 0, Wojownik = 0, Kulak = 0 } -- wspólna chwila kroku (0-1)
+for kind, moves in MobMoves do
+	RUCH[kind], KROK[kind], TEMPO[kind], FAZA[kind] = moves, moves.step, 0, 0
+end
 local RZUT_TEMPO = 1 -- ile razy szybciej idzie rzut (atrybut "RzutTempo" wzoru szkieleta)
 local function ustawTempo(wzor)
 	if KROK[wzor.Name] then
@@ -33,7 +38,6 @@ MOB_TEMPLATES.ChildAdded:Connect(nowyWzor)
 for _, wzor in MOB_TEMPLATES:GetChildren() do
 	nowyWzor(wzor)
 end
-local FAZA = { Szkielet = 0, Mumia = 0, Wojownik = 0, Kulak = 0 } -- wspólna chwila kroku (0-1)
 local CO_KLATKE = 45 -- do tylu studsów od kamery kończyny ruszają się co klatkę, dalej co 2., a za RZADKO co 4.
 local RZADKO = 100
 local MapConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("MapConfig"))
@@ -101,7 +105,7 @@ end
 -- ułożenie wszystkich kości w chwili t (0-1): [0] = biodra (przesunięcie), dalej obrót każdego członu w jego stawie
 local function poza(d, skala: number, ruch: string, t: number)
 	local r = d.ruchy[ruch]
-	if r.pose then -- slime: poza z funkcji, w studsach przy "Scale" 1 i bez bioder, bo te stoją
+	if r.pose then -- slime i MobMoves: poza z funkcji, w studsach przy "Scale" 1 (slime bez bioder, bo te stoją)
 		local bones = r.pose(t)
 		for nr, c in bones do
 			bones[nr] = c.Rotation + c.Position * (skala / SKALA)

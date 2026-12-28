@@ -125,8 +125,8 @@ local function fields(id: string, owner: any, known: { any }, skip: { [string]: 
 end
 
 ---------------------------------------------------------------- enemies
-local KIND_NAMES = { Kulak = "SLIME", Szkielet = "SKELETON", Mumia = "MUMMY", Wojownik = "WARRIOR", Golem = "GOLEM" }
-local KIND_ORDER = { "Kulak", "Szkielet", "Mumia", "Wojownik", "Golem" }
+local KIND_NAMES = { Kulak = "SLIME", Szkielet = "SKELETON", Mumia = "MUMMY", Spider = "SPIDER", Ghost = "GHOST", Grabber = "GRABBER", Hermit = "HERMIT", Wojownik = "WARRIOR", Golem = "GOLEM" }
+local KIND_ORDER = { "Kulak", "Szkielet", "Mumia", "Spider", "Ghost", "Grabber", "Hermit", "Wojownik", "Golem" }
 -- fields of M.RODZAJE that are not here have their own row below, come from other numbers or are the animation
 local KIND_SKIP = {
 	hp = true, obrazenia = true, przerwa = true, predkosc = true, rozmiar = true, waga = true, koszt = true, od = true, maxLosowo = true,

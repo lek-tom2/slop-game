@@ -1,7 +1,7 @@
 -- ReplicatedStorage.GoldCoinsConfig: numbers of the golden coins that fly out of killed enemies to the player.
 -- The coins are only a picture: the gold itself is counted by SSS.Ataki at the moment of the kill.
 return {
-	COINS = { Kulak = 3, Szkielet = 4, Mumia = 5, Wojownik = 6, Golem = 12 }, -- how many fly out of an enemy of this kind
+	COINS = { Kulak = 3, Szkielet = 4, Mumia = 5, Spider = 4, Ghost = 5, Grabber = 6, Hermit = 7, Wojownik = 6, Golem = 12 }, -- how many fly out of an enemy of this kind
 	MOST_IN_BURST = 20, -- not more from one place, whatever the server asks for
 	MAX = 60, -- on the screen at once; from half of it on, every burst has half of its coins
 	MAX_TOUCH = 30, -- the same on phones
