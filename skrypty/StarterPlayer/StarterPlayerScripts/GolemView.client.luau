@@ -3,8 +3,8 @@
 -- models from ReplicatedStorage.GolemModels, the same one for all players, with the WALK, GROUND SLAM and LEAP SLAM animations.
 -- Attacks are started by the server (GolemAttacks, SSS.GolemBrain). Dust and sparks come out where the animation has its
 -- "Uderzenie" marker: under a foot or under the fists.
--- SHOCKWAVES and BOULDER TOSS have no uploaded animation: PreSimulation puts their poses into the joints (Poses), and Waves and
--- Boulder draw the rings and the rock.
+-- The attacks marked `scripted` have no uploaded animation: PreSimulation puts their poses into the joints (Poses), and Waves,
+-- Boulder and Spikes draw the rings, the rock and the spikes.
 -- Too far behind the fog MobyWidok hides the body and leaves it where it was: the model is not drawn then either.
 local ContentProvider = game:GetService("ContentProvider")
 local RS = game:GetService("ReplicatedStorage")
@@ -20,13 +20,14 @@ local folder = workspace:WaitForChild("Moby")
 local Poses = require(script:WaitForChild("Poses")) :: any
 local Waves = require(script:WaitForChild("Waves")) :: any
 local Boulder = require(script:WaitForChild("Boulder")) :: any
+local Spikes = require(script:WaitForChild("Spikes")) :: any
 
 local FADE = 0.3 -- seconds of blending between walking, standing and attacks
 local FLASH = Color3.new(1, 1, 1) -- MobyWidok gives a body this color for a moment when it is hit
 local DUST_RANGE = 150 -- no dust and sparks farther than this from the camera
 local STEP_DUST, LANDING_DUST, SLAM_DUST = 0.4, 0.7, 1 -- how much of the full burst
 
-local effects = Instance.new("Folder") -- rings, rocks and red circles
+local effects = Instance.new("Folder") -- rings, rocks, spikes and red marks
 effects.Name = "GolemEffects"
 effects.Parent = workspace
 
@@ -205,16 +206,20 @@ for _, body in folder:GetChildren() do
 	add(body)
 end
 
-attackStarted.OnClientEvent:Connect(function(id, number, start, chosen, point)
+attackStarted.OnClientEvent:Connect(function(id, number, start, chosen, point, slam)
 	local golem = byId[id]
 	if not golem then
 		return
 	end
-	if point then -- the red circle has stopped
+	if point then -- where the red circle has stopped, or the red circles before a slam
 		local s = golem.scripted
 		if s and s.start == start and s.view then
-			s.view.point = point
-		elseif golem.waiting and golem.waiting.start == start then
+			if slam then
+				s.view:mark(slam, point)
+			else
+				s.view.point = point
+			end
+		elseif golem.waiting and golem.waiting.start == start and not slam then
 			golem.waiting.point = point
 		end
 		return
@@ -252,7 +257,7 @@ end
 -- which fists hit the ground in a scripted attack, and when: { second, limb, strength }
 local function slams(a)
 	local list = {}
-	for _, w in a.waves or {} do
+	for _, w in a.waves or a.volleys or a.slams or {} do
 		table.insert(list, { w.at, if w.side > 0 then "piescP" elseif w.side < 0 then "piescL" else "piesci", SLAM_DUST })
 	end
 	if a.follow then
@@ -274,9 +279,12 @@ local function startScripted(golem, a, waiting, late)
 		slams = slams(a),
 		view = if a.waves
 			then Waves.new(effects, a, golem)
-			else Boulder.new(effects, a, waiting.chosen, golem.root.Impact_piescP),
+			elseif a.follow then Boulder.new(effects, a, waiting.chosen, golem.root.Impact_piescP)
+			else Spikes.new(effects, a),
 	}
-	golem.scripted.view.point = waiting.point
+	if waiting.point then
+		golem.scripted.view.point = waiting.point
+	end
 end
 
 local function updateScripted(golem, dt)
@@ -289,10 +297,10 @@ local function updateScripted(golem, dt)
 			burst(golem, slam[2], slam[3])
 		end
 	end
-	if s.a.waves then
-		s.view:update(dt, s.time, s.stretch, ground)
-	else
+	if s.a.follow then
 		s.view:update(dt, s.time, ground * golem.poses:grip(s.clip, s.drawn))
+	else
+		s.view:update(dt, s.time, s.stretch, ground)
 	end
 	if s.time >= s.clip.length and not s.view:busy() then
 		endScripted(golem)

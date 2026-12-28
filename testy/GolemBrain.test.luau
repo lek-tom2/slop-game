@@ -127,6 +127,70 @@ check("who starts 0.7 s after it is not", #hits == 1, #hits)
 hits = play("BOULDER TOSS", { still(0, 40), still(8, 40), still(20, 40) }, id1)
 check("it hurts everyone in the circle", #hits == 2, #hits)
 
+-- STONE SPIKES
+local S = C.ATTACKS[ATTACK["STONE SPIKES"]]
+local GolemSpikes = require("GolemSpikes")
+-- the golem stands at 0, 0 and faces +Z; who stands on a red mark is hit, who stands between them is not
+local volley1 = GolemSpikes.lanes(S, S.volleys[1], 0, 0, Vector3.zAxis)
+local volley2 = GolemSpikes.lanes(S, S.volleys[2], 0, 0, Vector3.zAxis)
+check("three lanes", #volley1 == 3 and #volley1[1].spikes > 8, #volley1[1].spikes)
+local function away(lanes, x, z)
+	local best = math.huge
+	for _, lane in lanes do
+		for _, s in lane.spikes do
+			best = math.min(best, Vector2.new(s.x - x, s.z - z).Magnitude)
+		end
+	end
+	return best
+end
+local inFirst, safe = nil, nil
+for _, s in volley1[2].spikes do
+	if away(volley2, s.x, s.z) > S.radius + 1 and s.z > 25 then
+		inFirst = s
+	end
+end
+for x = -20, 20 do
+	for z = 30, 48 do
+		if away(volley1, x, z) > S.radius + 1 and away(volley2, x, z) > S.radius + 1 then
+			safe = { x = x, z = z }
+		end
+	end
+end
+check("there is a safe place for both", safe ~= nil)
+check("and one that only the first hits", inFirst ~= nil)
+-- the first player stands straight ahead, so the golem does not turn; only the others are counted
+local function others(list)
+	local rest = {}
+	for _, hit in play("STONE SPIKES", { still(0, 49), table.unpack(list) }, id1) do
+		if hit.player > 1 then
+			table.insert(rest, hit)
+		end
+	end
+	return rest
+end
+hits = others({ still(inFirst.x, inFirst.z), still(safe.x, safe.z) })
+check("on the mark once, between the marks never", #hits == 1 and hits[1].player == 2 and hits[1].damage == S.damage, #hits)
+check("when the spike comes out", hits[1] and math.abs(hits[1].second - S.volleys[1].at - C.VIEW_DELAY - inFirst.after) < 0.12, hits[1] and hits[1].second)
+hits = others({ jumps(inFirst.x, inFirst.z, { S.volleys[1].at + C.VIEW_DELAY + inFirst.after + 0.3 }) })
+check("a jump does not save", #hits == 1, #hits)
+
+---------------------------------------------------------------- SPIKE SLAMS
+local L = C.ATTACKS[ATTACK["SPIKE SLAMS"]]
+hits = play("SPIKE SLAMS", { still(0, 40) }, id1)
+check("who stands gets all four", #hits == 4 and hits[1].damage == L.damage, #hits)
+for i, hit in hits do
+	check("slam " .. i .. " in time", math.abs(hit.second - L.slams[i].at - C.VIEW_DELAY) < 0.04, hit.second)
+end
+check("a message at the start and before every slam", #SENT == 5 and SENT[2][6] == 1 and SENT[5][6] == 4 and #SENT[2][5] == 1, #SENT)
+hits = play("SPIKE SLAMS", { function(t) return Vector3.new(run * t - 40, 0, 40) end }, id1)
+check("who keeps running is safe", #hits == 0, #hits)
+hits = play("SPIKE SLAMS", { function(t) return Vector3.new(run * math.max(0, t - L.slams[1].at + L.warn - 0.25), 0, 40) end }, id1)
+check("who starts 0.25 s after the circle is safe", #hits == 0, #hits)
+hits = play("SPIKE SLAMS", { still(0, 40), still(3, 40) }, id1)
+check("two close players: each is hurt once by a slam", #hits == 8, #hits)
+hits, _, long = play("SPIKE SLAMS", { still(0, 40) }, id5)
+check("golem 5: four slams, slower", #hits == 4 and math.abs(hits[4].second - L.slams[4].at * C.look(id5).slower - C.VIEW_DELAY) < 0.04, #hits)
+
 ---------------------------------------------------------------- the old two
 hits = play("GROUND SLAM", { still(0, 20) }, id1)
 check("ground slam", #hits == 1 and hits[1].damage == C.ATTACKS[1].damage, #hits)
@@ -152,7 +216,7 @@ local function count(distance)
 	end
 	return seen, twice
 end
-for distance, expected in { [10] = { "GROUND SLAM", "SHOCKWAVES" }, [22] = { "GROUND SLAM", "SHOCKWAVES", "BOULDER TOSS" }, [40] = { "LEAP SLAM", "SHOCKWAVES", "BOULDER TOSS" }, [70] = { "BOULDER TOSS" } } do
+for distance, expected in { [10] = { "GROUND SLAM", "SHOCKWAVES", "STONE SPIKES", "SPIKE SLAMS" }, [22] = { "GROUND SLAM", "SHOCKWAVES", "BOULDER TOSS", "STONE SPIKES", "SPIKE SLAMS" }, [40] = { "LEAP SLAM", "SHOCKWAVES", "BOULDER TOSS", "STONE SPIKES", "SPIKE SLAMS" }, [70] = { "BOULDER TOSS" } } do
 	local seen, twice = count(distance)
 	local kinds = 0
 	for _ in seen do
@@ -160,7 +224,7 @@ for distance, expected in { [10] = { "GROUND SLAM", "SHOCKWAVES" }, [22] = { "GR
 	end
 	check("kinds at " .. distance, kinds == #expected, kinds)
 	for _, name in expected do
-		check(name .. " at " .. distance, (seen[name] or 0) > 50, seen[name])
+		check(name .. " at " .. distance, (seen[name] or 0) > 30, seen[name])
 	end
 	check("not twice in a row at " .. distance, twice == 0 or #expected == 1, twice)
 end

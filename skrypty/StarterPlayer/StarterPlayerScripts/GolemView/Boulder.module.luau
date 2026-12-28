@@ -12,7 +12,6 @@ local HELD = 1 -- second of the attack: from here the rock is between the fists 
 local ARC = 0.1 -- how high it flies: 5 studs and this part of the distance
 local SPIN = 5 -- radians per second
 local PIECES, STAY = 6, 1.5 -- seconds
-local RED = Color3.fromRGB(255, 42, 28)
 
 local Boulder = {}
 Boulder.__index = Boulder
@@ -29,15 +28,14 @@ end
 
 -- impact = an attachment with the dust and sparks of a golem's slam
 function Boulder.new(folder: Instance, attack: any, target: number?, impact: Attachment)
-	local base = Ground.part("GolemMark")
-	base.Size, base.Transparency = Vector3.one * 0.2, 1
+	local base = Ground.point("GolemImpact")
 	local burst = impact:Clone()
 	burst.CFrame = CFrame.identity
 	burst.Parent = base
 	return setmetatable({
 		folder = folder, attack = attack, target = target,
 		base = base, burst = burst,
-		rock = nil :: MeshPart?, marks = nil :: { CylinderHandleAdornment }?,
+		rock = nil :: MeshPart?, mark = nil :: any, -- the red circle
 		point = nil :: Vector3?, -- from the server: where it falls
 		shown = nil :: Vector3?, -- the middle of the red circle
 		from = nil :: Vector3?, -- where the rock left the hands
@@ -62,18 +60,8 @@ local function mark(self: Boulder, time: number)
 	local y, up = Ground.at(place.X, place.Y + 4, place.Z, 60)
 	local at = Vector3.new(place.X, y or place.Y, place.Z)
 	self.shown = at
-	self.base.CFrame = CFrame.new(at + up * 0.35) * CFrame.fromRotationBetweenVectors(Vector3.yAxis, up)
-	local marks = self.marks
-	if not marks then
-		self.base.Parent = self.folder
-		marks = { Ground.ring(self.base, RED, 0.72), Ground.ring(self.base, RED, 0.6), Ground.ring(self.base, RED, 0.1) }
-		self.marks = marks
-	end
-	local all, inside, edge = marks[1], marks[2], marks[3]
-	all.Radius = a.radius
-	-- it fills up until the rock falls
-	inside.Radius = math.max(0.1, a.radius * math.clamp((time - a.lock) / (a.hit - a.lock), 0, 1))
-	edge.Radius, edge.InnerRadius = a.radius, a.radius - 0.8
+	self.mark = self.mark or Ground.circle(self.folder)
+	self.mark:put(at, up, a.radius, (time - a.lock) / (a.hit - a.lock)) -- it fills up until the rock falls
 end
 
 local function shatter(self: Boulder, at: Vector3)
@@ -81,8 +69,9 @@ local function shatter(self: Boulder, at: Vector3)
 		self.rock:Destroy()
 		self.rock = nil
 	end
-	for _, ring in self.marks or {} do
-		ring:Destroy()
+	if self.mark then
+		self.mark:destroy()
+		self.mark = nil
 	end
 	self.base.CFrame = CFrame.new(at)
 	self.base.Parent = self.folder
@@ -160,6 +149,9 @@ function Boulder.destroy(self: Boulder)
 		piece.part:Destroy()
 	end
 	table.clear(self.pieces)
+	if self.mark then
+		self.mark:destroy()
+	end
 	self.base:Destroy()
 end
 

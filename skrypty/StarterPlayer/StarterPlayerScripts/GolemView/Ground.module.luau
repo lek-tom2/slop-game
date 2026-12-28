@@ -33,6 +33,13 @@ function Ground.part(name: string): Part
 	return part
 end
 
+-- a place: something invisible to put rings and particles on
+function Ground.point(name: string): Part
+	local part = Ground.part(name)
+	part.Size, part.Transparency = Vector3.one * 0.2, 1
+	return part
+end
+
 -- a flat ring that lies on `base` (its Y is up)
 function Ground.ring(base: Part, color: Color3, transparency: number): CylinderHandleAdornment
 	local ring = Instance.new("CylinderHandleAdornment")
@@ -43,6 +50,34 @@ function Ground.ring(base: Part, color: Color3, transparency: number): CylinderH
 	ring.Transparency = transparency
 	ring.Parent = base
 	return ring
+end
+
+-- a red circle: whoever stays in it gets hurt when it is full
+local Circle = {}
+Circle.__index = Circle
+Ground.RED = Color3.fromRGB(255, 42, 28)
+
+function Ground.circle(folder: Instance)
+	local base = Ground.point("GolemMark")
+	base.Parent = folder
+	return setmetatable({
+		base = base,
+		all = Ground.ring(base, Ground.RED, 0.72),
+		inside = Ground.ring(base, Ground.RED, 0.6),
+		edge = Ground.ring(base, Ground.RED, 0.1),
+	}, Circle)
+end
+
+-- full = 0-1
+function Circle.put(self: any, at: Vector3, up: Vector3, radius: number, full: number)
+	self.base.CFrame = CFrame.new(at + up * 0.35) * CFrame.fromRotationBetweenVectors(Vector3.yAxis, up)
+	self.all.Radius = radius
+	self.inside.Radius = math.max(0.1, radius * math.clamp(full, 0, 1))
+	self.edge.Radius, self.edge.InnerRadius = radius, radius - 0.8
+end
+
+function Circle.destroy(self: any)
+	self.base:Destroy()
 end
 
 return Ground

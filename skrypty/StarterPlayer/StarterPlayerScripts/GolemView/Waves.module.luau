@@ -31,8 +31,7 @@ local function start(self: Waves, w: any, ground: CFrame, age: number)
 	local a = self.attack
 	local at = ground * Vector3.new(w.side, 0, -a.forward)
 	local middle = Vector3.new(at.X, Ground.at(at.X, at.Y + 6, at.Z, 20) or at.Y, at.Z)
-	local base = Ground.part("GolemWave")
-	base.Size, base.Transparency = Vector3.one * 0.2, 1
+	local base = Ground.point("GolemWave")
 	base.CFrame = CFrame.new(middle + Vector3.new(0, 0.3, 0))
 	local slabs = {}
 	for i = 1, SLABS do

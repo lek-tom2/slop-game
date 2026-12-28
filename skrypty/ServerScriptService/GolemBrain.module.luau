@@ -1,12 +1,14 @@
 -- ServerScriptService.GolemBrain: what a golem does: walks, slams the ground, leaps at the player, sends rings over the ground
--- (SHOCKWAVES) or throws a rock (BOULDER TOSS).
+-- (SHOCKWAVES), throws a rock (BOULDER TOSS) or makes spikes come out of the ground (STONE SPIKES, SPIKE SLAMS).
 -- SSS.Moby calls step() every frame for every golem near a player (not in a pause), moves the body and sends its position.
 -- A slam hurts everyone inside its circle once, at the moment the players see the fists hit the ground, so there is time
 -- to run away, and a well-timed jump works too. The numbers are in ReplicatedStorage.GolemConfig.
 -- GolemAttacks (enemy id, attack number, server time of the start, user id of the chosen player) starts the animation in
--- StarterPlayerScripts.GolemView. When the red circle of the rock stops, it goes once more, with the place at the end.
+-- StarterPlayerScripts.GolemView. When the red circle of the rock stops, it goes once more, with the place at the end;
+-- the same for the places of every slam in SPIKE SLAMS, with the number of the slam after them.
 local RS = game:GetService("ReplicatedStorage")
 local C = require(RS:WaitForChild("GolemConfig"))
+local GolemSpikes = require(RS:WaitForChild("GolemSpikes"))
 
 local attackStarted = RS:FindFirstChild("GolemAttacks") or Instance.new("RemoteEvent")
 attackStarted.Name = "GolemAttacks"
@@ -76,23 +78,26 @@ local function chooseAttack(d, target, distance, forward, world)
 	return fits[math.random(math.max(#fits, 1))]
 end
 
--- on the ground (not over it in a jump) and not much higher or lower than the attack
-local function reachable(p, level, world)
+-- not higher over the ground than `over` (in a jump) and not much higher or lower than the attack
+local function reachable(p, level, world, over)
 	local ground = world.ground(p.X, p.Z)
-	return math.abs(ground - level) <= C.LEVEL and p.Y - FEET - ground <= C.JUMP_OVER
+	return math.abs(ground - level) <= C.LEVEL and p.Y - FEET - ground <= (over or C.JUMP_OVER)
 end
 
--- hurts everyone in the circle around x, z
-local function strike(d, a, x, z, level, players, world)
+-- hurts everyone in the circle around x, z; done = who has already been hurt and is left out
+local function strike(d, a, x, z, level, players, world, done)
 	for _, target in players do
 		local p = target.hrp.Position
 		local dx, dz = p.X - x, p.Z - z
-		if dx * dx + dz * dz <= a.radius * a.radius and reachable(p, level, world) then
+		if dx * dx + dz * dz <= a.radius * a.radius and not (done and done[target.gracz]) and reachable(p, level, world, a.over) then
+			if done then
+				done[target.gracz] = true
+			end
 			world.hurt(target, a.damage, Vector3.new(d.x, d.dol, d.z), true)
 		end
 	end
 	if Brain.onStrike then
-		Brain.onStrike(Vector3.new(x, level, z), a.radius, FEET + C.JUMP_OVER)
+		Brain.onStrike(Vector3.new(x, level, z), a.radius, FEET + (a.over or C.JUMP_OVER))
 	end
 end
 
@@ -127,6 +132,59 @@ local function moveRings(d, a, g, forward, players, world)
 				end
 			end
 			ring.inside[target.gracz] = inside
+		end
+	end
+end
+
+-- STONE SPIKES: every spike hurts when it comes out, a player at most once in one volley
+local function moveSpikes(d, a, g, forward, players, world)
+	for i, v in a.volleys do
+		local age = g.time - v.at * g.stretch - C.VIEW_DELAY
+		if age < 0 then
+			break
+		end
+		local volley = g.rings[i]
+		if not volley then
+			volley = { spikes = {}, done = {}, level = world.ground(d.x, d.z) }
+			for _, lane in GolemSpikes.lanes(a, v, d.x, d.z, forward) do
+				table.move(lane.spikes, 1, #lane.spikes, #volley.spikes + 1, volley.spikes)
+			end
+			table.sort(volley.spikes, function(one, other)
+				return one.after < other.after
+			end)
+			volley.next = 1
+			g.rings[i] = volley
+		end
+		local spike = volley.spikes[volley.next]
+		while spike and spike.after <= age do
+			strike(d, a, spike.x, spike.z, volley.level, players, world, volley.done)
+			volley.next += 1
+			spike = volley.spikes[volley.next]
+		end
+	end
+end
+
+-- SPIKE SLAMS: a red circle comes where every player is, and at the slam the spikes come out of it
+local function moveSlams(id, d, a, g, players, world)
+	for i, s in a.slams do
+		local marks = g.rings[i]
+		if not marks and g.time >= s.at * g.stretch - a.warn then
+			marks = { places = {} }
+			for _, target in players do
+				local p = target.hrp.Position
+				if Vector2.new(p.X - d.x, p.Z - d.z).Magnitude <= a.to + 20 then
+					table.insert(marks.places, Vector3.new(p.X, world.ground(p.X, p.Z), p.Z))
+				end
+			end
+			g.rings[i] = marks
+			attackStarted:FireAllClients(id, g.last, g.start, g.chosen.UserId, marks.places, i)
+		end
+		if marks and not marks.struck and g.time >= s.at * g.stretch + C.VIEW_DELAY then
+			marks.struck = true
+			local done = {}
+			for _, place in marks.places do
+				strike(d, a, place.X, place.Z, place.Y, players, world, done)
+			end
 		end
 	end
 end
@@ -185,7 +243,7 @@ function Brain.step(d, id, target, distance, toPlayer, dt, players, world)
 	-- attack: time inside the animation is the same for every model
 	g.time += dt
 	local t = g.time / g.stretch
-	if t < a.lock then
+	if t < a.lock or a.again and t > a.again[1] and t < a.again[2] then
 		g.yaw = turn(g.yaw, wanted, math.rad(C.TURN_ATTACK) * dt)
 	end
 	local forward = forwardOf(g.yaw)
@@ -207,6 +265,10 @@ function Brain.step(d, id, target, distance, toPlayer, dt, players, world)
 	end
 	if a.waves then
 		moveRings(d, a, g, forward, players, world)
+	elseif a.volleys then
+		moveSpikes(d, a, g, forward, players, world)
+	elseif a.slams then
+		moveSlams(id, d, a, g, players, world)
 	elseif not g.hit and g.time >= a.hit * g.stretch + C.VIEW_DELAY then
 		g.hit = true
 		if g.point then
