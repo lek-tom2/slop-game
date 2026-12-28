@@ -1,9 +1,9 @@
 -- Run by hand in the editor: puts the hooded skeleton (the owner picked it on 2026-12-28) into ServerScriptService.Moby in place
 -- of the classic one, together with the half rib it throws. Both keep their names, "Szkielet" and "Zebro", their numbers and
 -- their bones: the joints are the same, so RuchMobow, the throw and the hitboxes work as before.
--- Files: tekstury/szkielet5.glb, szkielet5_zebro.glb and szkielet5_wgraj.png, uploaded to the group; the ids go here.
+-- Made from tekstury/szkielet5.glb, szkielet5_zebro.glb and szkielet5_wgraj.png and uploaded to the group from the editor.
 -- Safe to run again. After it run budowanie/WeaponMeshes.build.luau: it has the halves of the skeleton killed by a card.
-local MESH, RIB, PICTURE = 0, 0, 0
+local MESH, RIB, PICTURE = 72269430915371, 81793874687941, 124149496190527
 local DRY = true -- only checks and says what it would do
 
 local AssetService = game:GetService("AssetService")
