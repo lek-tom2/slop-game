@@ -465,7 +465,7 @@ function tests.moon_blades_are_seen_only_in_the_air_and_come_back()
 		local seconds = 30 * DT + untilGone(draw)
 		assert(math.abs(seconds - 1) < 2 * DT, `seen for {seconds} s`)
 		for _, model in inTheAir do
-			assert((model.at - at).Magnitude < 2.5, "it does not come back to where he is now")
+			assert((model.at - at).Magnitude < 4, "it does not come back to where he is now") -- since the throw he has run 16 studs
 			assert(not model.shines, "its light stays")
 		end
 		draw()

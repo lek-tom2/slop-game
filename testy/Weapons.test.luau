@@ -1071,7 +1071,7 @@ end
 
 function tests.the_boomerang_comes_back_to_where_the_player_is_now()
 	for _, speed in { 0, 16, 40 } do
-		local target, beside = around(0, 14), enemy(11, 8)
+		local target, beside = around(0, 12), enemy(11, 8) -- it flies at the nearer one
 		local t = setup({ target, beside }, { level = BOOMERANG })
 		t.step(DT)
 		local blade = t.system.attacks[1]
