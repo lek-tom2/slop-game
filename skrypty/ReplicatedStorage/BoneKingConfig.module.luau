@@ -1,0 +1,27 @@
+--!strict
+-- ReplicatedStorage.BoneKingConfig: numbers of the boss Bone King. The numbers of his fight will come here too.
+-- Places are in the units of the design, he looks at +Z there (BoneKingView turns him to -Z).
+local function v(x: number, y: number, z: number): Vector3
+	return Vector3.new(x, y, z)
+end
+
+return {
+	SCALE = 2.9, -- studs in one unit of the design
+	CRAWL_CYCLE = 1.4, -- seconds between two grips of the hand
+	CRAWL_STRIDE = 4.2, -- units he moves with one grip (12.2 studs)
+	ROCKS_HEIGHT = 1.96, -- how deep the stones around him hide before he comes out
+
+	PIVOT = { -- where every bone turns
+		body = v(0, 0, -0.5), ribL = v(0.1, 2.8, -0.7), ribR = v(-0.1, 2.8, -0.7), cape = v(0, 5, -0.75), heart = v(0, 2.7, 0.1),
+		head = v(0, 5.35, 0.2), jaw = v(0, 5.75, 0.75), crown = v(0, 7.5, 0.6), eyes = v(-0.09112, 6.19397, 2.2538), gnd = v(0, 0, 0),
+		upL = v(2.6, 4.4, 0), foL = v(4.1, 2.6, 0.3), haL = v(3.7, 1.15, 2.3), fiL = v(3.65, 0.9, 3.1),
+		upR = v(-2.6, 4.4, 0), foR = v(-4.3, 3.7, 0.7), haR = v(-4.5, 5.4, 2),
+	},
+	CENTRE = { -- the middle of what hangs on a bone, for falling apart
+		body = v(0.00005, 3.04899, 0.43211), cape = v(0, 2.4, -1.65774), crown = v(-0.12664, 8.29339, 0.75762),
+		fiL = v(3.67675, 0.33076, 4.0538), foL = v(3.87238, 1.96523, 1.1672), foR = v(-4.42328, 4.41691, 1.25164),
+		haL = v(3.19125, 0.34304, 2.95642), haR = v(-4.55423, 8.62102, 2.84125), head = v(-0.0137, 6.49516, 0.80236),
+		jaw = v(0.01124, 5.05686, 1.31737), ribL = v(1.05661, 2.58437, 0.29018), ribR = v(-1.06332, 2.57895, 0.29153),
+		upL = v(3.34022, 3.51646, 0.13527), upR = v(-3.45947, 4.06616, 0.34496),
+	},
+}
