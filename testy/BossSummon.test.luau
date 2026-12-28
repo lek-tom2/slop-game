@@ -2,6 +2,17 @@
 -- come and where, and what a new run changes.
 local CONFIG = require("BossSummonConfig")
 local FLAT = Vector3.new(1, 0, 1)
+local Motion = require("BossSummonMotion")
+local function blow() -- time goes on until the sword hits the rock
+	for _, about in DELAYED do
+		assert(about[1] == CONFIG.bossAfter)
+	end
+	local waiting = table.clone(DELAYED)
+	table.clear(DELAYED)
+	for _, about in waiting do
+		about[2]()
+	end
+end
 local extra, clock, trees, heights, alive, bosses, king = 0, 0, {}, {}, {}, {}, nil
 local TILE, TILES = 64, 20
 local HALF = TILE * TILES / 2
@@ -46,6 +57,7 @@ local function start(hilly: boolean): any
 	loaded.BossSummon = nil
 	find.BoneKing = "BoneKing"
 	extra, clock, trees, bosses, alive = 0, 100, {}, {}, {}
+	table.clear(DELAYED)
 	for i = 0, TILES - 1 do
 		for j = 0, TILES - 1 do -- hills of 4 x 4 tiles
 			heights[i * 100 + j] = if hilly then ((i // 4 * 7 + j // 4 * 3) % 3) * 40 else 0
@@ -75,7 +87,6 @@ local function box(): any
 end
 local function state()
 	assert(box().Button.ProximityPrompt.Enabled == (box():GetAttribute("State") == "ready"), "the button")
-	assert(box():FindFirstChild("Look"), "it cannot be seen")
 	return box():GetAttribute("State")
 end
 local function player(away: number?): any -- so far from the button
@@ -131,8 +142,15 @@ function tests.two_clicks_at_once_start_it_once()
 	assert(state() == "ready")
 	run.click(first)
 	run.click(second)
+	assert(state() == "summoning" and #bosses == 0 and #DELAYED == 1, "the boss does not wait for the sword")
+	assert(box():GetAttribute("ClickedAt"))
+	clock += 1.05
+	run.click(first) -- in the middle of the animation
+	assert(#DELAYED == 1, "started twice")
+	blow()
 	clock += 10
 	run.click(first)
+	assert(#DELAYED == 0)
 	assert(state() == "used")
 	check(1)
 end
@@ -146,7 +164,9 @@ function tests.too_far_dead_or_without_a_character()
 	alive[nobody] = true
 	run.click(nobody)
 	assert(state() == "ready" and #bosses == 0)
+	assert(#DELAYED == 0)
 	run.click(player(CONFIG.openDistance + CONFIG.farther - 1))
+	blow()
 	assert(state() == "used" and #bosses == 1)
 end
 function tests.no_boss_gives_the_summoner_back()
@@ -161,10 +181,13 @@ function tests.no_boss_gives_the_summoner_back()
 		clock += 1
 		king = what
 		run.click(one)
+		assert(state() == "summoning")
+		blow()
 		assert(state() == "ready", "it is used up")
 	end
 	find.BoneKing = nil
 	run.click(one)
+	blow()
 	assert(state() == "ready")
 	find.BoneKing = "BoneKing"
 	try(function() asked += 1 return false end)
@@ -174,6 +197,7 @@ function tests.no_boss_gives_the_summoner_back()
 	extra, clock = 4, clock + 2
 	king = function(_, index) return index == 3 end -- one of five is enough
 	run.click(one)
+	blow()
 	assert(state() == "used")
 end
 function tests.totems_count_at_the_click()
@@ -181,7 +205,8 @@ function tests.totems_count_at_the_click()
 		local run = start(false)
 		extra = totems
 		run.click(player())
-		extra = 2
+		extra = 2 -- a totem clicked later does not count any more
+		blow()
 		check(1 + totems)
 	end
 end
@@ -189,13 +214,26 @@ function tests.a_new_run_starts_again()
 	local run = start(false)
 	local one = player()
 	run.click(one)
+	blow()
 	local old = box()
 	run.newRun()
 	assert(box() ~= old and state() == "ready")
 	local again = player()
 	run.click(again)
+	blow()
 	assert(state() == "used" and #bosses == 2)
-	-- everybody dies while bosses are being made
+	-- everybody dies while the sword is still in the air
+	run.newRun()
+	run.click(player())
+	run.newRun()
+	local new = player()
+	blow()
+	assert(#bosses == 2 and state() == "ready", "a boss of the last run")
+	run.click(new)
+	workspace.BossSummon:ClearAllChildren() -- and when it has gone away
+	blow()
+	assert(#bosses == 2)
+	-- or while bosses are being made
 	run.newRun()
 	local count = 0
 	extra = 4
@@ -205,6 +243,7 @@ function tests.a_new_run_starts_again()
 		return true
 	end
 	run.click(player())
+	blow()
 	assert(count == 1 and state() == "ready", "the old fight touched the new summoner")
 end
 function tests.random_maps_with_cliffs_trees_and_chests()
@@ -221,7 +260,39 @@ function tests.random_maps_with_cliffs_trees_and_chests()
 			end
 		end
 		run.click(player())
+		blow()
 		check(5)
+	end
+end
+
+function tests.the_sword_moves_without_jumps_and_goes_dark()
+	assert(math.abs(CONFIG.bossAfter - Motion.HIT) < 0.1, "the boss does not come with the blow")
+	local reach = math.max(Motion.SIZE.X, Motion.SIZE.Z) / 2
+	assert(CONFIG.openDistance > reach + 4 and 12 * 2 < TILE)
+	local before = Motion.values(nil, 0)
+	for t = 0, 4, 1 / 120 do
+		local now = Motion.values(t, t)
+		assert(math.abs(now.y - before.y) < 0.35 and math.abs(now.tilt - before.tilt) < 0.01, "a jump at " .. t)
+		for i = 1, 8 do
+			local a, b = Motion.pebble(i, before.fall, 0), Motion.pebble(i, now.fall, 0)
+			assert((a.Position - b.Position).Magnitude < 0.3 and b.Y > 0.05, "pebble " .. i .. " at " .. t)
+		end
+		for i = 1, 3 do -- they go out from the top to the bottom
+			assert(t < Motion.HIT or now["sign" .. i] >= now["sign" .. i + 1])
+		end
+		before = now
+	end
+	for _, t in { Motion.DONE, 100, math.huge } do
+		local v = Motion.values(t, 5)
+		for _, name in { "sign1", "sign2", "sign3", "sign4", "crack1", "crack2", "crack3", "crack4", "eye", "jewel", "pillar", "light" } do
+			assert(v[name] == 0, name .. " still shines")
+		end
+		assert(math.abs(v.y - 0.2) < 1e-6 and v.x == 0 and math.abs(v.tilt - 0.13) < 1e-6 and v.fall == 1)
+		assert(not Motion.wave(t) and not Motion.flash(t))
+	end
+	local ready = Motion.values(nil, 3)
+	for _, name in { "sign1", "sign4", "crack1", "crack2", "eye", "jewel", "pillar", "light" } do
+		assert(ready[name] > 0.4, name .. " is dark before the click")
 	end
 end
 

@@ -157,6 +157,11 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wszystkie liczby walki dobrało AI i można je zmieniać (`FIGHT` w `BoneKingConfig`): 600 HP (trzy golemy), rosnące z czasem jak u innych, dotyk 10, cięcie mieczem 35 w łuku 130° do 35 studsów, uderzenie dłonią 40 w kole 15 studsów, przyzwanie 5 szkieletów najwyżej co 20 s, 2-3 s przerwy między atakami, 75 expa i 75 złota.
 - AI dobrało też: przed ciosem widać czerwone pole, uderzenie dłonią da się przeskoczyć, a cięcia nie. Król wstaje 5,2 s i w tym czasie nie atakuje, ale można go już bić. Zostawia darmową skrzynkę.
 
+## Przywołajka bossa
+
+- Wygląd: miecz w skale, drugi z pięciu, 1,5 raza większy (właściciel, 29.12.2026). Przed kliknięciem świeci, po kliknięciu gaśnie, jakby został zużyty, z animacją aktywacji (jego słowa).
+- AI dobrało: jedno użycie na bieg, za darmo, przebieg animacji, bez dźwięku. Można to zmieniać.
+
 ## Liczby obrażeń
 
 - Gdy mob dostaje obrażenia, nad nim wyskakuje liczba, ile ich dostał. Tak samo wyskakuje liczba nad graczem, gdy coś go zrani.
