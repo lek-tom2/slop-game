@@ -200,6 +200,8 @@ local function freshWorld()
 	require("BalanceConfig").CHESTS.count = 3
 	require("BalanceConfig").VASES.count = 6
 	require("BalanceConfig").TOTEMS.apart = 40
+	local summon = require("BossSummonConfig") -- the made-up map is small
+	summon.apart = { Skrzynki = 10, Vases = 10, Totems = 20 }
 	local models = realInstance.new("Folder")
 	for _, name in { "ClayVase", "MossyVase" } do
 		local part = realInstance.new("Part", models)

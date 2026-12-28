@@ -21,6 +21,7 @@ local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local LootOdds = require(script.Parent:WaitForChild("LootOdds"))
 local Vases = require(script.Parent:WaitForChild("Vases"))
 local BossTotems = require(script.Parent:WaitForChild("BossTotems"))
+local BossSummon = require(script.Parent:WaitForChild("BossSummon"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 local PurchaseConfig = require(script.Parent:WaitForChild("PurchaseConfig"))
 
@@ -677,7 +678,7 @@ local function dobreMiejsce(x, z, odstep, te, bok)
 			return false
 		end
 	end
-	for _, f in { skrzynki, workspace:FindFirstChild("Vases"), workspace:FindFirstChild("Totems") } do
+	for _, f in { skrzynki, workspace:FindFirstChild("Vases"), workspace:FindFirstChild("Totems"), workspace:FindFirstChild("BossSummon") } do
 		local minimum = if f == te then odstep else math.min(odstep, 8)
 		for _, k in f:GetChildren() do
 			if (Vector3.new(k.Position.X, 0, k.Position.Z) - Vector3.new(x, 0, z)).Magnitude < minimum then
@@ -833,7 +834,19 @@ local totems = BossTotems.start({
 		end, BalanceConfig.TOTEMS.apart, 3.5)
 	end,
 })
-Moby.NewRun.Event:Connect(totems.newRun)
+-- the boss summoner (SSS.BossSummon): one on the map, after everything else, because it needs the most room
+local summoner = BossSummon.start({
+	mayOpen = mayOpen,
+	height = Mapa.wysokosc,
+	free = Mapa.czyWolne,
+	tile = Mapa.ROZMIAR,
+	tiles = Mapa.N,
+	now = os.clock,
+})
+Moby.NewRun.Event:Connect(function()
+	totems.newRun()
+	summoner.newRun() -- after the totems, so that it stands far from the new ones
+end)
 
 ---------------------------------------------------------------- BETA: panel admina (tylko właściciel gry albo Studio)
 -- Część bety: przy usuwaniu bety skasuj ten blok do końca pliku, RS.Admin i StarterPlayerScripts.AdminPanel, a do tego
