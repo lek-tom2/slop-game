@@ -12,7 +12,9 @@ C.EXP = 25
 C.GOLD = 25
 
 ---------------------------------------------------------------- how often it comes by itself
-C.WEIGHT = 2 -- the other enemies have 100 together, so about every 50th one is a golem
+-- a golem comes at set times of the run: golems in BalanceConfig.WAVES. These numbers are for golems among the other enemies
+C.WEIGHT = 0 -- the other enemies have 85 together: 2 = about every 40th one is a golem, 0 = none
+C.COST = 10 -- points of SSS.MobSpawner for one of them
 C.FROM = 60 -- not before this second of the run
 C.MAX_RANDOM = 3 -- while this many are alive, no new one comes by itself
 C.MAX_ALIVE = 10 -- hard limit, also for the admin panel

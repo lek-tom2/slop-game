@@ -1,0 +1,167 @@
+-- Tests of SSS.MobSpawner with the real numbers of BalanceConfig: a made-up run without a map. testy/studio.sh MobSpawner
+local Spawner, WAVES = require("MobSpawner"), require("BalanceConfig").WAVES
+local tests = {}
+
+local KINDS = { -- the same as in Moby.RODZAJE, the last one is switched off
+	{ name = "Kulak", weight = 50, cost = 1, from = 0 },
+	{ name = "Szkielet", weight = 20, cost = 1.25, from = 60 },
+	{ name = "Mumia", weight = 15, cost = 1.5, from = 120 },
+	{ name = "Wojownik", weight = 0, cost = 2, from = 300 },
+}
+type Run = { spawned: number, alive: number, most: number, golems: { number }, kinds: { [string]: number }, log: { { at: number, kind: string } }, state: any }
+
+-- from..to seconds; o.kill = seconds an enemy lives (nil = nobody dies), o.jump = { at, seconds }
+local function play(from: number, to: number, o: any): Run
+	o = o or {}
+	local r: Run = { spawned = 0, alive = 0, most = 0, golems = {}, kinds = {}, log = {}, state = o.state or Spawner.new() }
+	local deaths = {}
+	local time, dt, first = from, 1 / 30, 1
+	while time < to do
+		if o.jump and time >= o.jump[1] then
+			time += o.jump[2]
+			o.jump = nil
+		end
+		while deaths[first] and deaths[first] <= time do
+			first += 1
+			r.alive -= 1
+		end
+		local kinds = {}
+		for _, kind in KINDS do
+			if time >= kind.from and kind.weight > 0 then
+				table.insert(kinds, kind)
+			end
+		end
+		Spawner.step(r.state, o.waves or WAVES, {
+			time = time, alive = r.alive, limit = o.limit or 250, players = o.players or 1, difficulty = o.difficulty or 0, kinds = kinds,
+			spawn = function(kind)
+				if o.noRoom then
+					return false
+				end
+				r.spawned += 1
+				r.alive += 1
+				r.most = math.max(r.most, r.alive)
+				r.kinds[kind] = (r.kinds[kind] or 0) + 1
+				table.insert(r.log, { at = time, kind = kind })
+				if o.kill then
+					table.insert(deaths, time + o.kill)
+				end
+				return true
+			end,
+			golem = function()
+				table.insert(r.golems, time)
+			end,
+		}, dt)
+		time += dt
+	end
+	return r
+end
+local function between(value: number, low: number, high: number, what: string?)
+	assert(value >= low and value <= high, `{what or "value"} is {value}, not {low} to {high}`)
+end
+local function count(r: Run, from: number, to: number, kind: string?): number
+	local n = 0
+	for _, e in r.log do
+		if e.at >= from and e.at < to and (not kind or e.kind == kind) then
+			n += 1
+		end
+	end
+	return n
+end
+
+function tests.the_first_minute_is_calm()
+	local r = play(0, 60, { kill = 3 })
+	between(r.spawned, 60, 80, "spawned in a minute")
+	assert(r.kinds.Kulak == r.spawned, "only slimes in the first minute")
+	between(play(0, 10, { kill = 3 }).spawned, 8, 12, "spawned in 10 s")
+end
+
+function tests.nobody_killed_means_no_flood()
+	local r = play(0, 230)
+	between(play(0, 60).alive, 20, 40, "alive after a minute")
+	between(r.alive, 75, 130, "alive before the first swarm")
+	local all = play(0, 600)
+	assert(all.most <= 250)
+end
+
+function tests.who_kills_gets_more()
+	assert(play(0, 230, { kill = 4 }).spawned > 2 * play(0, 230).spawned)
+end
+
+function tests.a_new_kind_comes_alone_for_a_while()
+	local r = play(0, 230, { kill = 4 })
+	assert(count(r, 62, 90) == count(r, 62, 90, "Szkielet") and count(r, 62, 90) > 10)
+	assert(count(r, 122, 150) == count(r, 122, 150, "Mumia"))
+	for _, kind in { "Kulak", "Szkielet", "Mumia" } do
+		assert(count(r, 152, 230, kind) > 5, kind)
+	end
+	assert(not r.kinds.Wojownik)
+end
+
+function tests.swarms_have_one_kind_and_end()
+	local r = play(0, 600, { kill = 4 })
+	for _, swarm in WAVES.swarms do
+		local n = count(r, swarm.at + 1, swarm.at + 30)
+		between(n, 140, 175, "swarm")
+		between(count(r, swarm.at + 1, swarm.at + 30, swarm.kind), n - 1, n)
+		between(count(r, swarm.at + 32, swarm.at + 62), 40, 160, "after the swarm")
+	end
+end
+
+function tests.golems_come_on_time_and_slow_the_others()
+	local r = play(0, 1300, { kill = 4 })
+	assert(#r.golems == 4, #r.golems)
+	for i, at in { 180, 480, 780, 1080 } do
+		between(r.golems[i], at, at + 0.1, "golem")
+	end
+	assert(count(r, 182, 200) < 0.45 * count(r, 202, 220))
+end
+
+function tests.plus_five_minutes_does_not_bring_what_was_skipped()
+	local r = play(100, 200, { kill = 4, jump = { 110, 300 } }) -- the clock goes from 110 to 410
+	assert(#r.golems == 0)
+	r = play(0, 700, { kill = 4, jump = { 185, 300 } }) -- from one golem straight into the time of the next one
+	between(#r.golems, 1, 2)
+	r = play(0, 250, { jump = { 10, 200 } })
+	between(count(r, 210, 214), 0, 15, "right after the jump")
+end
+
+function tests.difficulty_and_players_multiply()
+	local one = play(0, 170, { kill = 4 }).spawned
+	between(play(0, 170, { kill = 4, difficulty = 1 }).spawned / one, 1.9, 2.1, "100% difficulty")
+	between(play(0, 170, { kill = 4, difficulty = 0.3 }).spawned / one, 1.24, 1.36, "30% difficulty")
+	between(play(0, 170, { kill = 4, players = 3 }).spawned / one, 1.9, 2.1, "three players")
+end
+
+function tests.the_limit_holds_and_saves_nothing_up()
+	local r = play(0, 400, { limit = 20 })
+	assert(r.most == 20 and r.state.points <= 0)
+	local more = play(400, 402.1, { state = r.state, limit = 250 })
+	between(more.spawned, 0, 16, "after the limit was lifted")
+end
+
+function tests.no_room_and_strange_numbers_do_not_hang()
+	assert(play(0, 100, { noRoom = true }).spawned == 0)
+	local waves = table.clone(WAVES)
+	waves.rate, waves.pause, waves.rateGrowth = 500, 0.05, 100
+	assert(play(0, 30, { waves = waves }).most == 250)
+	waves.rate = 0
+	assert(play(0, 30, { waves = waves }).spawned == 0)
+	waves.golems, waves.swarms = { 0, 0 }, { { at = 0, kind = "Kulak" } }
+	assert(#play(0, 700, { waves = waves, kill = 4 }).golems == 0)
+	waves.swarms = { { at = 10, kind = "Nobody" } }
+	play(0, 60, { waves = waves })
+	Spawner.step(Spawner.new(), WAVES, { time = 5, alive = 0, limit = 250, players = 1, difficulty = 0, kinds = {}, spawn = error, golem = error } :: any, 1)
+end
+
+local names, failed, report = {}, 0, {}
+for name in tests do
+	table.insert(names, name)
+end
+table.sort(names)
+for _, name in names do
+	local ok, message = pcall(tests[name])
+	table.insert(report, (if ok then "ok    " else "FAIL  ") .. name .. (if ok then "" else ": " .. tostring(message)))
+	failed += if ok then 0 else 1
+end
+table.insert(report, (#names - failed) .. " of " .. #names .. " tests passed")
+return table.concat(report, "\n")

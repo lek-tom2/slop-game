@@ -38,7 +38,7 @@ Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, 
 - `.server.luau` to Script, `.client.luau` to LocalScript, `.module.luau` to ModuleScript.
 - `budowanie/`: skrypty uruchamiane ręcznie w edytorze, budują modele. Część jest stara, patrz SYSTEMY.md.
 - `tekstury/`: obrazki, modele `.glb` i programy, które je tworzą.
-- `testy/`: testy broni, ich rysowania i skryptu `Ataki` na udawanym świecie. Skleja je `testy/studio.sh`, uruchamia się je w Studio.
+- `testy/`: testy broni, ich rysowania i skryptu `Ataki` na udawanym świecie, a także pojawiania się mobów. Skleja je `testy/studio.sh`, uruchamia się je w Studio.
 - `kopie/`: stare wersje, tylko do wglądu. **Nie instaluj ich i nie ucz się z nich, jak gra działa.**
 
 **Z samego repozytorium nie da się uruchomić gry.** Modele, wzory mobów i ozdób, warianty materiałów i część RemoteEventów są tylko w miejscu na Robloksie (lista w SYSTEMY.md).
