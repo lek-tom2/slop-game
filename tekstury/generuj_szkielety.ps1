@@ -9,7 +9,7 @@ param([string]$Wynik = $PSScriptRoot, [switch]$BezPodgladu)
 $ErrorActionPreference = 'Stop'
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal'
 $modele = @(
-    @{ Plik = 'szkielet1'; Zrodlo = 'szkielet1_klasyczny.cs'; Podpis = '1 Klasyczny' },
+    @{ Plik = 'szkielet5'; Zrodlo = 'szkielet5_kaptur.cs'; Podpis = '1 Kaptur' },
     @{ Plik = 'szkielet2'; Zrodlo = 'szkielet2_glowka.cs'; Podpis = '2 Wielka czaszka' },
     @{ Plik = 'szkielet3'; Zrodlo = 'szkielet3_wojownik.cs'; Podpis = '3 Wojownik' },
     @{ Plik = 'szkielet4'; Zrodlo = 'szkielet4_mumia.cs'; Podpis = '2 Mumia' }

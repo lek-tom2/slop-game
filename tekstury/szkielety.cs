@@ -59,7 +59,7 @@ public class Animacja { public string Nazwa; public double Czas; public bool Pet
   public double DyW(double t){ int n=Dy.Length; if(Petla) t-=Math.Floor(t); else t=Math.Max(0,Math.Min(1-1.0/n,t)); double x=t*n; int i=(int)x; return Dy[i%n]*(1-(x-i))+Dy[(i+1)%n]*(x-i); } }
 
 public class Model {
-  public string Nazwa,Plik; public List<Bryla> B=new List<Bryla>(); public List<Troj> T=new List<Troj>(); public int AW=64,AH=64; public Color[,] Tex; public Color Baza=Color.FromArgb(156,141,108); public int Ziarno; public int Wszystkich;
+  public string Nazwa,Plik; public List<Bryla> B=new List<Bryla>(); public List<Troj> T=new List<Troj>(); public int AW=64,AH=64; public Color[,] Tex; public Color Baza=Color.FromArgb(156,141,108); public int Ziarno; public double Ziarnistosc=1.35; public int Wszystkich;
   public Dictionary<char,Color> Pal=new Dictionary<char,Color>();
   class Wz { public string N; public int Sc,X,Y; public string[] W; } List<Wz> wz=new List<Wz>();
   static double Rad(double s){return s*Math.PI/180;}
@@ -143,7 +143,7 @@ public class Model {
   static readonly Color[] SKORA={ H("#1F1512"),H("#2E1F19"),H("#402B21"),H("#52382A"),H("#644634"),H("#75543F"),H("#86634B") };
   public List<Color[]> Palety=new List<Color[]>{KOSC,ZELAZO,DREWNO,SZMATA,SKORA}; public Color[] PaletaRdzy=RDZA; public double ProgRdzy=0.60;
   Color Kolor(int mat,V3 p,V3 n,double ao,double dod){ int z=Ziarno;
-    double s=0.52*Szum(p,0.21,3+z)+0.33*Szum(p,0.47,7+z)+0.15*Szum(p,1.7,9+z); double L=0.70+(s-0.5)*1.35+n.Y*0.07-ao*0.85+dod;
+    double s=0.52*Szum(p,0.21,3+z)+0.33*Szum(p,0.47,7+z)+0.15*Szum(p,1.7,9+z); double L=0.70+(s-0.5)*Ziarnistosc+n.Y*0.07-ao*0.85+dod;
     int i=Math.Max(0,Math.Min(6,(int)Math.Floor(L*7)));
     if(mat==1) return (Szum(p,0.33,21+z)*0.7+Szum(p,0.9,23+z)*0.3)>ProgRdzy?PaletaRdzy[i]:Palety[1][i];
     return Palety[mat][i]; }
