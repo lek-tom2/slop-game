@@ -1,5 +1,6 @@
 -- Run by hand in the editor, after the scripts BoneKingConfig, BoneKingMotion, BoneKingView (ReplicatedStorage) and BoneKingShow
--- (WystawaBETA.MOBS) are in: makes ReplicatedStorage.BoneKing, the model of the boss, and puts a copy of it on the exhibition.
+-- (WystawaBETA.MOBS) are in: makes ReplicatedStorage.BoneKing, the model of the boss, ServerScriptService.Moby.BoneKing,
+-- his invisible body, and puts a copy of the model on the exhibition.
 -- Safe to run again, it makes both anew. The meshes and pictures were uploaded to the group from the editor on 2026-12-28.
 -- He stands on a block of earth there: the exhibition has no ground, and he has to come out of something.
 local RS = game:GetService("ReplicatedStorage")
@@ -62,6 +63,20 @@ if before then
 	before:Destroy()
 end
 king.Parent = RS
+
+-- the invisible box the server moves (ServerScriptService.Moby clones it and stops without it); HEIGHT because weapons aim at its middle
+local moby = game:GetService("ServerScriptService").Moby
+before = moby:FindFirstChild("BoneKing")
+if before then
+	before:Destroy()
+end
+local body = Instance.new("Part")
+body.Name, body.Size = "BoneKing", Vector3.new(Config.FIGHT.BODY, Config.FIGHT.HEIGHT, Config.FIGHT.BODY)
+body.CFrame = CFrame.new(0, Config.FIGHT.HEIGHT / 2, 0)
+body.Transparency, body.CastShadow = 1, false
+body.Anchored, body.CanCollide, body.CanTouch, body.CanQuery = true, false, false, false
+body:SetAttribute("WysokoscWidoku", Config.FIGHT.TALL)
+body.Parent = moby
 
 local mobs = workspace.WystawaBETA.MOBS
 local shown = king:Clone()

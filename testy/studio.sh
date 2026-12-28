@@ -7,6 +7,8 @@
 #   testy/studio.sh MobSpawner > testy.luau  ile wrogów przychodzi i kiedy
 #   testy/studio.sh GoldCoins > testy.luau  złote monety: ruch, limity i wiadomość z serwera
 #   testy/studio.sh TotemMotion > testy.luau  ruch obelisku po kliknięciu
+#   testy/studio.sh BossSummon > testy.luau  przywołajka bossa: kliknięcia, miejsca bossów i nowy bieg
+#   testy/studio.sh BoneKing > testy.luau  walka z Królem Kości: ruch, ciosy, szkielety
 #   testy/studio.sh GolemBrain > testy.luau  ataki golema: fale, głaz, kolce i dwa starsze
 set -e
 cd "$(dirname "$0")/.."
@@ -41,8 +43,8 @@ local script = find :: any
 KONIEC
 if [ "$1" = Ataki ]; then
 	tr -d '\r' < testy/swiat.luau
-	for name in GolemConfig MovementConfig MobyWychodzenie GoldCoinsConfig TotemMotion; do module $name $RS/$name.module.luau; done
-	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Vases BossTotems Balance; do module $name $SSS/$name.module.luau; done
+	for name in GolemConfig BoneKingConfig MovementConfig MobyWychodzenie GoldCoinsConfig TotemMotion; do module $name $RS/$name.module.luau; done
+	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Vases BossTotems BossSummonConfig BossSummonModel BossSummon Balance; do module $name $SSS/$name.module.luau; done
 	module Ataki $SSS/Ataki.server.luau
 fi | sed 's/workspace:GetServerTimeNow()/os.clock()/' # the made-up workspace is a folder and has no clock
 if [ "$1" = MobSpawner ]; then
@@ -57,8 +59,8 @@ if [ "$1" = GoldCoins ]; then
 	tr -d "\r" < testy/GoldCoins.test.luau
 	exit
 fi
-if [ "$1" = GolemBrain ]; then
-	for name in GolemConfig GolemSpikes; do module $name $RS/$name.module.luau; done
+if [ "$1" = GolemBrain ] || [ "$1" = BoneKing ]; then
+	for name in GolemConfig GolemSpikes BoneKingConfig BoneKingMotion; do module $name $RS/$name.module.luau; done
 	cat <<'KONIEC'
 SENT = {} -- what went to the players: { enemy id, attack number, start, user id, place or places, number of the slam }
 local realInstance = Instance
@@ -66,13 +68,19 @@ local Instance = { new = function(class)
 	return if class == "RemoteEvent" then { FireAllClients = function(_, ...) table.insert(SENT, { ... }) end } else realInstance.new(class)
 end } :: any
 KONIEC
-	module GolemBrain $SSS/GolemBrain.module.luau
-	tr -d "\r" < testy/GolemBrain.test.luau
+	for name in GolemBrain BoneKingBrain BoneKing; do module $name $SSS/$name.module.luau; done
+	tr -d "\r" < "testy/$1.test.luau"
 	exit
 fi
 if [ "$1" = TotemMotion ]; then
 	module TotemMotion $RS/TotemMotion.module.luau
 	tr -d "\r" < testy/TotemMotion.test.luau
+	exit
+fi
+if [ "$1" = BossSummon ]; then
+	echo "local workspace = Instance.new(\"Folder\") :: any -- outside the place"
+	for name in BossSummonConfig BossSummonModel BossSummon; do module $name $SSS/$name.module.luau; done
+	tr -d "\r" < testy/BossSummon.test.luau
 	exit
 fi
 module WeaponMotion $RS/WeaponMotion.module.luau

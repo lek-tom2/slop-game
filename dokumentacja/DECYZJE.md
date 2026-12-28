@@ -154,6 +154,8 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wygląd: wersja 1, Królewski. Ruch: ciągnie się po ziemi na lewej dłoni. Bić go można zawsze, bez chwil słabości (właściciel, 28.12.2026).
 - Najpierw stoi na wystawie. Walka zacznie się od kliknięcia przywołajki, nie pojawia się sam (właściciel, 28.12.2026).
 - Cieplejsze kolory tekstur i ciemniejsza zieleń świecących części to nasza poprawka: światło w grze jest niebieskie i kości wychodziły białe.
+- Wszystkie liczby walki dobrało AI i można je zmieniać (`FIGHT` w `BoneKingConfig`): 600 HP (trzy golemy), rosnące z czasem jak u innych, dotyk 10, cięcie mieczem 35 w łuku 130° do 35 studsów, uderzenie dłonią 40 w kole 15 studsów, przyzwanie 5 szkieletów najwyżej co 20 s, 2-3 s przerwy między atakami, 75 expa i 75 złota.
+- AI dobrało też: przed ciosem widać czerwone pole, uderzenie dłonią da się przeskoczyć, a cięcia nie. Król wstaje 5,2 s i w tym czasie nie atakuje, ale można go już bić. Zostawia darmową skrzynkę.
 
 ## Liczby obrażeń
 

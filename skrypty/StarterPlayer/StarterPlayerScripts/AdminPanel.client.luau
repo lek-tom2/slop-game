@@ -274,6 +274,7 @@ local MOBS = {
 	{ "Hermit", "HERMIT" },
 	{ "Wojownik", "WARRIOR" },
 	{ "Golem", "GOLEM" },
+	{ "BoneKing", "BONE KING" },
 }
 local mobPanel = Instance.new("Frame")
 mobPanel.AnchorPoint = Vector2.new(0, 1)

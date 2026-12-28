@@ -101,6 +101,7 @@ function MODULES.Moby()
 		RODZAJE = {
 			Kulak = kind(10), Szkielet = kind(15, { rzut = rib }), Mumia = kind(30), Wojownik = kind(45),
 			Golem = kind(GolemConfig.HEALTH, { golem = true, maxNaraz = 2, maxLosowo = 1, dropsFreeChest = true }),
+			BoneKing = kind(600, { king = true, skala = 1, maxNaraz = 10, waga = 0, dropsFreeChest = true }),
 		},
 		Zabity = { Event = signal() }, NewRun = { Event = signal() }, extraGolems = 0, refresh = nothing, resize = nothing, wyczysc = nothing, dodajCzas = nothing, spawnNear = nothing,
 	}
@@ -157,6 +158,9 @@ end
 function MODULES.GolemBrain()
 	return {}
 end
+function MODULES.BoneKingBrain()
+	return {}
+end
 function MODULES.Purchases() -- nothing is sold in the tests and nobody has bought anything
 	local nothing = function() end
 	return {
@@ -200,6 +204,8 @@ local function freshWorld()
 	require("BalanceConfig").CHESTS.count = 3
 	require("BalanceConfig").VASES.count = 6
 	require("BalanceConfig").TOTEMS.apart = 40
+	local summon = require("BossSummonConfig") -- the made-up map is small
+	summon.apart = { Skrzynki = 10, Vases = 10, Totems = 20 }
 	local models = realInstance.new("Folder")
 	for _, name in { "ClayVase", "MossyVase" } do
 		local part = realInstance.new("Part", models)

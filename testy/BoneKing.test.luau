@@ -1,0 +1,212 @@
+-- The fight of the Bone King (SSS.BoneKingBrain and SSS.BoneKing) on a flat map: how far he crawls, who is hurt by the cut and the
+-- slam and when, when he calls skeletons. testy/studio.sh BoneKing > testy.luau, then run it in Studio, in Edit.
+local Config = require("BoneKingConfig")
+local C = Config.FIGHT
+local Motion = require("BoneKingMotion")
+local Brain = require("BoneKingBrain")
+local DT = 1 / 60
+local ok, bad = 0, {}
+local function check(name, value, detail)
+	if value then
+		ok += 1
+	else
+		table.insert(bad, name .. (if detail ~= nil then " (" .. tostring(detail) .. ")" else ""))
+	end
+end
+local ALL = C.ATTACKS
+local ATTACK = {}
+for _, a in ALL do
+	ATTACK[a.name] = a
+end
+local SLASH, SLAM, SUMMON = ATTACK["SWORD SLASH"], ATTACK["HAND SLAM"], ATTACK["SUMMON SKELETONS"]
+local KIND = { predkosc = C.SPEED, rozmiar = C.BODY, skala = 1 }
+
+-- players = { function(t) -> feet }; attacks = which ones he has; stops after `seconds` or after the first attack
+local function play(attacks, players, seconds, more)
+	more = more or {}
+	C.ATTACKS = attacks
+	local hits, called, time, targets = {}, {}, 0, {}
+	for i, move in players do
+		targets[i] = { gracz = i, hrp = { Position = Vector3.zero }, move = move }
+	end
+	local world = {
+		ground = more.ground or function() return 0 end,
+		hurt = function(target, damage, from, always)
+			table.insert(hits, { player = target.gracz, second = time, damage = damage, always = always, from = from })
+		end,
+		summon = function(kind, x, z)
+			if more.full then return nil end
+			local one = { kind = kind, x = x, z = z, alive = true, second = time }
+			table.insert(called, one)
+			return one
+		end,
+		alive = function(one) return one.alive end,
+	}
+	local d = { x = 0, z = 0, dol = 0, vy = 0, wait = more.wait }
+	if not more.rest then
+		d.king = { yaw = 0, rest = 0, calm = 0, minions = {}, clip = "", time = 0, rate = 1 }
+	end
+	local r = more.kind or KIND
+	SENT = {}
+	local places, started = {}, nil
+	for frame = 0, seconds * 60 do
+		for _, target in targets do
+			target.hrp.Position = target.move(time) + Vector3.new(0, 3, 0)
+		end
+		local p = targets[1].hrp.Position
+		local flat = Vector3.new(p.X - d.x, 0, p.Z - d.z)
+		local direction, speed = Brain.step(d, r, 7, targets[1], flat.Magnitude, if flat.Magnitude > 0 then flat.Unit else Vector3.zero, DT, targets, world)
+		d.x, d.z = d.x + direction.X * speed * DT, d.z + direction.Z * speed * DT
+		table.insert(places, Vector3.new(d.x, 0, d.z))
+		if d.king.attack then
+			check("stands in an attack", speed == 0)
+			started = started or time
+		elseif started and not more.on then
+			break
+		end
+		time += DT
+		if more.after then
+			more.after(d, called, time)
+		end
+	end
+	C.ATTACKS = ALL
+	return hits, d, time, called, places, started
+end
+local function still(x, z, y)
+	return function() return Vector3.new(x, y or 0, z) end
+end
+
+---------------------------------------------------------------- the crawl
+local _, d, _, _, places = play({}, { still(0, 500) }, 14)
+check("crawls as far as in the animation", math.abs(d.z - C.SPEED * 14) < 1.5, d.z)
+check("ten grips", math.abs(Motion.crawled(14) * Config.SCALE - d.z) < 0.6, d.z - Motion.crawled(14) * Config.SCALE)
+check("one message for the whole way", #SENT == 1 and SENT[1][2] == "Crawl" and math.abs(SENT[1][4] - C.SPEED * Config.CRAWL_CYCLE / (Config.CRAWL_STRIDE * Config.SCALE)) < 0.001, #SENT)
+check("he goes in pulls", (places[20] - places[10]).Magnitude < 0.01 and (places[60] - places[50]).Magnitude > 3)
+_, d = play({}, { still(0, 500) }, 14, { kind = { predkosc = C.SPEED * 2, rozmiar = C.BODY, skala = 1 } })
+check("twice the speed", math.abs(d.z - C.SPEED * 28) < 3, d.z)
+_, d = play({}, { still(0, 30) }, 14)
+check("stops next to the player", math.abs(d.z - (30 - C.BODY / 2 - 1.2)) < 0.6 and SENT[#SENT][2] == "Idle" and #SENT == 2, d.z)
+_, d = play({}, { still(0, 500) }, 3, { kind = { predkosc = 0, rozmiar = C.BODY, skala = 1 } })
+check("speed 0 stands", d.z == 0 and SENT[1][2] == "Idle")
+
+---------------------------------------------------------------- the cut
+local hits, _, long = play({ SLASH }, { still(0, 20) }, 8)
+check("the cut hits once", #hits == 1 and hits[1].damage == SLASH.damage and hits[1].always, #hits)
+check("in the moment the player sees it", hits[1] and math.abs(hits[1].second - SLASH.hit - C.VIEW_DELAY) < 0.04, hits[1] and hits[1].second)
+check("lasts until finish", math.abs(long - SLASH.finish) < 0.05, long)
+local function who(list)
+	local by = {}
+	for _, hit in list do
+		by[hit.player] = (by[hit.player] or 0) + 1
+	end
+	return by
+end
+local function on(angle, far)
+	return still(math.sin(math.rad(angle)) * far, math.cos(math.rad(angle)) * far)
+end
+local by = who((play({ SLASH }, { still(0, 20), on(60, 30), on(-60, 30), on(70, 30), on(180, 12), on(0, 36) }, 8)))
+check("in front and on both sides, not behind and not too far", by[1] and by[2] and by[3] and not by[4] and not by[5] and not by[6])
+hits = play({ SLASH }, { still(0, 20, 8) }, 8)
+check("a jump does not save from the cut", #hits == 1, #hits)
+hits = play({ SLASH }, { function(t) return Vector3.new(0, 0, 20 + 16.7 * math.max(0, t - 0.5)) end }, 8)
+check("who runs away in time is safe", #hits == 0, #hits)
+hits = play({ SLASH }, { still(0, 20), still(5, 20) }, 8, { ground = function(x) return if x > 3 then 15 else 0 end })
+check("nobody on a cliff", #hits == 1, #hits)
+
+---------------------------------------------------------------- the slam
+hits = play({ SLAM }, { still(0, 20) }, 8)
+check("the slam hits once", #hits == 1 and hits[1].damage == SLAM.damage and math.abs(hits[1].second - SLAM.hit - C.VIEW_DELAY) < 0.04, #hits)
+hits = play({ SLAM }, { still(0, 20, 5) }, 8)
+check("who is in the air is safe", #hits == 0, #hits)
+-- he faces +Z, so his left hand is at x = +7
+by = who((play({ SLAM }, { still(0, 20), still(20, 17), still(-10, 17) }, 8)))
+check("the circle is under the left hand", by[1] and by[2] and not by[3])
+hits = play({ SLAM }, { still(0, 20) }, 8, { kind = { predkosc = C.SPEED, rozmiar = C.BODY * 2, skala = 2 } })
+check("a bigger king reaches farther", #hits == 1)
+by = who((play({ SLAM }, { still(0, 40), still(14, 60) }, 8, { kind = { predkosc = C.SPEED, rozmiar = C.BODY * 2, skala = 2 } })))
+check("twice as far", by[1] and by[2])
+hits = play({ SLAM, SLASH }, { still(0, 20) }, 4, { ground = function(_, z) return if z > 5 then 6 else 0 end })
+check("no blow into a slope", #hits == 0, #hits)
+C.ATTACK_SPEED = 2
+hits, _, long = play({ SLAM }, { still(0, 20) }, 8)
+check("attack speed", #hits == 1 and math.abs(hits[1].second - SLAM.hit / 2 - C.VIEW_DELAY) < 0.04 and math.abs(long - SLAM.finish / 2) < 0.05 and SENT[1][4] == 2, long)
+C.ATTACK_SPEED = 1
+
+---------------------------------------------------------------- the skeletons
+local called
+hits, d, _, called = play({ SUMMON }, { still(0, 60) }, 8)
+check("five skeletons", #called == SUMMON.count and called[1].kind == "Szkielet" and #hits == 0, #called)
+for _, one in called do
+	check("on the circle", math.abs(Vector2.new(one.x - d.x, one.z - d.z).Magnitude - SUMMON.radius) < 0.1)
+end
+_, _, _, called = play({ SUMMON }, { still(0, 60) }, 60, { on = true })
+check("no more while they live", #called == SUMMON.count, #called)
+_, _, _, called = play({ SUMMON }, { still(0, 60) }, 60, { on = true, after = function(_, all)
+	for _, one in all do
+		one.alive = false
+	end
+end })
+check("again after the pause", #called == 3 * SUMMON.count and called[6].second - called[1].second > SUMMON.pause, #called)
+_, _, _, called = play({ SUMMON }, { still(0, 60) }, 5, { full = true })
+check("no room is no error", #called == 0)
+
+---------------------------------------------------------------- which one, and when
+local function count(distance)
+	local seen, twice, last = {}, 0, nil
+	for _ = 1, 1 do
+		play(ALL, { still(0, distance) }, 200, { on = true, kind = { predkosc = 0, rozmiar = C.BODY, skala = 1 } })
+		for _, m in SENT do
+			if m[2] ~= "Idle" then
+				seen[m[2]] = (seen[m[2]] or 0) + 1
+				twice += if m[2] == last then 1 else 0
+				last = m[2]
+			end
+		end
+	end
+	return seen, twice
+end
+local seen, twice = count(20)
+check("all three near him", (seen.Slash or 0) > 5 and (seen.Slam or 0) > 5 and seen.Summon == 1, `{seen.Slash} {seen.Slam} {seen.Summon}`)
+check("not the same twice in a row", twice == 0, twice)
+seen = count(60)
+check("far away only skeletons", not seen.Slash and not seen.Slam and seen.Summon == 1)
+local _, _, _, _, _, first = play(ALL, { still(0, 20) }, 10, { rest = true })
+local _, _, _, _, _, second = play(ALL, { still(0, 20) }, 10, { rest = true, wait = 0.8 })
+check("the first attack", math.abs(first - C.FIRST_REST) < 0.05, first)
+check("the next king later", math.abs(second - first - 0.8) < 0.05, second - first)
+
+---------------------------------------------------------------- far away, frozen, dead
+SENT = {}
+d = { king = { clip = "Slash", minions = {} } }
+Brain.leave(d, KIND, 7)
+check("far away he crawls", d.king == nil and SENT[1][2] == "Crawl")
+d = { king = { clip = "Crawl" } }
+Brain.hold(d, 7)
+Brain.hold(d, 7)
+check("frozen he stands", #SENT == 2 and SENT[2][2] == "Idle", #SENT)
+Brain.died(9)
+check("death", SENT[3][1] == 9 and SENT[3][2] == "Death")
+
+---------------------------------------------------------------- the animations fit the numbers
+for _, a in ALL do
+	check(a.name .. " ends inside its animation", a.finish <= Motion.length(a.clip) and a.lock < a.hit and a.hit < a.finish)
+end
+check("the length of Emerge", Motion.length("Emerge") == C.EMERGE)
+local hand = Motion.pose("Slam", SLAM.hit).haL * (Config.CENTRE.haL :: Vector3) * Config.SCALE
+check("the circle is where the hand is", math.abs(hand.X + SLAM.side) < 3 and math.abs(hand.Z - SLAM.forward) < 3 and hand.Y < 4, hand)
+
+---------------------------------------------------------------- SSS.BoneKing
+local asked = {}
+MODULES.Moby = function()
+	return { spawnBoss = function(...)
+		table.insert(asked, { ... })
+		return if #asked < 3 then {} else nil
+	end }
+end
+local BoneKing = require("BoneKing")
+local place = Vector3.new(1, 2, 3)
+check("spawn gives true", BoneKing.spawn(place, 1, 3) == true and asked[1][1] == "BoneKing" and asked[1][2] == place and asked[1][3] == 0)
+check("the second one waits longer", BoneKing.spawn(place, 2, 3) == true and math.abs(asked[2][3] - C.NEXT_KING) < 1e-6)
+check("spawn gives false", BoneKing.spawn(place, 3, 3) == false)
+
+return ok .. " ok, " .. #bad .. " bad" .. (if #bad > 0 then ": " .. table.concat(bad, "; ") else "")
