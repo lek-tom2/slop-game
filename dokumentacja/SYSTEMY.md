@@ -44,7 +44,7 @@ Wszystkie moby są 2 razy większe od swoich brył i chodzą 2 razy szybciej (`M
 | `Kulak` | zielony slime | 10 | 18 | 5 | 50 | 1 | 1 |
 | `Szkielet` | klasyczny szkielet, rzuca połówką żebra (8 obrażeń, 9-45 studsów) | 15 | 16 | 6 | 20 | 2 | 2 |
 | `Mumia` | mumia | 30 | 13 | 10 | 15 | 3 | 3 |
-| `Wojownik` | szkielet wojownik | 45 | 20 | 12 | 15 | 4 | 4 |
+| `Wojownik` | szkielet wojownik | 45 | 20 | 12 | 0 (wyłączony, było 15) | 4 | 4 |
 | `Golem` | golem, jeden z dwóch modeli | 200 | 6 | 10 za dotyk, 35 i 40 za uderzenia | 2 | 25 | 25 |
 
 Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP` i `GOLD` w `BalanceConfig`, a wszystkie liczby golema w `ReplicatedStorage.GolemConfig`. Golem pojawia się od 60 sekundy, pozostałe rodzaje od początku. HP rośnie z czasem: `hp * (1 + sekundy / 180)`. Ta liczba i tempo fal są w `BalanceConfig.WAVES`.
