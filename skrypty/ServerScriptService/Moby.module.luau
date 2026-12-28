@@ -71,6 +71,7 @@ M.RODZAJE = {
 		wzor = "Golem", hp = GolemConfig.HEALTH, predkosc = GolemConfig.SPEED, obrazenia = GolemConfig.TOUCH_DAMAGE, rozmiar = GolemConfig.BODY,
 		kolor = Color3.fromRGB(134, 146, 194), od = GolemConfig.FROM, waga = GolemConfig.WEIGHT, koszt = GolemConfig.COST, przerwa = GolemConfig.TOUCH_PAUSE,
 		golem = true, ciezki = true, bezWchodzenia = true, maxNaraz = GolemConfig.MAX_ALIVE, maxLosowo = GolemConfig.MAX_RANDOM,
+		dropsFreeChest = true, -- killed, it leaves a chest that costs nothing (SSS.Ataki); any kind of enemy can have it
 	},
 	Wojownik = {
 		-- waga 0: na razie nie pojawia się sam (Tomek, 28.12.2026, nie wie, czy zostanie); żeby wrócił, wpisz znowu 15

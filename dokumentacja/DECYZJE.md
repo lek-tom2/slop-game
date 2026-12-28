@@ -133,6 +133,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - W oknie skrzyni są tylko dwa przyciski, REMOVE i TAKE, takie same jak pod kartami. REMOVE działa jak przy kartach: przedmiot nie wypadnie już do końca biegu. Użycia REMOVE są wspólne, więc użyte przy kartach ubywa też w skrzyni i odwrotnie (właściciel, 27.12.2026).
 - Tego, że REMOVE najpierw pokazuje listę szans, gdy jego następne użycie jest kupione albo trzeba je kupić, wymagają zasady Robloxa o płatnym losowaniu. Nie usuwaj tego.
 - AI dobrało przy REMOVE w skrzyni: przedmioty, które gracz już ma, zostają, ostatniego możliwego przedmiotu nie da się wyrzucić, a przed zamknięciem okna przedmiot dostaje krzyżyk i rozpada się na piksele. Można to zmieniać.
+- Zabity golem z 3:00 i 8:00, a potem też boss, zostawia darmową skrzynkę, z modelem na podstawie tej, która już jest (właściciel, 28.12.2026). Wygląd (kamień, zielony klejnot, słup światła, FREE) dobrało AI, można go zmieniać.
 
 ## Wazy
 
