@@ -127,7 +127,9 @@ function MODULES.Kulki()
 		start = function(collected)
 			world.collect = collected -- (player, exp)
 		end,
-		upusc = function() end,
+		upusc = function(position, exp, count)
+			table.insert(world.drops, { position = position, exp = exp, count = count or 1 })
+		end,
 	}
 end
 function MODULES.GoldCoins()
@@ -172,11 +174,19 @@ local function freshWorld()
 		find[name] = remote(name)
 	end
 	workspace = realInstance.new("Folder")
-	world = { time = 0, enemies = {}, players = {}, coins = {} }
+	world = { time = 0, enemies = {}, players = {}, coins = {}, drops = {} }
 	SERVICES.Players = { PlayerAdded = signal(), PlayerRemoving = signal(), GetPlayers = function() return table.clone(world.players) end }
 	SERVICES.RunService = { Heartbeat = signal(), IsStudio = function() return true end }
 	SERVICES.DataStoreService = { GetDataStore = function() error("not allowed in a test") end }
 	require("BalanceConfig").CHESTS.count = 3
+	require("BalanceConfig").VASES.count = 6
+	local models = realInstance.new("Folder")
+	for _, name in { "ClayVase", "MossyVase" } do
+		local part = realInstance.new("Part", models)
+		part.Name = name
+		part:SetAttribute("Middle", Vector3.new(0, 1.9, 0))
+	end
+	find.VaseMeshes = models
 	require("Ataki")
 	return world
 end

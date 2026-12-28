@@ -592,6 +592,72 @@ function tests.many_levels_do_not_break_anything()
 	assert(alive == 0, alive .. " are alive")
 end
 
+local function standAt(player, vase)
+	player.Character.HumanoidRootPart.Position = vase.Position + Vector3.new(3, 0, 0)
+end
+function tests.vases_stand_on_the_map_and_give_gold_or_exp()
+	freshWorld()
+	local player = join()
+	local folder, Vases, config = workspace.Vases, require("Vases"), require("BalanceConfig").VASES
+	local all = folder:GetChildren()
+	assert(#all == 6, #all .. " vases")
+	for i, a in all do
+		near(a.Position.Y, 1.9)
+		assert(a:FindFirstChildOfClass("ProximityPrompt").MaxActivationDistance == config.openDistance)
+		for k, b in all do
+			assert(i == k or (a.Position - b.Position).Magnitude >= 8, "two vases in one place")
+		end
+	end
+	-- too far, then a pause: nothing happens
+	player.Character.HumanoidRootPart.Position = all[1].Position + Vector3.new(30, 0, 0)
+	Vases.running.open(player, all[1])
+	assert(all[1].Parent == folder, "opened from far away")
+	standAt(player, all[1])
+	require("Moby").pauza = true
+	Vases.running.open(player, all[1])
+	assert(all[1].Parent == folder, "opened in a pause")
+	require("Moby").pauza = false
+	-- gold, only once
+	config.goldChance = 1
+	Vases.running.open(player, all[1])
+	local gold = player:GetAttribute("Zloto")
+	assert(all[1].Parent == nil and gold >= 5 and gold <= 10 and #world.drops == 0, "gold " .. gold)
+	assert(#world.coins == 1 and world.coins[1].player == player and world.coins[1].count == gold, "no golden coins")
+	Vases.running.open(player, all[1])
+	assert(player:GetAttribute("Zloto") == gold and #find.VaseEvents.sent == 1, "opened twice")
+	-- exp: a quarter of 10 is 3 crystals with 1
+	config.goldChance = 0
+	standAt(player, all[2])
+	Vases.running.open(player, all[2])
+	assert(#world.drops == 1 and world.drops[1].exp == 1 and world.drops[1].count == 3, "wrong exp")
+	assert(player:GetAttribute("Zloto") == gold and find.VaseEvents.sent[2][5] == 0)
+	-- the broken ones do not come back, also when the panel changes the number
+	Vases.running.refresh()
+	assert(#folder:GetChildren() == 4)
+	config.count = 9
+	Vases.running.refresh()
+	assert(#folder:GetChildren() == 7)
+	config.count = 3
+	Vases.running.refresh()
+	assert(#folder:GetChildren() == 1)
+end
+function tests.gold_and_exp_of_a_vase_stay_in_the_range()
+	freshWorld()
+	local Vases, seen = require("Vases"), {}
+	local random = Random.new(1)
+	for _ = 1, 2000 do
+		seen[Vases.gold(random)] = true
+	end
+	for i = 1, 20 do
+		assert((seen[i] == true) == (i >= 5 and i <= 10), i .. " gold")
+	end
+	for level = 0, 200 do
+		local need = 5 + 5 * level
+		local exp, count = Vases.crystals(need)
+		assert(count >= 1 and count <= 4 and exp >= 1 and math.abs(exp * count - need * 0.25) <= 2.5, "level " .. level)
+	end
+end
+
 local names, failed, report = {}, 0, {}
 for name in tests do
 	table.insert(names, name)

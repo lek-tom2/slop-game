@@ -134,6 +134,12 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Tego, że REMOVE najpierw pokazuje listę szans, gdy jego następne użycie jest kupione albo trzeba je kupić, wymagają zasady Robloxa o płatnym losowaniu. Nie usuwaj tego.
 - AI dobrało przy REMOVE w skrzyni: przedmioty, które gracz już ma, zostają, ostatniego możliwego przedmiotu nie da się wyrzucić, a przed zamknięciem okna przedmiot dostaje krzyżyk i rozpada się na piksele. Można to zmieniać.
 
+## Wazy
+
+- Klika się je jak skrzynki, a po rozbiciu wylatują monety albo exp (właściciel, 28.12.2026).
+- Wyglądy: gliniana i omszała, wymieszane (jego wybór z sześciu). 75 na mapę, rozstawiane jak skrzynki (jego słowa).
+- AI dobrało: rozbicie za darmo, 5-10 złota albo ćwierć levelu w expie, po połowie szans, bez dźwięku. Można to zmieniać.
+
 ## Liczby obrażeń
 
 - Gdy mob dostaje obrażenia, nad nim wyskakuje liczba, ile ich dostał. Tak samo wyskakuje liczba nad graczem, gdy coś go zrani.
