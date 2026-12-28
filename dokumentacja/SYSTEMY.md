@@ -328,6 +328,7 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 - `MobyWychodzenie`: liczby wychodzenia mobów z ziemi, wspólne dla `Moby` i `MobyWidok` (`CZAS`, `GLEBOKOSC`, `PRZESUW`, `TRZESIENIE_HZ`, ilość pyłu) i funkcja `przesuniecie(wiek, wysokosc, rozmiar, los)`: o ile mob jest pod ziemią i o ile w bok. Wzór może mieć atrybut `WysokoscWidoku`, gdy widoczny model jest wyższy niż bryła do zderzeń: wtedy chowa się na tę wysokość.
 - `MobCollision`: zderzenia gracza z mobami, opis przy `Movement`. Listę mobów daje mu `MobyWidok`. Kształty czyta z wzorów w `MobyWzory`: szerokość i ciężar z atrybutów `Promien` i `Ciezki`, które wpisuje `Moby`, a wysokość z `WysokoscWidoku` albo z wielkości bryły.
 - `GolemConfig`: wszystkie liczby golema (siła, częstość, ataki, wielkość, prędkość i lista modeli), wspólne dla serwera i gracza. Po zmianie `SCALE` popraw też `BODY` i odległości ataków. Chwile ataku (`lock`, `hit`, `finish` i podobne) są zmierzone w animacjach, więc zmieniaj je tylko razem z nimi.
+- `BoneKingConfig`, `BoneKingMotion`, `BoneKingView` i model `BoneKing`: boss Król Kości, na razie tylko na wystawie. `BoneKingMotion` liczy z nazwy animacji (Emerge, Idle, Slash, Slam, Summon, Crawl, Death) i sekundy miejsce każdej kości, bez obiektów gry, w jednostkach projektu. `BoneKingView` zamienia to na studsy i ustawia model. Oczy, serce i runy to osobne części, bo kość nie umie zmieniać rozmiaru. Model i kopię na wystawie robi `budowanie/BoneKing.build.luau`, pokaz puszcza `WystawaBETA.MOBS.BoneKingShow`.
 
 ## Połączenia
 

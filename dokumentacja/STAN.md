@@ -91,6 +91,7 @@ To może zrobić tylko właściciel albo osoba z uprawnieniami w grupie, na crea
 - **Emotki przedmiotów:** `ReplicatedStorage.ItemIcons`, używane w `OknoSkrzyni`. Zastąpią je grafiki.
 - **Dźwięki skrzyni:** `M.DZWIEKI` w `OknoSkrzyni`. Dźwięk przed OPEN i cztery dźwięki otwierania są już od właściciela. Tymczasowy jest jeszcze `itemLoop` (przy pokazanym przedmiocie).
 - **Wystawa modeli:** folder `workspace.WystawaBETA`, za górami, których najdalsze skały mogą zachodzić na jej początek (z gry go nie widać). Mapa go nie potrzebuje. Modele starych broni w `WEAPONS` też na razie zostają, choć tych broni nie ma już w grze.
+- **Król Kości:** od wersji miejsca 328 stoi na wystawie (`MOBS`, x 1492, z 815, za golemami) i pokazuje po kolei siedem animacji. Nie walczy i nigdzie się nie pojawia. Ruch sprawdzony w edytorze z zatwierdzonym wzorcem, w Play nie. Bez pyłu, fali, czerwonych pól i przyzwanych szkieletów.
 
 ## Cudza lub niedokończona praca w Studio
 
