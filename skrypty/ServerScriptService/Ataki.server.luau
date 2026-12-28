@@ -72,7 +72,8 @@ local weapons = Weapons.new({
 })
 
 ---------------------------------------------------------------- stan graczy
--- [Player] = { otwarte = ile skrzyń, zlotoDokladne = z ułamkami, karty = z czego teraz wybiera, doWyboru = ile razy jeszcze
+-- [Player] = { otwarte = ile skrzyń za złoto (od tego rośnie cena), freeOpened = ile darmowych po bossach,
+-- zlotoDokladne = z ułamkami, karty = z czego teraz wybiera, doWyboru = ile razy jeszcze
 -- wybierze, used = ile razy użył przycisków (bez kupionych użyć; REMOVE pod kartami i w oknie skrzyni liczy się razem), removed i
 -- removedItems = karty i przedmioty wyrzucone na stałe ([id] = true), paidRemove = któryś z nich wyrzucił kupionym użyciem, odds =
 -- szanse w procentach dla otwartego okna, lup = { item, rarity }, przedmiot w otwartym oknie skrzyni i numer jego rzadkości }
@@ -80,7 +81,7 @@ local stan = {}
 
 local function nowyStan()
 	return {
-		otwarte = 0, zlotoDokladne = 0, karty = nil, doWyboru = 0,
+		otwarte = 0, freeOpened = 0, zlotoDokladne = 0, karty = nil, doWyboru = 0,
 		used = { remove = 0, skip = 0, shuffle = 0 }, removed = {}, removedItems = {}, paidRemove = false,
 	}
 end
@@ -164,7 +165,7 @@ local function publishLoadout(g)
 			hpPerKill = PlayerStats.total(g, "healPerKill"),
 			extraJumps = math.max(0, PlayerStats.total(g, "jumps")),
 			pickupRange = Kulki.PROMIEN,
-			chests = stan[g].otwarte,
+			chests = stan[g].otwarte + stan[g].freeOpened,
 		},
 	}))
 end
@@ -469,6 +470,8 @@ local lup = RS:WaitForChild("Lup") -- serwer -> klient: przedmiot i przycisk REM
 local skrzynki = workspace:FindFirstChild("Skrzynki") or Instance.new("Folder")
 skrzynki.Name = "Skrzynki"
 skrzynki.Parent = workspace
+local freeChests: { [BasePart]: true } = {} -- those that killed bosses left and nobody has opened yet
+local FARTHER = 6 -- studs more than openDistance are still fine, because the server sees a running player a moment later
 
 local function dajPrzedmiot(g, p)
 	PlayerStats.addItem(g, p.id)
@@ -494,6 +497,10 @@ local function animacjaOtwarcia(k, kolor)
 	local prompt = k:FindFirstChildOfClass("ProximityPrompt")
 	if prompt then
 		prompt:Destroy()
+	end
+	local signs = k:FindFirstChild("Signs") -- of a free chest
+	if signs then
+		signs:Destroy()
 	end
 	local baza = k.CFrame * CFrame.new(0, -WYS_CALA / 2, 0)
 	local zawias = baza * CFrame.new(0, WYS_KORPUSU, GLEB / 2)
@@ -583,16 +590,25 @@ local function sendLoot(g, note)
 	}, note)
 end
 
+-- a free chest takes no gold and does not make the next ones more expensive, everything else is the same
 local function otworz(g, skrzynka)
 	local s = stan[g]
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
 	if not s or not skrzynka.Parent or skrzynka:GetAttribute("Otwarta") or not hum or hum.Health <= 0 or Moby.pauza then
 		return
 	end
-	if not pay(g, kosztSkrzynki(s)) then
+	local root = g.Character:FindFirstChild("HumanoidRootPart")
+	if not root or (root.Position - skrzynka.Position).Magnitude > CHESTS.openDistance + FARTHER then
+		return
+	end
+	if freeChests[skrzynka] then
+		freeChests[skrzynka] = nil
+		s.freeOpened += 1
+	elseif pay(g, kosztSkrzynki(s)) then
+		s.otwarte += 1
+	else
 		return -- za mało złota: nic się nie dzieje
 	end
-	s.otwarte += 1
 	g:SetAttribute("KosztSkrzynki", kosztSkrzynki(s))
 	publishLoadout(g)
 	local p, poziom = Loot.item(g, s.removedItems)
@@ -670,12 +686,12 @@ local function dobreMiejsce(x, z, odstep, te)
 	return true
 end
 
--- skrzynia na ziemi w punkcie (x, z), obrócona przodem (zamkiem) w stronę kąta kat
-local function nowaSkrzynka(x, z, kat)
-	local k = zbudujSkrzynke(CFrame.new(x, Mapa.wysokosc(x, z), z) * CFrame.Angles(0, kat, 0))
+-- skrzynia na ziemi w punkcie (x, z), obrócona przodem (zamkiem) w stronę kąta kat; free = darmowa, po bossie
+local function nowaSkrzynka(x, z, kat, free)
+	local k = zbudujSkrzynke(CFrame.new(x, Mapa.wysokosc(x, z), z) * CFrame.Angles(0, kat, 0), free)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Open"
-	prompt.ObjectText = "Chest"
+	prompt.ObjectText = if free then "Free chest" else "Chest"
 	prompt.Style = Enum.ProximityPromptStyle.Custom -- wygląd: StarterPlayerScripts.PikselPrompt
 	prompt.HoldDuration = 0 -- skrzynka otwiera się od razu po naciśnięciu
 	prompt.MaxActivationDistance = CHESTS.openDistance
@@ -684,9 +700,70 @@ local function nowaSkrzynka(x, z, kat)
 	prompt.Triggered:Connect(function(g)
 		otworz(g, k)
 	end)
+	if free then
+		freeChests[k] = true
+	end
 	k.Parent = skrzynki
 	return k
 end
+
+-- Free chests: every killed enemy whose kind has dropsFreeChest = true in Moby.RODZAJE leaves one. They are not a part of
+-- CHESTS.count. The place is the nearest good one, not in the very middle, where the crystal of the boss lies.
+local function freeChestPlace(position)
+	local level = Mapa.wysokosc(position.X, position.Z)
+	local start = math.random() * math.pi * 2
+	local function free(x, z)
+		if not dobreMiejsce(x, z, 6, skrzynki) then
+			return false
+		end
+		for g in stan do -- not on top of a player
+			local root = g.Character and g.Character:FindFirstChild("HumanoidRootPart")
+			if root and ((root.Position - Vector3.new(x, 0, z)) * Vector3.new(1, 0, 1)).Magnitude < 4 then
+				return false
+			end
+		end
+		return true
+	end
+	-- first on the ground where the boss stood, then on any other
+	for _, reach in { 40, 160 } do
+		for distance = 5, reach, 3 do
+			for i = 1, 16 do
+				local angle = start + i * math.pi / 8
+				local x, z = position.X + math.cos(angle) * distance, position.Z + math.sin(angle) * distance
+				if (reach > 40 or math.abs(Mapa.wysokosc(x, z) - level) < 3) and free(x, z) then
+					return x, z
+				end
+			end
+		end
+	end
+	return position.X, position.Z -- no place at all: better here than no reward
+end
+Moby.Zabity.Event:Connect(function(_, kind, position, killer)
+	local about = Moby.RODZAJE[kind]
+	if not about or not about.dropsFreeChest then
+		return
+	end
+	local x, z = freeChestPlace(position)
+	local root = killer and killer.Character and killer.Character:FindFirstChild("HumanoidRootPart")
+	local from = if root then root.Position else position
+	nowaSkrzynka(x, z, math.atan2(x - from.X, z - from.Z), true) -- with its front to whoever killed the boss
+end)
+-- nobody is alive: a new run begins and free chests go away, like enemies and crystals
+RunService.Heartbeat:Connect(function()
+	if not next(freeChests) or Moby.pauza then
+		return
+	end
+	for g in stan do
+		local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 then
+			return
+		end
+	end
+	for chest in freeChests do
+		chest:Destroy()
+	end
+	table.clear(freeChests)
+end)
 
 -- na starcie gry: tyle rzeczy (skrzynie, wazy) w losowych miejscach całej mapy, postaw(x, z) stawia jedną; otwarte nie wracają
 local function rozstaw(te, potrzeba, postaw)
@@ -864,7 +941,9 @@ Balance.start({
 			local prompt = k:FindFirstChildOfClass("ProximityPrompt")
 			if prompt then
 				prompt.MaxActivationDistance = CHESTS.openDistance
-				table.insert(stoja, k)
+				if not freeChests[k] then
+					table.insert(stoja, k)
+				end
 			end
 		end
 		local otwarte = rozstawione - #stoja

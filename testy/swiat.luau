@@ -15,6 +15,9 @@ local function signal()
 				callback(...)
 			end
 		end,
+		Wait = function()
+			coroutine.yield() -- never comes back
+		end,
 	} :: any
 end
 
@@ -45,6 +48,18 @@ end
 
 local Instance = {
 	new = function(class: string, parent: any?): any
+		if class == "ProximityPrompt" then -- a real one, but a test can press it: world.press(player, thing with the prompt)
+			local real, triggered = realInstance.new(class), signal()
+			return setmetatable({ Triggered = triggered }, {
+				__index = real,
+				__newindex = function(_, key, value)
+					(real :: any)[key] = value
+					if key == "Parent" then
+						world.prompts[value] = triggered
+					end
+				end,
+			}) :: any
+		end
 		if class ~= "RemoteEvent" and class ~= "Configuration" then
 			return realInstance.new(class, parent)
 		end
@@ -85,7 +100,7 @@ function MODULES.Moby()
 		HITBOX = { player = { radius = 2, above = 3, underFeet = 3, solid = 1 }, rib = 2, ribHeight = 3 },
 		RODZAJE = {
 			Kulak = kind(10), Szkielet = kind(15, { rzut = rib }), Mumia = kind(30), Wojownik = kind(45),
-			Golem = kind(GolemConfig.HEALTH, { golem = true, maxNaraz = 2, maxLosowo = 1 }),
+			Golem = kind(GolemConfig.HEALTH, { golem = true, maxNaraz = 2, maxLosowo = 1, dropsFreeChest = true }),
 		},
 		Zabity = { Event = signal() }, refresh = nothing, resize = nothing, wyczysc = nothing, dodajCzas = nothing, spawnNear = nothing,
 	}
@@ -105,7 +120,7 @@ function MODULES.Moby()
 		enemy.hp -= damage
 		table.insert(enemy.hits, { damage = damage, player = player, crit = crit, weapon = weapon, time = world.time })
 		if enemy.hp <= 0 then
-			Moby.Zabity.Event:Fire(enemy, "Kulak", enemy.Position, player)
+			Moby.Zabity.Event:Fire(enemy, enemy.kind or "Kulak", enemy.Position, player)
 		end
 		return enemy.hp
 	end
@@ -154,8 +169,9 @@ end
 function MODULES.ModelSkrzyni()
 	return {
 		SZER = 4, GLEB = 3, WYS_KORPUSU = 2, WYS_CALA = 3, KAT_OTWARCIA = 1, czesc = function() end,
-		zbuduj = function(cframe)
+		zbuduj = function(cframe, free)
 			local part = realInstance.new("Part")
+			part.Name = if free then "Free" else "Paid"
 			part.CFrame = cframe
 			return part
 		end,
@@ -174,7 +190,10 @@ local function freshWorld()
 		find[name] = remote(name)
 	end
 	workspace = realInstance.new("Folder")
-	world = { time = 0, enemies = {}, players = {}, coins = {}, drops = {} }
+	world = { time = 0, enemies = {}, players = {}, coins = {}, drops = {}, prompts = {} }
+	world.press = function(player, thing)
+		world.prompts[thing]:Fire(player)
+	end
 	SERVICES.Players = { PlayerAdded = signal(), PlayerRemoving = signal(), GetPlayers = function() return table.clone(world.players) end }
 	SERVICES.RunService = { Heartbeat = signal(), IsStudio = function() return true end }
 	SERVICES.DataStoreService = { GetDataStore = function() error("not allowed in a test") end }

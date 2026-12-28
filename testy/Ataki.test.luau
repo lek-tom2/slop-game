@@ -658,6 +658,103 @@ function tests.gold_and_exp_of_a_vase_stay_in_the_range()
 	end
 end
 
+local function chests(name: string): { any }
+	local list = {}
+	for _, chest in workspace.Skrzynki:GetChildren() do
+		if chest.Name == name and not chest:GetAttribute("Otwarta") then
+			table.insert(list, chest)
+		end
+	end
+	return list
+end
+local function golem(x: number, z: number): any
+	local e = enemy(x, z, 10)
+	e.kind = "Golem"
+	return e
+end
+local function closeChest(player)
+	find.Lup.OnServerEvent:Fire(player, "zabierz")
+end
+function tests.every_killed_boss_leaves_one_free_chest()
+	freshWorld()
+	local player = join()
+	local Moby = require("Moby")
+	Moby.obrazenia(enemy(100, 0, 1), 5, player)
+	assert(#chests("Free") == 0, "a slime left a chest")
+	-- three at once in one place, one of them killed by nobody
+	for i = 1, 3 do
+		local boss = golem(100, 40)
+		Moby.obrazenia(boss, 5, player)
+		assert(#chests("Free") == i - 1, "it is still alive")
+		Moby.obrazenia(boss, 50, if i < 3 then player else nil)
+		Moby.obrazenia(boss, 50, player)
+		assert(#chests("Free") == i, #chests("Free"))
+	end
+	local free = chests("Free")
+	for i, a in free do
+		local away = ((a.Position - Vector3.new(100, 0, 40)) * Vector3.new(1, 0, 1)).Magnitude
+		assert(away >= 4.9 and away < 20, "so far from the boss: " .. away)
+		for k, b in free do
+			assert(i == k or (a.Position - b.Position).Magnitude >= 6, "two chests in one place")
+		end
+	end
+	assert(#chests("Paid") == 3, "they count as the chests of the map")
+	find.BalanceEvents.OnServerEvent:Fire(player, "set", { ["Chests/count"] = 2, ["Chests/openDistance"] = 12 })
+	run(0.1)
+	assert(#chests("Free") == 3 and #chests("Paid") == 2, "the panel took a free chest")
+	assert(free[1]:FindFirstChildOfClass("ProximityPrompt").MaxActivationDistance == 12)
+end
+function tests.a_free_chest_costs_nothing_and_opens_once()
+	freshWorld()
+	local player = join()
+	local Moby = require("Moby")
+	local s = player.Character.HumanoidRootPart
+	Moby.obrazenia(golem(100, 40), 50, player)
+	local gold, price, chest = player:GetAttribute("Zloto"), player:GetAttribute("KosztSkrzynki"), chests("Free")[1]
+	assert(price == 10, price)
+	world.press(player, chest)
+	assert(#find.Lup.sent == 0 and not chest:GetAttribute("Otwarta"), "opened from far away")
+	s.Position = chest.Position + Vector3.new(4, 0, 0)
+	Moby.pauza = true
+	world.press(player, chest)
+	assert(#find.Lup.sent == 0, "opened in a pause")
+	Moby.pauza = false
+	world.press(player, chest)
+	assert(#find.Lup.sent == 1 and chest:GetAttribute("Otwarta") and Moby.pauza, "it did not open")
+	world.press(player, chest)
+	closeChest(player)
+	assert(not Moby.pauza)
+	world.press(player, chest)
+	assert(#find.Lup.sent == 1, "opened twice")
+	assert(player:GetAttribute("Zloto") == gold and player:GetAttribute("KosztSkrzynki") == price, "it was not free")
+	assert(#loadout(player).items == 1 and loadout(player).stats.chests == 1)
+	-- a paid one still costs, from the first price
+	local paid = chests("Paid")[1]
+	s.Position = paid.Position + Vector3.new(4, 0, 0)
+	if gold < 10 then
+		world.press(player, paid)
+		assert(#find.Lup.sent == 1, "a paid chest for nothing")
+	end
+	find.Admin.OnServerEvent:Fire(player, "zloto", 1000)
+	world.press(player, paid)
+	assert(#find.Lup.sent == 2 and player:GetAttribute("Zloto") == gold + 990 and player:GetAttribute("KosztSkrzynki") == 20)
+end
+function tests.free_chests_go_away_when_nobody_is_alive()
+	freshWorld()
+	local first, second = join(), join()
+	require("Moby").obrazenia(golem(100, 40), 50, first)
+	first.Character:FindFirstChildOfClass("Humanoid").Health = 0
+	run(0.1)
+	assert(#chests("Free") == 1, "one of them is still alive")
+	second.Character:FindFirstChildOfClass("Humanoid").Health = 0
+	run(0.1)
+	assert(#chests("Free") == 0 and #chests("Paid") == 3)
+	newLife(first)
+	require("Moby").obrazenia(golem(100, 40), 50, first)
+	run(0.1)
+	assert(#chests("Free") == 1)
+end
+
 local names, failed, report = {}, 0, {}
 for name in tests do
 	table.insert(names, name)
