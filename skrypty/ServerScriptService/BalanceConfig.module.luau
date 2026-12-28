@@ -249,6 +249,13 @@ B.VASES = {
 	expPart = 0.25, -- exp in one vase: this part of what the player needs from his level to the next one...
 	crystals = 4, -- ...in at most so many crystals
 }
+-- totems on the map (SSS.BossTotems): each one can be clicked once in a run, by anybody
+B.TOTEMS = {
+	count = 4, -- on the map from the start of every run
+	openDistance = 10,
+	bosses = 1, -- so many more bosses for every clicked one; GolemConfig.MAX_ALIVE has room for two waves of 5
+	apart = 250, -- studs between two of them, if the map has room
+}
 -- how often an item of this rarity comes out: chance out of the sum of all chances; luck moves it to the better ones
 B.RARITIES = {
 	{ name = "Common", chance = 60, color = Color3.fromRGB(86, 227, 162) },

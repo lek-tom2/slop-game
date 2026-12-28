@@ -50,7 +50,7 @@ local Instance = {
 	new = function(class: string, parent: any?): any
 		if class == "ProximityPrompt" then -- a real one, but a test can press it: world.press(player, thing with the prompt)
 			local real, triggered = realInstance.new(class), signal()
-			return setmetatable({ Triggered = triggered }, {
+			return setmetatable({ Triggered = triggered, Destroy = function() real:Destroy() end }, {
 				__index = real,
 				__newindex = function(_, key, value)
 					(real :: any)[key] = value
@@ -102,7 +102,7 @@ function MODULES.Moby()
 			Kulak = kind(10), Szkielet = kind(15, { rzut = rib }), Mumia = kind(30), Wojownik = kind(45),
 			Golem = kind(GolemConfig.HEALTH, { golem = true, maxNaraz = 2, maxLosowo = 1, dropsFreeChest = true }),
 		},
-		Zabity = { Event = signal() }, refresh = nothing, resize = nothing, wyczysc = nothing, dodajCzas = nothing, spawnNear = nothing,
+		Zabity = { Event = signal() }, NewRun = { Event = signal() }, extraGolems = 0, refresh = nothing, resize = nothing, wyczysc = nothing, dodajCzas = nothing, spawnNear = nothing,
 	}
 	function Moby.wPromieniu(position, radius)
 		local result = {}
@@ -199,6 +199,7 @@ local function freshWorld()
 	SERVICES.DataStoreService = { GetDataStore = function() error("not allowed in a test") end }
 	require("BalanceConfig").CHESTS.count = 3
 	require("BalanceConfig").VASES.count = 6
+	require("BalanceConfig").TOTEMS.apart = 40
 	local models = realInstance.new("Folder")
 	for _, name in { "ClayVase", "MossyVase" } do
 		local part = realInstance.new("Part", models)
@@ -206,6 +207,7 @@ local function freshWorld()
 		part:SetAttribute("Middle", Vector3.new(0, 1.9, 0))
 	end
 	find.VaseMeshes = models
+	find.TotemMeshes = {}
 	require("Ataki")
 	return world
 end

@@ -7,12 +7,14 @@
 -- time: while so many are alive, only a part of the points comes (fullRate). So whoever kills quickly gets new ones
 -- quickly, and whoever does not is not flooded. At the limit of living enemies nothing comes and no points are saved up.
 -- Events, at set times of every `period`: a golem (few others come for a while), and a swarm (one kind only, many of them).
+-- A golem that finds no room is tried again until it comes or until the next ones are due.
 -- The first golem of a run looks random, every next one different from the one before it (GolemConfig.LOOKS).
 -- A kind that joins later (od in Moby.RODZAJE) comes alone for its first newKindFor seconds.
 local Spawner = {}
 
 export type Kind = { name: string, weight: number, cost: number, from: number }
-export type State = { points: number, wait: number, last: number, look: number? } -- look = of the last golem that came
+export type State = { points: number, wait: number, last: number, look: number?, due: { look: number, left: number }? }
+-- look = of the last golem that came, due = golems whose time has come but which had no room yet
 export type World = {
 	time: number, -- seconds of the run
 	alive: number,
@@ -109,14 +111,14 @@ function Spawner.step(state: State, waves: any, world: World, dt: number)
 		if within(time, at, waves.golemSlowFor, waves.period) then
 			slow = waves.golemSlow
 			if time - before < 5 and not within(before, at, waves.golemSlowFor, waves.period) then
-				local look = Spawner.nextLook(state.look, world.looks)
-				for _ = 1, world.golems do
-					if world.golem(look) then
-						state.look = look
-					end
-				end
+				state.due = { look = Spawner.nextLook(state.look, world.looks), left = world.golems }
 			end
 		end
+	end
+	local due = state.due
+	while due and due.left > 0 and world.golem(due.look) do
+		due.left -= 1
+		state.look = due.look
 	end
 
 	local kinds = world.kinds

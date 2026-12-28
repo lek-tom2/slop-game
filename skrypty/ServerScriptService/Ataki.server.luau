@@ -20,6 +20,7 @@ local Loot = require(script.Parent:WaitForChild("Loot"))
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local LootOdds = require(script.Parent:WaitForChild("LootOdds"))
 local Vases = require(script.Parent:WaitForChild("Vases"))
+local BossTotems = require(script.Parent:WaitForChild("BossTotems"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 local PurchaseConfig = require(script.Parent:WaitForChild("PurchaseConfig"))
 
@@ -662,20 +663,21 @@ Purchases.start(function(g, note, button)
 	end
 end)
 
--- dobre miejsce na skrzynię albo wazę: na mapie, nie na rampie, nie w drzewie, skale ani ruinie (Mapa.czyWolne),
+-- dobre miejsce na skrzynię, wazę albo totem: na mapie, nie na rampie, nie w drzewie, skale ani ruinie (Mapa.czyWolne),
 -- cała na płaskim (nie wisi nad urwiskiem, nie wchodzi w ścianę), co najmniej odstep od takich samych rzeczy (folder te)
 -- i 8 studsów od reszty
-local function dobreMiejsce(x, z, odstep, te)
-	if not Mapa.czyWolne(x, z, 3) then
+local function dobreMiejsce(x, z, odstep, te, bok)
+	bok = bok or 2.5 -- pół boku kwadratu, który musi być płaski
+	if not Mapa.czyWolne(x, z, bok + 0.5) then
 		return false
 	end
 	local h = Mapa.wysokosc(x, z)
-	for _, d in { { -2.5, -2.5 }, { 2.5, -2.5 }, { -2.5, 2.5 }, { 2.5, 2.5 } } do
+	for _, d in { { -bok, -bok }, { bok, -bok }, { -bok, bok }, { bok, bok } } do
 		if math.abs(Mapa.wysokosc(x + d[1], z + d[2]) - h) > 0.01 then
 			return false
 		end
 	end
-	for _, f in { skrzynki, workspace:FindFirstChild("Vases") } do
+	for _, f in { skrzynki, workspace:FindFirstChild("Vases"), workspace:FindFirstChild("Totems") } do
 		local minimum = if f == te then odstep else math.min(odstep, 8)
 		for _, k in f:GetChildren() do
 			if (Vector3.new(k.Position.X, 0, k.Position.Z) - Vector3.new(x, 0, z)).Magnitude < minimum then
@@ -765,19 +767,20 @@ RunService.Heartbeat:Connect(function()
 	table.clear(freeChests)
 end)
 
--- na starcie gry: tyle rzeczy (skrzynie, wazy) w losowych miejscach całej mapy, postaw(x, z) stawia jedną; otwarte nie wracają
-local function rozstaw(te, potrzeba, postaw)
-	local bok = Mapa.N * Mapa.ROZMIAR
+-- na starcie gry: tyle rzeczy (skrzynie, wazy, totemy) w losowych miejscach całej mapy, postaw(x, z) stawia jedną; otwarte nie wracają.
+-- odstep = między takimi samymi (gdy go nie ma, 40), bok: patrz dobreMiejsce
+local function rozstaw(te, potrzeba, postaw, odstep, bok)
+	local calaMapa = Mapa.N * Mapa.ROZMIAR
 	local ile = 0
 	for proba = 1, 20000 do
 		if ile >= potrzeba then
 			break
 		end
-		local x, z = (math.random() - 0.5) * bok, (math.random() - 0.5) * bok
+		local x, z = (math.random() - 0.5) * calaMapa, (math.random() - 0.5) * calaMapa
 		-- środki kafelków zostają wolne, bo tam pojawiają się gracze
 		local sx, sz = x % Mapa.ROZMIAR - Mapa.ROZMIAR / 2, z % Mapa.ROZMIAR - Mapa.ROZMIAR / 2
 		-- takie same nie stoją obok siebie; gdyby brakło miejsca, wystarczy mniejszy odstęp
-		if sx * sx + sz * sz > 64 and dobreMiejsce(x, z, if proba <= 10000 then 40 else 8, te) then
+		if sx * sx + sz * sz > 64 and dobreMiejsce(x, z, if proba <= 10000 then odstep or 40 else 8, te, bok) then
 			postaw(x, z)
 			ile += 1
 		end
@@ -795,11 +798,12 @@ local rozstawione = CHESTS.count
 rozstawSkrzynki(rozstawione)
 
 -- wazy: rozstawione tak samo jak skrzynki, rozbija się je za darmo, w środku złoto albo exp (SSS.Vases)
+local function mayOpen(g)
+	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
+	return stan[g] ~= nil and hum ~= nil and hum.Health > 0 and not Moby.pauza
+end
 local vases = Vases.start({
-	mayOpen = function(g)
-		local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
-		return stan[g] ~= nil and hum ~= nil and hum.Health > 0 and not Moby.pauza
-	end,
+	mayOpen = mayOpen,
 	expForLevel = function(g)
 		return expNaLevel(g:GetAttribute("Level") or 1)
 	end,
@@ -816,6 +820,20 @@ local vases = Vases.start({
 		end)
 	end,
 })
+
+-- totemy: każdy kliknięty to o jednego bossa więcej o każdej porze golemów (SSS.BossTotems); nowy bieg = nowe totemy
+local totems = BossTotems.start({
+	mayOpen = mayOpen,
+	changed = function(extra)
+		Moby.extraGolems = extra
+	end,
+	place = function(te, potrzeba, put)
+		rozstaw(te, potrzeba, function(x, z)
+			put(x, Mapa.wysokosc(x, z), z)
+		end, BalanceConfig.TOTEMS.apart, 3.5)
+	end,
+})
+Moby.NewRun.Event:Connect(totems.newRun)
 
 ---------------------------------------------------------------- BETA: panel admina (tylko właściciel gry albo Studio)
 -- Część bety: przy usuwaniu bety skasuj ten blok do końca pliku, RS.Admin i StarterPlayerScripts.AdminPanel, a do tego
@@ -957,6 +975,7 @@ Balance.start({
 		end
 	end,
 	vases = vases.refresh,
+	totems = totems.refresh,
 	hitboxes = function()
 		for _, g in Players:GetPlayers() do
 			if g:GetAttribute("Admin_Hitboxes") then

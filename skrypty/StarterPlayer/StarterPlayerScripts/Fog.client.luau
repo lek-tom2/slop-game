@@ -1,6 +1,6 @@
 --!strict
 -- StarterPlayerScripts.Fog: fog around the player, only on this player's screen. First it is clear, then the
--- fog thickens and from FOG_FULL studs nothing can be seen. From HIDE_FROM trees, rocks, ruins, grass, chests and vases are not
+-- fog thickens and from FOG_FULL studs nothing can be seen. From HIDE_FROM trees, rocks, ruins, grass, chests, vases and totems are not
 -- drawn any more, so they throw no shadow either. Collisions stay as they were. Both distances are in MapConfig.
 -- The attribute Fog of Workspace switches it while playing (the FOG button in AdminPanel), ON is what the game starts with.
 local ON = true
@@ -80,6 +80,9 @@ task.spawn(function()
 end)
 task.spawn(function()
 	watch(workspace:WaitForChild("Vases"))
+end)
+task.spawn(function()
+	watch(workspace:WaitForChild("TotemLooks")) -- from BossTotemsView
 end)
 
 -- hides everything that is completely farther than `far` studs from the camera, shows the rest

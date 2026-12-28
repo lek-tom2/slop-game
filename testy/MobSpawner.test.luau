@@ -56,6 +56,9 @@ local function play(from: number, to: number, o: any): Run
 			golem = function(look)
 				table.insert(r.golems, time)
 				table.insert(r.looks, look)
+				if o.golemRoom then
+					return time >= o.golemRoom
+				end
 				return not (o.golemFails and #r.golems == o.golemFails)
 			end,
 		}, dt)
@@ -153,11 +156,26 @@ function tests.golems_take_turns()
 	assert(#many == 6 and many[1] == many[2] and many[2] == many[3] and many[3] ~= many[4] and many[4] == many[5] and many[5] == many[6])
 	-- one that found no room does not count
 	local r = play(0, 1100, { kill = 4, golemFails = 2 })
-	assert(r.looks[3] ~= r.looks[1])
+	assert(#r.golems == 5 and r.looks[3] == r.looks[2] and r.looks[3] ~= r.looks[1], "tried again with the same look")
 	assert(Spawner.nextLook(1, 1) == 1 and Spawner.nextLook(3, 2) <= 2)
 	for _ = 1, 50 do
 		assert(Spawner.nextLook(2, 3) ~= 2)
 	end
+end
+
+function tests.golems_without_room_come_later()
+	local waves = table.clone(WAVES)
+	waves.golems = { 180, 0 }
+	local r = play(170, 260, { kill = 4, golems = 5, golemRoom = 220, waves = waves })
+	local came = 0
+	for i, at in r.golems do
+		came += if at >= 220 then 1 else 0
+		assert(r.looks[i] == r.looks[1])
+	end
+	assert(came == 5 and r.state.due.left == 0, came .. " came")
+	-- no room for the whole time: only the next ones wait then, not both
+	r = play(0, 485, { kill = 4, golems = 3, golemRoom = 1e9 })
+	assert(r.state.due.left == 3)
 end
 
 function tests.plus_five_minutes_does_not_bring_what_was_skipped()

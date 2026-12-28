@@ -461,6 +461,11 @@ local function describeItems()
 	field("Vases/goldTo", "GOLD TO", "GOLD", 0, 1e6, vases, "goldTo", { whole = true })
 	field("Vases/expPart", "EXP, PART OF A LEVEL", "%", 0, 100, vases, "expPart")
 	field("Vases/crystals", "CRYSTALS AT MOST", nil, 1, 50, vases, "crystals", { whole = true })
+	section = "BOSS TOTEMS"
+	local totems = BalanceConfig.TOTEMS
+	field("Totems/count", "ON THE MAP IN EVERY RUN", nil, 0, 20, totems, "count", { whole = true, after = "totems" })
+	field("Totems/openDistance", "CLICK FROM", "STUDS", 1, 100, totems, "openDistance", { after = "totems" })
+	field("Totems/bosses", "MORE BOSSES FOR EACH CLICKED", nil, 0, 10, totems, "bosses", { whole = true, after = "totems" })
 	section = "CHANCE FOR AN ITEM"
 	for _, rarity in BalanceConfig.RARITIES do
 		field(`Rarities/{rarity.name}`, string.upper(rarity.name), nil, 0, 1e6, rarity, "chance", { share = "rarity" })
@@ -570,7 +575,7 @@ local function refresh()
 			hitboxes = true
 		end
 	end
-	for _, what in { "mobs", "players", "chests", "vases" } do
+	for _, what in { "mobs", "players", "chests", "vases", "totems" } do
 		if todo[what] then
 			refreshers[what]()
 		end
@@ -797,11 +802,11 @@ local function sendList(player: Player)
 	events:FireClient(player, "paused", Balance.paused)
 end
 
--- world, from SSS.Ataki: isAdmin(player); players(), chests(), vases(), hitboxes(), pause() refresh what is already in the game
+-- world, from SSS.Ataki: isAdmin(player); players(), chests(), vases(), totems(), hitboxes(), pause() refresh what is already in the game
 function Balance.start(world: any)
 	refreshers.mobs, refreshers.players = Moby.refresh, world.players
 	refreshers.chests, refreshers.hitboxes = world.chests, world.hitboxes
-	refreshers.vases = world.vases
+	refreshers.vases, refreshers.totems = world.vases, world.totems
 	describeEnemies()
 	describeWeapons()
 	describeItems()
