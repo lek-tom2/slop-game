@@ -1,13 +1,13 @@
 --!strict
 -- ReplicatedStorage.WheelConfig (place "Lobby"): all numbers of the wheel of fortune.
--- Spinning is free. A wheel spun for Robux, or for gems that are sold for Robux, is a paid random item with its own rules:
+-- Spinning is free. A wheel spun for Robux, or for silver that is sold for Robux, is a paid random item with its own rules:
 -- https://create.roblox.com/docs/production/monetization/randomized-virtual-items-policy
 return {
 	WAIT_SECONDS = 3 * 60 * 60, -- between two spins, counted by the server also when the player is away
 	STUDIO_WAIT_SECONDS = 20, -- in Studio, for tests
 	REACH = 24, -- studs from the wheel in which a player can spin it
 
-	-- in the order on the wheel, clockwise; chances in percent, together 100. On average 49.7 gems.
+	-- in the order on the wheel, clockwise; chances in percent, together 100. gems = silver, on average 49.7.
 	PRIZES = {
 		{ gems = 20, chance = 25 },
 		{ gems = 75, chance = 10 },

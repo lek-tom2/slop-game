@@ -1,12 +1,12 @@
 -- lobby/budowanie/WheelModel: builds workspace.Wheel, the wheel of fortune, run by lobby/zbuduj.luau.
 -- The owner chose this wooden one from three looks (29.12.2026).
--- build(R, frame, prizes): frame = middle of the floor under the wheel, its LookVector points at the players.
+-- build(R, frame, prizes, silver): silver = RS.SilverIcon, frame = middle of the floor under the wheel, its LookVector points at the players.
 -- What the scripts need: Rotor with Hub (WheelWindow turns the Rotor around its Hub), Sign.Screen.Status and Hub.Prompt.
 local wood -- the frame and the colors, below
 local RADIUS, HEIGHT = 6, 9.4 -- of the colored fields and of the hub over the floor
 local WIDTH = 16
 
-local function build(R, frame, prizes)
+local function build(R, frame, prizes, silver)
 	local V, CF, RGB = R.Vector3.new, R.CFrame.new, R.Color3.fromRGB
 	local Angles, Instance, Enum = R.CFrame.Angles, R.Instance, R.Enum
 	local MATERIAL = {
@@ -96,13 +96,12 @@ local function build(R, frame, prizes)
 		box("Rim", style.rim[1], style.rim[2], V(2 * w + 0.5, 0.8, 1.1), field * CF(0, h + 0.3, 0), { ghost = true })
 		box("Peg", style.peg[1], style.peg[2], V(0.6, 0.6, 1.5), tools.hub * Angles(0, 0, (i - 0.5) * 2 * half) * CF(0, RADIUS + 0.1, 0) * Angles(0, 0, 0.785), { ghost = true })
 		box("Line", style.rim[1], style.rim[2], V(0.18, RADIUS, 0.7), tools.hub * Angles(0, 0, (i - 0.5) * 2 * half) * CF(0, RADIUS / 2, 0), { ghost = true })
-		local plate = box("Prize", "plain", color, V(3, 1.3, 0.1), field * CF(0, 4.35, -0.36), { see = 1, ghost = true })
-		local number = text(plate, "Gems", tostring(prize.gems), if color == style.best then style.bestText else style.text, 0, 1)
+		local plate = box("Prize", "plain", color, V(3, 2.6, 0.1), field * CF(0, 3.7, -0.36), { see = 1, ghost = true })
+		local number = text(plate, "Silver", tostring(prize.gems), if color == style.best then style.bestText else style.text, 0, 0.5)
 		local bold = Instance.new("UIStroke")
 		bold.Color, bold.Thickness = number.TextColor3, 2
 		bold.Parent = number
-		-- a little gem under the number
-		box("Gem", "neon", RGB(60, 220, 120), V(0.55, 0.55, 0.2), field * CF(0, 3.1, -0.36) * Angles(0, 0, 0.785), { ghost = true })
+		silver.draw(plate.Screen, 36, 57, 3) -- under the number
 	end
 	box("Cap", style.peg[1], style.peg[2], V(1.2, 1.2, 0.4), tools.hub * CF(0, 0, -0.9) * Angles(0, 0, 0.785), { ghost = true })
 

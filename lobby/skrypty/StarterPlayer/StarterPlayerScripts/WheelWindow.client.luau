@@ -1,5 +1,5 @@
 --!strict
--- StarterPlayerScripts.WheelWindow (place "Lobby"): the window of the wheel of fortune, the turning of the wheel and the counter of gems.
+-- StarterPlayerScripts.WheelWindow (place "Lobby"): the window of the wheel of fortune, the turning of the wheel and the counter of silver.
 -- SSS.Wheel draws the prize; here it is only shown. Every player sees only their own spin.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Piksele = require(RS:WaitForChild("Piksele")) :: any
 local Config = require(RS:WaitForChild("WheelConfig")) :: any
 local WheelMotion = require(RS:WaitForChild("WheelMotion")) :: any
+local SilverIcon = require(RS:WaitForChild("SilverIcon")) :: any
 local remote = RS:WaitForChild("Wheel") :: RemoteEvent
 local player = Players.LocalPlayer
 local wheel = workspace:WaitForChild("Wheel")
@@ -16,7 +17,7 @@ local hub = rotor:WaitForChild("Hub") :: BasePart
 local sign = ((wheel:WaitForChild("Sign") :: any):WaitForChild("Screen") :: any):WaitForChild("Status") :: TextLabel
 
 local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 50), Color3.fromRGB(72, 168, 74), Color3.fromRGB(190, 54, 50)
-local GREY, WHITE, GEM = Color3.fromRGB(58, 60, 78), Color3.new(1, 1, 1), Color3.fromRGB(60, 220, 120)
+local GREY, WHITE = Color3.fromRGB(58, 60, 78), Color3.new(1, 1, 1)
 local WIDTH, HEIGHT = 420, 400
 local COUNT = #Config.PRIZES
 local LETTER = 0.55 -- a letter of this font takes so much of its TextSize; sizes below are the real width of a letter in pixels
@@ -57,29 +58,14 @@ local function label(parent: Instance, name: string, text: string, size: number,
 	t.Parent = parent
 	return t
 end
--- a green pixel gem out of rows of blocks, 7 pixels wide
-local function gem(parent: Instance, x: number, y: number, pixel: number)
-	for row, cells in { 3, 5, 7, 5, 3, 1 } do
-		local at = (7 - cells) / 2
-		local function block(from: number, wide: number, color: Color3)
-			local b = Piksele.kostka(parent, color, UDim2.fromOffset(x + from * pixel, y + (row - 1) * pixel), UDim2.fromOffset(wide * pixel, pixel), 3)
-			b.Name = "Gem"
-		end
-		block(at, cells, GEM)
-		block(at + cells - 1, 1, Color3.fromRGB(28, 140, 80))
-		if cells > 1 then
-			block(at, 1, Color3.fromRGB(170, 255, 200))
-		end
-	end
-end
 
 ---------------------------------------------------------------- the counter, always on the screen
-local counterGui, counterScale = screen("Gems")
-local counter = frame(counterGui, "Counter", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(170, 44), Piksele.PANEL)
+local counterGui, counterScale = screen("Silver")
+local counter = frame(counterGui, "Counter", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(190, 54), Piksele.PANEL)
 counter.AnchorPoint = Vector2.new(1, 0)
 counterScale.Parent = counter
-gem(counter, 14, 10, 4)
-local counterText = label(counter, "Amount", "...", 24, WHITE, UDim2.fromOffset(52, 0), UDim2.new(1, -62, 1, 0))
+SilverIcon.draw(counter, 12, 8, 3)
+local counterText = label(counter, "Amount", "...", 24, WHITE, UDim2.fromOffset(66, 0), UDim2.new(1, -78, 1, 0))
 counterText.TextXAlignment = Enum.TextXAlignment.Right
 
 ---------------------------------------------------------------- the window
@@ -108,8 +94,8 @@ do
 		f.Position = UDim2.fromOffset(20 + column * 194, 98 + row * 40)
 		f.Size = UDim2.fromOffset(186, 34)
 		f.Parent = panel
-		gem(f, 8, 8, 3)
-		label(f, "Gems", tostring(Config.PRIZES[i].gems), 24, WHITE, UDim2.fromOffset(36, 0), UDim2.new(0, 72, 1, 0)).TextXAlignment = Enum.TextXAlignment.Left
+		SilverIcon.draw(f, 6, 4, 2)
+		label(f, "Silver", tostring(Config.PRIZES[i].gems), 24, WHITE, UDim2.fromOffset(44, 0), UDim2.new(0, 72, 1, 0)).TextXAlignment = Enum.TextXAlignment.Left
 		label(f, "Chance", Config.PRIZES[i].chance .. "%", 20, Color3.fromRGB(150, 235, 160), UDim2.fromOffset(112, 0), UDim2.new(1, -118, 1, 0)).TextXAlignment = Enum.TextXAlignment.Right
 		rows[i] = f
 	end
@@ -158,7 +144,7 @@ local function show()
 	spinText.TextColor3 = if ready then WHITE else Color3.fromRGB(170, 172, 190)
 	status.Text = if moving then "GOOD LUCK!"
 		elseif note then note
-		elseif won then `YOU WON {Config.PRIZES[won].gems} GEMS!`
+		elseif won then `YOU WON {Config.PRIZES[won].gems} SILVER!`
 		elseif not left then "LOADING..."
 		elseif left > 0 then "NEXT FREE SPIN"
 		else "FREE EVERY 3 HOURS"

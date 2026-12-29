@@ -387,15 +387,15 @@ Stoi w lobby na niewidzialnym Parcie `workspace.Lobby.WheelSpot` (środek na poz
 | `RS.WheelConfig` | Nagrody, szanse, 3 godziny czekania (w Studio 20 s), czas kręcenia. |
 | `RS.WheelMotion` | Obliczenia: losowanie, na jakim kącie koło staje, które pole jest pod wskaźnikiem. |
 | `SSS.Wheel` | Sprawdza odległość i czas, losuje i zapisuje nagrodę, dopiero potem mówi graczowi, co wygrał. |
-| `StarterPlayerScripts.WheelWindow` | Okno z szansami, kręcenie koła (każdy widzi tylko swoje) i licznik klejnotów. |
+| `StarterPlayerScripts.WheelWindow` | Okno z szansami, kręcenie koła (każdy widzi tylko swoje) i licznik srebra. |
 
-RemoteEvent `Wheel`: od gracza `"spin"`, do gracza numer nagrody albo nil i tekst. Atrybuty gracza `Gems` i `NextSpin` są tylko do pokazywania. Kręcenie jest darmowe. Gdyby koło albo klejnoty wydawane na losowanie były za Robuxy, dochodzą zasady Robloxa o płatnych losowych przedmiotach.
+RemoteEvent `Wheel`: od gracza `"spin"`, do gracza numer nagrody albo nil i tekst. Ikonkę srebra rysuje `RS.SilverIcon`, wspólna dla lobby i gry. Atrybuty gracza `Gems` (srebro) i `NextSpin` są tylko do pokazywania. Kręcenie jest darmowe. Gdyby koło albo srebro wydawane na losowanie były za Robuxy, dochodzą zasady Robloxa o płatnych losowych przedmiotach.
 
 Test: `lune run lobby/testy/Wheel.test.luau`.
 
 ## Zapis gracza (`SSS.Profile`)
 
-Jeden moduł dla lobby i gry (`zbuduj.luau` kopiuje go do lobby). Trzyma klejnoty (waluta premium, w grze GEMS) i to, co gracz ma na stałe. Opis funkcji jest na początku pliku. DataStore `Profiles` (w Studio `ProfilesTest`), klucz `User_<id>`:
+Jeden moduł dla lobby i gry (`zbuduj.luau` kopiuje go do lobby). Trzyma srebro (waluta premium, w grze SILVER, w kodzie i w zapisie nadal `gems`) i to, co gracz ma na stałe. Opis funkcji jest na początku pliku. DataStore `Profiles` (w Studio `ProfilesTest`), klucz `User_<id>`:
 
 ```lua
 {

@@ -1,5 +1,6 @@
 --!strict
--- ServerScriptService.Profile (in the lobby and in the game): what a player keeps for good: gems, unlocked things, upgrades.
+-- ServerScriptService.Profile (in the lobby and in the game): what a player keeps for good: gems (shown to players as SILVER),
+-- unlocked things, upgrades.
 --   Profile.start()               -- once per place, before the rest
 --   Profile.get(player)           -- a Data table only to read, nil = not loaded: sell nothing then and give only the starting things
 --   Profile.onChange(f)           -- f(player, data or nil) after every load and change

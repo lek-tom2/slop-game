@@ -285,15 +285,16 @@ end)
 
 local place = R.Instance.new("DataModel")
 local model = read("lobby/budowanie/WheelModel.luau")()
+local silver = read("skrypty/ReplicatedStorage/SilverIcon.module.luau", { Instance = R.Instance, UDim2 = R.UDim2, Color3 = R.Color3 })()
 test("the wheel stops with the won prize under the pointer", function()
 	for _, frame in { R.CFrame.new(), R.CFrame.new(30, 4, -12) * R.CFrame.Angles(0, 1, 0) } do
-		local wheel = model.build(R, frame, config.PRIZES)
+		local wheel = model.build(R, frame, config.PRIZES, silver)
 		local rotor = wheel.Rotor
 		local rest = rotor.Hub.CFrame
 		local plates = {}
 		for _, part in rotor:GetChildren() do
 			if part.Name == "Prize" then
-				table.insert(plates, { gems = part.Screen.Gems.Text, at = rest:ToObjectSpace(part.CFrame) })
+				table.insert(plates, { gems = part.Screen.Silver.Text, at = rest:ToObjectSpace(part.CFrame) })
 			end
 		end
 		eq(#plates, #config.PRIZES)
@@ -328,7 +329,7 @@ test("the server script: too far, a spin, too early, bad messages", function()
 		return self:FindFirstChild(name) or error("no " .. name)
 	end)
 	local workspace = place:GetService("Workspace")
-	model.build(R, R.CFrame.new(0, 0, 21), config.PRIZES).Parent = workspace
+	model.build(R, R.CFrame.new(0, 0, 21), config.PRIZES, silver).Parent = workspace
 	local env = s.env
 	env.workspace, env.Instance = workspace, R.Instance
 	s.services.ReplicatedStorage = place:GetService("ReplicatedStorage")
