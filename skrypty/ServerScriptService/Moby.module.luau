@@ -76,6 +76,12 @@ M.RODZAJE = {
 	Ghost = {
 		wzor = "Ghost", hp = 20, predkosc = 7.5, obrazenia = 8, rozmiar = 2.6, kolor = Color3.fromRGB(200, 212, 222), od = 270, waga = 12, koszt = 1.5, przerwa = 1.1,
 	},
+	-- the same ghost, but fast and strong: only these come after the timer (BalanceConfig.WAVES.finale), weight 0 before that.
+	-- final = its health, damage and speed grow every minute from then on
+	FinalGhost = {
+		wzor = "Ghost", hp = 60, predkosc = 11, obrazenia = 25, rozmiar = 2.6, kolor = Color3.fromRGB(200, 212, 222), od = 0, waga = 0, koszt = 1, przerwa = 0.8,
+		final = true,
+	},
 	Grabber = { -- a chest that pulls itself along with long arms
 		wzor = "Grabber", hp = 45, predkosc = 7.5, obrazenia = 12, rozmiar = 3.4, kolor = Color3.fromRGB(136, 88, 56), od = 330, waga = 10, koszt = 2, przerwa = 1.25,
 	},
@@ -358,7 +364,8 @@ end
 -- i przy ilu żywych graczach
 local function pelneHp(r, t, players)
 	local waves = BalanceConfig.WAVES
-	return r.hp * (1 + t / waves.healthEvery) * MobSpawner.toughness(waves, players, r.golem == true or r.king == true)
+	local growth = if r.final then MobSpawner.growth(waves, t, "health") else 1
+	return r.hp * growth * (1 + t / waves.healthEvery) * MobSpawner.toughness(waves, players, r.golem == true or r.king == true)
 end
 local playersAlive = 1 -- ustawia krok
 
@@ -1267,7 +1274,7 @@ local function krok(dt)
 		zPism = MobSpawner.difficulty(fale, zPism, #gracze)
 		local limit = MobSpawner.limit(fale, M.MAX_MOBOW, zPism, #gracze)
 		MobSpawner.step(spawner, fale, {
-			time = t, alive = M.liczba(), limit = limit, players = #gracze, difficulty = zPism,
+			time = t, alive = M.liczba(), finalAlive = ileRodzaju(fale.finale.kind), limit = limit, players = #gracze, difficulty = zPism,
 			kinds = rodzajeTeraz(t),
 			spawn = function(rodzaj)
 				return pojaw(rodzaj, losujGracza(gracze))
@@ -1280,12 +1287,15 @@ local function krok(dt)
 		}, dt)
 	end
 
+	local finalSpeed, finalDamage = MobSpawner.growth(BalanceConfig.WAVES, t, "speed"), MobSpawner.growth(BalanceConfig.WAVES, t, "damage")
+
 	-- 2) ruch w stronę najbliższego gracza + obrażenia przy dotyku
 	local lista = {} -- { mob, r, x, z, promien, kierunek, daleko }
 	local teraz = os.clock()
 	local czasSerwera = workspace:GetServerTimeNow()
 	for mob, d in moby do
 		local r = M.RODZAJE[d.rodzaj]
+		local speed = if r.final then r.predkosc * finalSpeed else r.predkosc
 		local poz = Vector3.new(d.x, 0, d.z)
 		local promien = r.rozmiar / 2
 		local e = {
@@ -1316,7 +1326,7 @@ local function krok(dt)
 			-- daleki mob: idzie w zapamiętanym kierunku, gracza szuka dopiero przy następnym sprawdzeniu
 			e.daleko = true
 			e.kierunek = d.kierunek
-			e.predkosc = r.predkosc * (d.szybko and M.MNOZNIK_DALEKO or 1)
+			e.predkosc = speed * (d.szybko and M.MNOZNIK_DALEKO or 1)
 			local dalej = poz + d.kierunek * e.predkosc * dt
 			e.x, e.z = dalej.X, dalej.Z
 			table.insert(lista, e)
@@ -1348,7 +1358,7 @@ local function krok(dt)
 			d.nastepnyKierunek = teraz + M.CO_ILE_DALEKO * (0.8 + math.random() * 0.4)
 			d.szybko = odl > M.ZASIEG_SZYBKO -- bardzo daleko: szybciej, żeby dogonił gracza
 			e.daleko = true
-			e.predkosc = r.predkosc * (d.szybko and M.MNOZNIK_DALEKO or 1)
+			e.predkosc = speed * (d.szybko and M.MNOZNIK_DALEKO or 1)
 			local dalej = poz + e.kierunek * e.predkosc * dt
 			e.x, e.z = dalej.X, dalej.Z
 		else
@@ -1359,6 +1369,9 @@ local function krok(dt)
 				-- wrócił w zasięg: przez chwilę rozsuwa się z innymi łagodnie, żeby nałożone moby nie wystrzeliły na boki
 				d.wasFar = nil
 				d.lagodnieDo = teraz + 2
+			end
+			if r.final then
+				e.predkosc = speed
 			end
 			-- przy samym graczu mob przestaje się pchać do środka
 			local naprzod = odl > r.rozmiar * 0.5 + math.min(1.2, DOTYK.radius - 0.1) and e.kierunek or Vector3.zero
@@ -1403,7 +1416,7 @@ local function krok(dt)
 			end
 			if styka and teraz - d.dotykOd >= M.DOTYK_CZAS and os.clock() >= d.nastepnyAtak then
 				d.nastepnyAtak = os.clock() + r.przerwa
-				zran(najblizszy, r.obrazenia, poz)
+				zran(najblizszy, if r.final then r.obrazenia * finalDamage else r.obrazenia, poz)
 			end
 		end
 		table.insert(lista, e)
@@ -1423,7 +1436,7 @@ local function krok(dt)
 			e.lagodnie = (d.lagodnieDo or 0) > teraz
 			e.dol = d.dol
 			e.gora = d.dol + e.r.wysokosc
-			e.szybkosc = e.r.predkosc
+			e.szybkosc = if e.r.final then e.predkosc or e.r.predkosc else e.r.predkosc
 			e.stoi = (d.vy or 0) == 0
 			-- piętro w stosie z poprzedniej klatki (1 = na ziemi) i ile mobów było pod nim
 			e.pietro = d.pietro or 1
@@ -1822,8 +1835,14 @@ local function krok(dt)
 
 	-- za dużo zgubionych: gdy co najmniej PROG_ZGUBIONYCH mobów jest za mgłą każdego gracza, najstarszy z nich
 	-- przenosi się w pobliże gracza i znów wychodzi z ziemi (po jednym na klatkę; nic nie znika, ważny mob też nie)
-	local dalekich, najstarszy = 0, nil
+	-- po końcu odliczania przenoszą się tylko mocne duchy: nikt inny już nie przychodzi
+	local finale = MobSpawner.finale(BalanceConfig.WAVES, t) ~= nil
+	local dalekich, najstarszy, wszystkich = 0, nil, 0
 	for _, e in lista do
+		if finale and not e.r.final then
+			continue
+		end
+		wszystkich += 1
 		if e.d.lost then
 			dalekich += 1
 			if not najstarszy or (e.d.nr or 0) < (najstarszy.d.nr or 0) then
@@ -1831,7 +1850,7 @@ local function krok(dt)
 			end
 		end
 	end
-	if najstarszy and dalekich >= M.PROG_ZGUBIONYCH * #lista and not frozen then
+	if najstarszy and dalekich >= M.PROG_ZGUBIONYCH * wszystkich and not frozen then
 		local d = najstarszy.d
 		for _, g in gracze do -- daleki mob sprawdza odległość co ok. sekundę, a gracz mógł już do niego podbiec
 			if (g.hrp.Position * Vector3.new(1, 0, 1) - Vector3.new(d.x, 0, d.z)).Magnitude <= M.RELOCATE_FROM then
@@ -1843,6 +1862,7 @@ local function krok(dt)
 		end
 	end
 
+	workspace:SetAttribute("FinaleAt", BalanceConfig.WAVES.finale.at) -- licznik na ekranie odlicza do tej sekundy (MobyHUD)
 	workspace:SetAttribute("SurvCzas", math.floor(t))
 	workspace:SetAttribute("SurvMoby", M.liczba())
 end
@@ -1853,6 +1873,7 @@ function M.start()
 		return
 	end
 	uruchomiony = true
+	workspace:SetAttribute("FinaleAt", BalanceConfig.WAVES.finale.at)
 	czasStartu = os.clock()
 	task.spawn(zbudujPrzeszkody) -- kawałkami, zanim moby dojdą do pierwszych ozdób
 	RunService.Heartbeat:Connect(krok)

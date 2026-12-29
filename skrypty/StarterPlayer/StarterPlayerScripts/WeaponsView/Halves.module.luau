@@ -11,7 +11,7 @@ local Art = require(script.Parent:WaitForChild("Art")) :: any
 local Effects = require(script.Parent:WaitForChild("Effects")) :: any
 
 local MESHES = { Kulak = "Slime", Szkielet = "Skeleton", Mumia = "Mummy", Wojownik = "Warrior" } -- the others only burst into pixels
-local WHOLE = { Spider = true, Ghost = true, Grabber = true, Hermit = true } -- without halves in WeaponMeshes: what would cut them throws them back
+local WHOLE = { Spider = true, Ghost = true, FinalGhost = true, Grabber = true, Hermit = true } -- without halves in WeaponMeshes: what would cut them throws them back
 local MOST = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then 5 else 12 -- at once; more of them only burst
 local STILL = 0.04 -- seconds: for a moment a body that was cut only flashes
 local FLY, FALL, SPIN = 18, 34, 2.6 -- the upper half: studs per second up, studs it falls in the first second, radians per second

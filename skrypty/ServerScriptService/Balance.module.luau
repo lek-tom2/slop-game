@@ -126,8 +126,8 @@ local function fields(id: string, owner: any, known: { any }, skip: { [string]: 
 end
 
 ---------------------------------------------------------------- enemies
-local KIND_NAMES = { Kulak = "SLIME", Szkielet = "SKELETON", Mumia = "MUMMY", Spider = "SPIDER", Ghost = "GHOST", Grabber = "GRABBER", Hermit = "HERMIT", Wojownik = "WARRIOR", Golem = "GOLEM", BoneKing = "BONE KING" }
-local KIND_ORDER = { "Kulak", "Szkielet", "Mumia", "Spider", "Ghost", "Grabber", "Hermit", "Wojownik", "Golem", "BoneKing" }
+local KIND_NAMES = { Kulak = "SLIME", Szkielet = "SKELETON", Mumia = "MUMMY", Spider = "SPIDER", Ghost = "GHOST", FinalGhost = "STRONG GHOST", Grabber = "GRABBER", Hermit = "HERMIT", Wojownik = "WARRIOR", Golem = "GOLEM", BoneKing = "BONE KING" }
+local KIND_ORDER = { "Kulak", "Szkielet", "Mumia", "Spider", "Ghost", "FinalGhost", "Grabber", "Hermit", "Wojownik", "Golem", "BoneKing" }
 -- fields of M.RODZAJE that are not here have their own row below, come from other numbers or are the animation
 local KIND_SKIP = {
 	hp = true, obrazenia = true, przerwa = true, predkosc = true, rozmiar = true, waga = true, koszt = true, od = true, maxLosowo = true,
@@ -400,6 +400,17 @@ local function describeEnemies()
 	field("Waves/swarmFor", "A SWARM LASTS", "S", 0, 600, waves, "swarmFor")
 	field("Waves/swarmRate", "MONSTERS PER SECOND IN IT", nil, 0, 500, waves, "swarmRate")
 	field("Waves/period", "ALL OF THEM AGAIN EVERY", "S", 1, 1e6, waves, "period")
+	section = "WHEN THE TIMER ENDS, ONLY STRONG GHOSTS"
+	local finale = waves.finale
+	field("Waves/finale/at", "THE TIMER, 0 = NEVER ENDS", "S", 0, 1e5, finale, "at")
+	field("Waves/finale/rate", "GHOSTS PER SECOND", nil, 0, 500, finale, "rate")
+	field("Waves/finale/rateGrowth", "MORE OF THEM EVERY MINUTE", "%", 0, 100, finale, "rateGrowth")
+	field("Waves/finale/pause", "PAUSE BETWEEN GROUPS", "S", 0.05, 600, finale, "pause")
+	field("Waves/finale/most", "MOST ALIVE AT ONCE", nil, 0, 250, finale, "most", { whole = true })
+	field("Waves/finale/health", "MORE HEALTH EVERY MINUTE", "%", 0, 10, finale, "health", { after = "mobs" })
+	field("Waves/finale/damage", "MORE DAMAGE EVERY MINUTE", "%", 0, 10, finale, "damage")
+	field("Waves/finale/speed", "MORE SPEED EVERY MINUTE", "%", 0, 10, finale, "speed")
+	field("Waves/finale/speedMost", "BUT AT MOST", "X", 1, 10, finale, "speedMost")
 	section = "HARDER WITH TIME"
 	field("Waves/healthEvery", "+100% HEALTH EVERY", "S", 1, 1e6, waves, "healthEvery", { after = "mobs" })
 	section = "HOW FAR FROM THE PLAYER"

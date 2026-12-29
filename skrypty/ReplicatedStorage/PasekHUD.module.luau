@@ -230,7 +230,11 @@ function M.zbuduj(gui)
 	end
 
 	function api.ustaw(d)
-		tCzas.Text = string.format("%d:%02d", d.czas // 60, d.czas % 60)
+		-- odlicza do d.koniec (0 = bez końca, wtedy liczy w górę); potem na czerwono, ile gracz już wytrzymał: +0:12
+		local left = d.koniec - d.czas
+		local shown = if d.koniec > 0 then math.abs(left) else d.czas
+		tCzas.Text = string.format("%s%d:%02d", if d.koniec > 0 and left < 0 then "+" else "", shown // 60, shown % 60)
+		tCzas.TextColor3 = if d.koniec > 0 and left <= 30 then Color3.fromRGB(255, 80, 70) else Color3.new(1, 1, 1)
 		tZloto.Text = tostring(d.zloto)
 		tZabite.Text = tostring(d.zabite)
 		tKoszt.Text = tostring(d.koszt)

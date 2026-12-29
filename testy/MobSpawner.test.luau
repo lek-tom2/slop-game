@@ -1,5 +1,8 @@
 -- Tests of SSS.MobSpawner with the real numbers of BalanceConfig: a made-up run without a map. testy/studio.sh MobSpawner
 local Spawner, WAVES = require("MobSpawner"), require("BalanceConfig").WAVES
+local NO_END = table.clone(WAVES) -- the waves as if the timer never ended, for everything but the finale
+NO_END.finale = table.clone(WAVES.finale)
+NO_END.finale.at = 0
 local tests = {}
 
 local KINDS = { -- the same as in Moby.RODZAJE, the last one is switched off
@@ -12,12 +15,12 @@ local KINDS = { -- the same as in Moby.RODZAJE, the last one is switched off
 	{ name = "Hermit", weight = 8, cost = 2.5, from = 390 },
 	{ name = "Wojownik", weight = 0, cost = 2, from = 300 },
 }
-type Run = { spawned: number, alive: number, most: number, golems: { number }, looks: { number }, kinds: { [string]: number }, log: { { at: number, kind: string } }, state: any }
+type Run = { spawned: number, final: number, alive: number, most: number, golems: { number }, looks: { number }, kinds: { [string]: number }, log: { { at: number, kind: string } }, state: any }
 
 -- from..to seconds; o.kill = seconds an enemy lives (nil = nobody dies), o.jump = { at, seconds }
 local function play(from: number, to: number, o: any): Run
 	o = o or {}
-	local r: Run = { spawned = 0, alive = 0, most = 0, golems = {}, looks = {}, kinds = {}, log = {}, state = o.state or Spawner.new() }
+	local r: Run = { spawned = 0, final = 0, alive = o.alive or 0, most = 0, golems = {}, looks = {}, kinds = {}, log = {}, state = o.state or Spawner.new() }
 	local deaths = {}
 	local time, dt, first = from, 1 / 30, 1
 	while time < to do
@@ -28,6 +31,7 @@ local function play(from: number, to: number, o: any): Run
 		while deaths[first] and deaths[first] <= time do
 			first += 1
 			r.alive -= 1
+			r.final = math.max(r.final - 1, 0) -- the tests of the finale begin when it begins
 		end
 		local kinds = {}
 		for _, kind in KINDS do
@@ -35,14 +39,15 @@ local function play(from: number, to: number, o: any): Run
 				table.insert(kinds, kind)
 			end
 		end
-		Spawner.step(r.state, o.waves or WAVES, {
-			time = time, alive = r.alive, limit = o.limit or 250, players = o.players or 1, difficulty = o.difficulty or 0, kinds = kinds,
+		Spawner.step(r.state, o.waves or NO_END, {
+			time = time, alive = r.alive, finalAlive = r.final, limit = o.limit or 250, players = o.players or 1, difficulty = o.difficulty or 0, kinds = kinds,
 			spawn = function(kind)
 				if o.noRoom then
 					return false
 				end
 				r.spawned += 1
 				r.alive += 1
+				r.final += if kind == WAVES.finale.kind then 1 else 0
 				r.most = math.max(r.most, r.alive)
 				r.kinds[kind] = (r.kinds[kind] or 0) + 1
 				table.insert(r.log, { at = time, kind = kind })
@@ -236,7 +241,38 @@ function tests.no_room_and_strange_numbers_do_not_hang()
 	assert(#play(0, 700, { waves = waves, kill = 4 }).golems == 0)
 	waves.swarms = { { at = 10, kind = "Nobody" } }
 	play(0, 60, { waves = waves })
-	Spawner.step(Spawner.new(), WAVES, { time = 5, alive = 0, limit = 250, players = 1, difficulty = 0, kinds = {}, spawn = error, looks = 2, golems = 1, golem = error } :: any, 1)
+	Spawner.step(Spawner.new(), WAVES, { time = 5, alive = 0, finalAlive = 0, limit = 250, players = 1, difficulty = 0, kinds = {}, spawn = error, looks = 2, golems = 1, golem = error } :: any, 1)
+end
+
+function tests.after_the_timer_only_strong_ghosts_come()
+	local at, kind = WAVES.finale.at, WAVES.finale.kind
+	assert(at == 600, "Tomek: 10 minutes")
+	local r = play(500, 1300, { kill = 4, waves = WAVES })
+	assert(count(r, 500, at) > 100 and count(r, 500, at, kind) == 0, "too early")
+	assert(count(r, at + 0.1, 1300) == count(r, at + 0.1, 1300, kind), "somebody else came")
+	assert(#r.golems == 0, "golems of 13:00 and 18:00 do not come")
+	between(count(r, at, at + 60), 150, 260, "first minute")
+	assert(count(r, at + 240, at + 300) > 2 * count(r, at, at + 60), "more and more")
+	-- 250 others are still alive: the ghosts come anyway, but only `most` of them
+	r = play(at, at + 200, { waves = WAVES, alive = 250 })
+	assert(r.final == WAVES.finale.most and r.alive == 250 + WAVES.finale.most, r.final .. " ghosts")
+	-- a golem that found no room before does not come any more
+	r = play(470, 650, { kill = 4, waves = WAVES, golems = 3, golemRoom = 601 })
+	assert(r.golems[#r.golems] < 600)
+	r = play(0, 1300, { kill = 4, waves = WAVES, noRoom = true })
+	assert(r.spawned == 0)
+	assert(play(0, 700, { kill = 4 }).kinds[kind] == nil, "0 = never")
+end
+
+function tests.the_ghosts_grow()
+	local at = WAVES.finale.at
+	assert(Spawner.finale(WAVES, at - 1) == nil and Spawner.finale(WAVES, at) == 0 and Spawner.finale(NO_END, 5000) == nil)
+	for _, what in { "health", "damage", "speed" } do
+		assert(Spawner.growth(WAVES, 0, what) == 1 and Spawner.growth(WAVES, at, what) == 1)
+		assert(Spawner.growth(WAVES, at + 120, what) > Spawner.growth(WAVES, at + 60, what))
+	end
+	between(Spawner.growth(WAVES, at + 60, "health"), 1.299, 1.301)
+	assert(Spawner.growth(WAVES, at + 6000, "speed") == WAVES.finale.speedMost)
 end
 
 local names, failed, report = {}, 0, {}

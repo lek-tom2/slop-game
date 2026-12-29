@@ -9,15 +9,17 @@
 -- Events, at set times of every `period`: a golem (few others come for a while), and a swarm (one kind only, many of them).
 -- A golem that finds no room is tried again until it comes or until the next ones are due.
 -- The first golem of a run looks random, every next one different from the one before it (GolemConfig.LOOKS).
+-- When the timer ends (finale.at) all of this stops and only the strong ghosts come, more every minute.
 -- A kind that joins later (od in Moby.RODZAJE) comes alone for its first newKindFor seconds.
 local Spawner = {}
 
 export type Kind = { name: string, weight: number, cost: number, from: number }
-export type State = { points: number, wait: number, last: number, look: number?, due: { look: number, left: number }? }
+export type State = { points: number, wait: number, last: number, look: number?, due: { look: number, left: number }?, finale: boolean? }
 -- look = of the last golem that came, due = golems whose time has come but which had no room yet
 export type World = {
 	time: number, -- seconds of the run
 	alive: number,
+	finalAlive: number, -- only the strong ghosts
 	limit: number, -- nobody comes when so many are alive
 	players: number,
 	difficulty: number, -- of the scrolls, 0.3 = 30%, mean of the players
@@ -114,11 +116,49 @@ local function draw(kinds: { Kind }, points: number): Kind?
 	return nil
 end
 
+-- minutes since the timer ended and only the strong ghosts come; nil = not yet
+function Spawner.finale(waves: any, time: number): number?
+	local at = waves.finale.at
+	return if at > 0 and time >= at then (time - at) / 60 else nil
+end
+
+-- so many times stronger is a ghost in this second of the run; what = "health", "damage" or "speed"
+function Spawner.growth(waves: any, time: number, what: string): number
+	local finale = waves.finale
+	local times = (1 + finale[what]) ^ (Spawner.finale(waves, time) or 0)
+	return if what == "speed" then math.min(times, math.max(finale.speedMost, 1)) else times
+end
+
+local function stepFinale(state: State, waves: any, world: World, minutes: number, times: number, dt: number)
+	local finale = waves.finale
+	if not state.finale then
+		state.finale, state.points, state.wait, state.due = true, 0, 0, nil
+	end
+	local room = finale.most - world.finalAlive
+	state.points = if room > 0 then state.points + finale.rate * (1 + finale.rateGrowth * minutes) * times * dt else 0
+	state.wait -= dt
+	if state.wait > 0 then
+		return
+	end
+	state.wait = finale.pause
+	while state.points >= 1 and room > 0 do
+		state.points -= 1
+		if world.spawn(finale.kind) then
+			room -= 1
+		end
+	end
+end
+
 function Spawner.step(state: State, waves: any, world: World, dt: number)
 	local time = world.time
 	local times = Spawner.times(waves, world.difficulty, world.players)
 	local before = state.last
 	state.last = time
+	local minutes = Spawner.finale(waves, time)
+	if minutes then
+		stepFinale(state, waves, world, minutes, times, dt)
+		return
+	end
 
 	-- a jump of the clock (+5 MIN in the admin panel) does not bring the golems it skipped
 	local slow = 1
