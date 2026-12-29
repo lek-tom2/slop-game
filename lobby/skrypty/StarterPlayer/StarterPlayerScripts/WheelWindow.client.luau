@@ -1,6 +1,7 @@
 --!strict
 -- StarterPlayerScripts.WheelWindow (place "Lobby"): the window of the wheel of fortune, the turning of the wheel and the counter of gems.
 -- SSS.Wheel draws the prize; here it is only shown. Every player sees only their own spin.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,12 +19,14 @@ local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 50), Color3.fromRGB(72, 168, 7
 local GREY, WHITE, GEM = Color3.fromRGB(58, 60, 78), Color3.new(1, 1, 1), Color3.fromRGB(60, 220, 120)
 local WIDTH, HEIGHT = 420, 400
 local COUNT = #Config.PRIZES
+local LETTER = 0.55 -- a letter of this font takes so much of its TextSize; sizes below are the real width of a letter in pixels
 local ANSWER_SECONDS = 40 -- then the button works again also without an answer
 
 local function screen(name: string): (ScreenGui, UIScale)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name
 	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 10
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 	return gui, Instance.new("UIScale")
@@ -46,7 +49,7 @@ local function label(parent: Instance, name: string, text: string, size: number,
 	t.BackgroundTransparency = 1
 	t.FontFace = Piksele.CZCIONKA
 	t.Text = text
-	t.TextSize = size
+	t.TextSize = math.round(size / LETTER)
 	t.TextColor3 = color
 	t.Position = position
 	t.Size = box
@@ -107,11 +110,11 @@ do
 		f.Parent = panel
 		gem(f, 8, 8, 3)
 		label(f, "Gems", tostring(Config.PRIZES[i].gems), 24, WHITE, UDim2.fromOffset(36, 0), UDim2.new(0, 72, 1, 0)).TextXAlignment = Enum.TextXAlignment.Left
-		label(f, "Chance", Config.PRIZES[i].chance .. "%", 16, Color3.fromRGB(150, 235, 160), UDim2.fromOffset(110, 0), UDim2.new(1, -118, 1, 0)).TextXAlignment = Enum.TextXAlignment.Right
+		label(f, "Chance", Config.PRIZES[i].chance .. "%", 20, Color3.fromRGB(150, 235, 160), UDim2.fromOffset(112, 0), UDim2.new(1, -118, 1, 0)).TextXAlignment = Enum.TextXAlignment.Right
 		rows[i] = f
 	end
 end
-local status = label(panel, "Status", "", 16, GOLD, UDim2.fromOffset(0, HEIGHT - 124), UDim2.new(1, 0, 0, 20))
+local status = label(panel, "Status", "", 20, GOLD, UDim2.fromOffset(0, HEIGHT - 124), UDim2.new(1, 0, 0, 20))
 local function button(name: string, text: string, x: number, wide: number, color: Color3, click: () -> ()): (TextButton, TextLabel)
 	local b = Instance.new("TextButton")
 	b.Name = name
@@ -179,7 +182,11 @@ local function look()
 	local upright = size.X < size.Y
 	panel.AnchorPoint = if upright then Vector2.new(0.5, 1) else Vector2.new(1, 0.5)
 	panel.Position = if upright then UDim2.new(0.5, 0, 1, -20) else UDim2.new(1, -20, 0.5, 0)
-	scale.Scale = math.min(1.25, if upright then math.min((size.X - 24) / WIDTH, size.Y * 0.5 / HEIGHT) else math.min(size.X * 0.42 / WIDTH, (size.Y - 40) / HEIGHT))
+	scale.Scale = math.min(1.25, if upright then math.min((size.X - 24) / WIDTH, size.Y * 0.5 / HEIGHT) else math.min(size.X * 0.42 / WIDTH, (size.Y - 24) / HEIGHT))
+	-- beside the window, never under it
+	local below = gui.Enabled and not upright
+	counter.AnchorPoint = if below then Vector2.new(0, 1) else Vector2.new(1, 0)
+	counter.Position = if below then UDim2.new(0, 20, 1, -20) else UDim2.new(1, -20, 0, 20)
 	counterScale.Scale = math.clamp(math.min(size.X, size.Y) / 720, 0.6, 1)
 	if gui.Enabled then
 		-- the wheel has 19 studs with its frame; it fills the part of the screen that the window leaves
@@ -198,10 +205,13 @@ local function close()
 		if camera then
 			camera.CameraType = Enum.CameraType.Custom
 		end
+		GuiService.TouchControlsEnabled = true
+		look()
 	end
 end
 local function open()
 	gui.Enabled = true
+	GuiService.TouchControlsEnabled = false -- on a phone the jump button lies over CLOSE
 	note, won = nil, nil
 	look()
 	show()
@@ -223,7 +233,7 @@ remote.OnClientEvent:Connect(function(prize: number?, text: string?)
 	if prize then
 		local to = WheelMotion.target(angle, prize, COUNT, Config.TURNS, math.random() * 2 - 1)
 		spin = { from = angle, to = to, at = os.clock(), prize = prize }
-	else
+	elseif not spin then
 		note = text
 	end
 	show()

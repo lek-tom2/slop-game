@@ -56,6 +56,7 @@ local function build(R, frame, prizes)
 		t.Size = R.UDim2.fromScale(0.94, height)
 		t.Position = R.UDim2.fromScale(0.03, y)
 		t.Parent = s
+		return t
 	end
 	local function light(part, color, range, brightness)
 		local l = Instance.new("PointLight")
@@ -96,7 +97,10 @@ local function build(R, frame, prizes)
 		box("Peg", style.peg[1], style.peg[2], V(0.6, 0.6, 1.5), tools.hub * Angles(0, 0, (i - 0.5) * 2 * half) * CF(0, RADIUS + 0.1, 0) * Angles(0, 0, 0.785), { ghost = true })
 		box("Line", style.rim[1], style.rim[2], V(0.18, RADIUS, 0.7), tools.hub * Angles(0, 0, (i - 0.5) * 2 * half) * CF(0, RADIUS / 2, 0), { ghost = true })
 		local plate = box("Prize", "plain", color, V(3, 1.3, 0.1), field * CF(0, 4.35, -0.36), { see = 1, ghost = true })
-		text(plate, "Gems", tostring(prize.gems), if color == style.best then style.bestText else style.text, 0, 1)
+		local number = text(plate, "Gems", tostring(prize.gems), if color == style.best then style.bestText else style.text, 0, 1)
+		local bold = Instance.new("UIStroke")
+		bold.Color, bold.Thickness = number.TextColor3, 2
+		bold.Parent = number
 		-- a little gem under the number
 		box("Gem", "neon", RGB(60, 220, 120), V(0.55, 0.55, 0.2), field * CF(0, 3.1, -0.36) * Angles(0, 0, 0.785), { ghost = true })
 	end
@@ -142,7 +146,7 @@ function wood(t)
 	return {
 		material = "plain", hub = { "gold", GOLD }, rim = { "wood", RGB(235, 190, 140) }, peg = { "gold", GOLD },
 		fields = { RGB(214, 70, 60), RGB(245, 235, 215), RGB(60, 120, 200), RGB(245, 235, 215) },
-		best = RGB(255, 205, 50), text = RGB(35, 30, 50), bestText = RGB(35, 30, 50),
+		best = RGB(255, 205, 50), text = RGB(8, 6, 16), bestText = RGB(8, 6, 16),
 	}
 end
 

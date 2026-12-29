@@ -12,7 +12,7 @@ local Profile = require(script.Parent:WaitForChild("Profile")) :: any
 
 local WAIT = if RunService:IsStudio() then Config.STUDIO_WAIT_SECONDS else Config.WAIT_SECONDS
 local TEXT = {
-	early = "COME BACK LATER", failed = "SAVING FAILED, TRY AGAIN",
+	early = "COME BACK LATER", failed = "SAVE FAILED, RETRY",
 } :: { [string]: string }
 
 local remote = Instance.new("RemoteEvent")
