@@ -49,13 +49,13 @@ function Ui.label(parent: Instance, name: string, text: string, letters: number,
 	return t
 end
 
--- a light text on a color, with a hard shadow
-function Ui.shadowed(parent: Instance, name: string, text: string, letters: number, position: UDim2, box: UDim2): TextLabel
+-- a light text on a color, with a hard shadow; gives the text and the shadow
+function Ui.shadowed(parent: Instance, name: string, text: string, letters: number, position: UDim2, box: UDim2): (TextLabel, TextLabel)
 	local deep = math.max(2, math.round(letters / 18))
 	local shadow = Ui.label(parent, name .. "Shadow", text, letters, BLACK, position + UDim2.fromOffset(deep, deep), box)
 	shadow.TextTransparency = 0.5
 	shadow.ZIndex = 2
-	return Ui.label(parent, name, text, letters, Ui.CREAM, position, box)
+	return Ui.label(parent, name, text, letters, Ui.CREAM, position, box), shadow
 end
 
 -- a rectangle with cut corners (cut = pixels), smaller than its parent by the inset on every side
