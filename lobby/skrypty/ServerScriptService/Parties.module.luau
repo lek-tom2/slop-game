@@ -2,7 +2,7 @@
 -- ServerScriptService.Parties (place "Lobby"): the rules of the chambers. It knows nothing about the map, the network or teleports,
 -- so lobby/testy/Parties.test.luau can check it without Roblox.
 -- The first player in a chamber is its host and chooses how many players go. The chamber leaves when all of them are there, when the
--- time is up (with those who came) or when the host presses START NOW.
+-- time is up (with those who came) or when the host presses START.
 -- The host also chooses who may join: "Public" = everybody, "Friends" = friends of the host, "Private" = nobody more. A private chamber
 -- has as many places as players inside, so it leaves at once.
 export type Access = "Public" | "Friends" | "Private"
@@ -110,11 +110,13 @@ function Parties.setAccess(self: Parties, player: any, access: any): boolean
 	return true
 end
 
+-- START: do not wait for more players. Without a chosen size those who are inside go
 function Parties.startNow(self: Parties, player: any): boolean
 	local chamber = self.of[player]
-	if not chamber or chamber.leaving or chamber.members[1] ~= player or not chamber.size then
+	if not chamber or chamber.leaving or chamber.members[1] ~= player then
 		return false
 	end
+	chamber.size = chamber.size or #chamber.members
 	chamber.deadline = math.min(chamber.deadline or math.huge, self.now() + self.config.FULL_SECONDS)
 	self.hooks.changed(chamber)
 	return true
