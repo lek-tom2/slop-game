@@ -8,6 +8,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - **8-bit i angielskie napisy** w całej grze.
 - **Lobby jest osobną planszą** (właściciel, 29.12.2026, zmienia wcześniejszą decyzję o usunięciu lobby). Gracz wchodzi do komory, wybiera, ilu ma być graczy, i razem z nimi trafia do gry. Sama gra dalej startuje od razu na mapie z mobami.
 - Wygląd lobby: dziedziniec zamku o nierównym, nie kwadratowym kształcie, z teleportami przy bramie (właściciel, 29.12.2026). Na razie tylko zamek, sklepy i teleporty, bez domków. Mapa używa modeli z gry, a nowe powstają tylko tam, gdzie gra nie ma nic podobnego. Odrzucone: latające wyspy (za małe) i miasteczko z fontanną, ławkami i słupami ze wstążkami. Miejsca na koło fortuny i klasy postaci dobrało AI.
+- W lobby gracz biega szybciej niż w grze, a kamery nie da się daleko oddalić (właściciel, 29.12.2026). Liczby dobrało AI: 32 studsy na sekundę (w grze 16,7) i najwyżej 30 studsów od gracza.
 - Wokół lobby stoją takie same góry jak w grze, a niewidzialna ściana nie pozwala z niego wyjść (właściciel, 29.12.2026).
 - W komorze jest najwyżej 4 graczy, bo właściciel podał cztery kolory graczy. Resztę dobrało AI, można to zmieniać w `LobbyConfig`: 8 komór (to w `LobbyMap`), liczbę wybiera ten, kto wszedł pierwszy, 45 s na wybór, 20 s czekania na brakujących (potem jadą ci, którzy są), 3 s odliczania przy komplecie i przycisk START NOW.
 - **Jakość działania przed ozdobami**, chyba że prośba dotyczy wyglądu.
