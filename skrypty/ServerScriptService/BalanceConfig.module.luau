@@ -18,6 +18,9 @@ B.PLAYER = {
 	shieldTime = 4, -- ...and an empty one is full again after so many more
 	maxArmor = 0.8, -- armor takes away at most this part of the damage
 	immunity = 0.3, -- after a hit nothing hurts him this long, except a slam of a golem
+	-- only with two or more players, when the game does not stop for his cards or chest window:
+	choosingSafe = 15, -- nothing hurts him for so many seconds after the window opens...
+	safeAfterChoosing = 1.5, -- ...and at most so long after it closes
 }
 
 B.LEVELS = {

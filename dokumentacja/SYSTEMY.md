@@ -217,6 +217,13 @@ Panel balansu: przycisk BALANCE obok ADMIN, dla tych samych osób co panel admin
 - **Czego w nim nie ma:** czucia ruchu gracza i kamery (`MovementConfig`), chwil w animacjach (na przykład `lock` i `hit` golema) i wyglądu.
 - PAUSE w panelu zatrzymuje moby i bronie (`Balance.paused`, dalej przez `Moby.pauza`), a gracz może chodzić.
 
+### Kilku graczy naraz
+
+- **Każdy ma swoje:** exp, level, złoto, karty, bronie, przedmioty, cenę następnej skrzynki i zużyte przyciski. Skrzynki, wazy i totemy są wspólne: bierze je ten, kto pierwszy kliknie. Exp dostaje ten, kto podniósł kryształek, a złoto ten, kto zabił.
+- **Pauza** (`odswiezPauze` w `Ataki`): gra staje przy oknie kart albo skrzynki tylko wtedy, gdy na serwerze jest jeden gracz. Przy dwóch i więcej moby, bronie i czas idą dalej, a stoi tylko ten, kto wybiera (atrybut `Choosing`). Gdy ktoś dojdzie albo wyjdzie przy otwartym oknie, pauza od razu się wyłącza albo włącza.
+- **Ochrona:** kto wybiera, gdy gra idzie dalej, przez 15 s nie dostaje obrażeń ani odepchnięć (`PLAYER.choosingSafe`), a po zamknięciu okna jeszcze przez 1,5 s (`safeAfterChoosing`), ale nie wtedy, gdy 15 s już minęło. Dzięki limitowi nie da się przeczekać gry z otwartym oknem. `Moby` pyta o to przez `Moby.isSafe(gracz)`, a funkcję ustawia `Ataki`.
+- Z otwartym oknem gracz nie otworzy następnej skrzynki, wazy, totemu ani przywołajki.
+
 ### Kulki (kryształki expa)
 
 Serwer trzyma tylko pozycje i exp, rysuje klient (`KulkiWidok`).

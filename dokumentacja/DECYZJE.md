@@ -11,6 +11,11 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - **Gdy wygląd się podoba, nie przeprojektowuj go** przy dodawaniu funkcji. Raz tak się stało ze szkieletami i trzeba było wracać do starego wyglądu.
 - **Własne grafiki i nazwy.** Można wzorować się na stylu innych gier, ale nie kopiować ich postaci, map ani obrazków.
 
+## Kilku graczy
+
+- Przy dwóch i więcej graczach gra się nie zatrzymuje, gdy ktoś zdobędzie level. Każdy osobno zbiera exp i złoto i ma osobne przedmioty, bronie i pisma, a skrzynki można sobie nawzajem podbierać (właściciel, 29.12.2026). Sam gracz ma pauzę jak dotąd.
+- AI dobrało, można to zmieniać: okno skrzynki też nie zatrzymuje gry, a kto wybiera, przez 15 sekund nie dostaje obrażeń, bo stoi w miejscu. Kryształek dostaje ten, kto go podniósł, a złoto ten, kto zabił moba.
+
 ## Wrogowie
 
 - Tylko zielony slime, szkielet w kapturze (właściciel wybrał go z sześciu propozycji, 28.12.2026, zastąpił klasyczny), mumia, czarna wdowa, zjawa, dwa mimiki (Łapacz i Pustelnik), wojownik i golem. Wdowę, zjawę i mimiki wprowadził do walki właściciel 28.12.2026; ich liczby i pory dobrało AI, można to zmieniać. Inne slime'y i boss zostały usunięte.

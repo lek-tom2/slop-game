@@ -497,10 +497,18 @@ M.HITBOX = {
 local DOTYK = M.HITBOX.player
 M.DOTYK_CZAS = 0.1 -- tyle sekund musi trwać dotyk, zanim zrani
 
+-- gracz, którego teraz nic nie rani ani nie odpycha; ustawia to SSS.Ataki
+M.isSafe = function(_: Player): boolean
+	return false
+end
+
 -- skad = punkt, od którego cios lekko odpycha gracza; zawsze = także w chwili nietykalności po innym ciosie (uderzenie golema
 -- w ziemię)
 local function zran(cel, ile, skad, zawsze)
 	local g = cel.gracz
+	if M.isSafe(g) then
+		return -- wybiera kartę, a gra idzie dalej, bo nie jest sam
+	end
 	if os.clock() < (nietykalnyDo[g] or 0) and not zawsze then
 		return
 	end
@@ -1137,7 +1145,7 @@ end
 local spawner = MobSpawner.new()
 M.extraGolems = 0 -- o tyle więcej golemów przychodzi o każdej ich porze (razem żyje najwyżej maxNaraz); po śmierci wszystkich znowu 0
 
-M.pauza = false -- true = moby stoją (np. gdy gracz wybiera kartę)
+M.pauza = false -- true = moby stoją (np. gdy gracz, który gra sam, wybiera kartę)
 
 local pauzaByla = false
 local pusto = true -- nikt nie żyje
