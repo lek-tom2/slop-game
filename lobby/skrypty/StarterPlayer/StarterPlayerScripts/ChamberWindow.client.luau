@@ -139,10 +139,6 @@ local function show()
 		return
 	end
 	makeSizes(s.max)
-<<<<<<< HEAD
-	title.Text = "TELEPORT " .. s.chamber
-=======
->>>>>>> d21e762
 	question.Text = if s.host then "HOW MANY PLAYERS?" else `{s.names[1]} IS THE HOST`
 	question.TextSize = if s.host then 30 else 24 -- a name can have 20 letters
 	local mine = s.host and not s.leaving

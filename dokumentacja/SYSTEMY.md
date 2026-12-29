@@ -364,11 +364,7 @@ Folder `lobby/` to drugie miejsce tej samej gry na Robloksie: dziedziniec zamku.
 
 Mapę robi `lobby/budowanie/LobbyMap.luau` z modeli gry: drzewa, krzaki, skały, trawa, mury, kwadratowe wieże, łuki, bronie, wazy i szkielet. Tych modeli nie ma w repozytorium, więc budowa ma dwa kroki:
 
-<<<<<<< HEAD
-1. `lune run lobby/zbuduj.luau Lobby.rbxl` (lune 0.11) robi plik miejsca: tekstury, światło (`Light.luau`), góry, skrypty i mapę. `Piksele` bierze z gry. W miejscach modeli są tylko niewidzialne znaczniki z atrybutami `Model` i `Scale`.
-=======
 1. `lune run lobby/zbuduj.luau Lobby.rbxl` (lune 0.11) robi plik miejsca: tekstury, światło (`Light.luau`), góry, skrypty i mapę. `Piksele` i `GameIcons` bierze z gry. W miejscach modeli są tylko niewidzialne znaczniki z atrybutami `Model` i `Scale`.
->>>>>>> d21e762
 2. W Studio skopiuj z miejsca gry `Wzory`, `WeaponMeshes`, `VaseMeshes` i `Moby` do `ServerStorage.GameModels` i uruchom `lobby/budowanie/Studio.luau` (opis na górze pliku). Zbuduje mapę jeszcze raz, z modelami. Przed publikacją usuń `GameModels`.
 
 Własne kształty (okrągłe wieże, dachy, schody, stragan, chorągwie, światło w teleportach) są tylko tam, gdzie gra nie ma nic podobnego. Góry dookoła robi `lobby/budowanie/Mountains.luau` kodem gry (`SSS.Mapa.Gory`), pomniejszone do 40%, więc zmiana gór w grze zmieni je też w lobby. Niewidzialna ściana (`InvisibleWall` w `LobbyMap`, wysoka na 220 studsów) zamyka cały dziedziniec. Po zmianie mapy uruchom `lune run lobby/testy/Walls.test.luau`, bo szuka w niej dziur.
@@ -381,26 +377,16 @@ Własne kształty (okrągłe wieże, dachy, schody, stragan, chorągwie, świat�
 | `SSS.Parties` | Zasady komór: kto jest w środku, kto wybiera, kto może dojść, kiedy komora rusza. Nie zna mapy ani sieci. |
 | `SSS.Lobby` | Wpuszcza gracza, który podejdzie do drzwi, przenosi go do środka, zmienia tablice i kolory, sprawdza wiadomości od graczy. |
 | `SSS.PartyTeleport` | Wysyła grupę razem na nowy zarezerwowany serwer (`ReservedServerId`). Ponawia z tym samym numerem, więc spóźniony trafia do swoich. |
-<<<<<<< HEAD
-| `StarterPlayerScripts.ChamberWindow` | Okno komory: 1-4, gracze, odliczanie, START NOW i LEAVE. Kto jest w środku, nie widzi światła w drzwiach. |
-| `StarterPlayerScripts.LobbyMotion` | Kręci światłem w teleportach (`Swirl`) i macha chorągwiami (`Flag`), tylko u gracza. |
-
-Komora to w grze teleport: na tablicy i w oknie jest napis TELEPORT i jego numer. Kto wszedł do komory, wychodzi z niej tylko przez LEAVE, śmierć, koniec czasu na wybór albo teleport. Każdy gracz dostaje w `TeleportData` tabelę `{ partySize = 1..4 }`. Gra jej teraz nie czyta.
-=======
 | `StarterPlayerScripts.ChamberWindow` | Okno komory: 1-4, PUBLIC, FRIENDS, PRIVATE, START (bez wybranej liczby ruszają ci, którzy są), gracze, odliczanie i X, który wypuszcza z komory. Kto jest w środku, nie widzi światła w drzwiach. |
 | `StarterPlayerScripts.LobbyBar` | Wstążki u góry ekranu: EQUIPPED, UPGRADES, PLAY, SHOP i koło fortuny. PLAY jest szerokie i stoi dokładnie na środku, pozostałe są kwadratowe z obrazkiem. Pasek mieści się między przyciskami Robloksa a licznikiem srebra; na wąskim ekranie schodzi pod nie. PLAY prosi `SSS.Lobby` o pierwszą wolną komorę, koło ustawia `Window` = `Wheel`. EQUIPPED, UPGRADES i SHOP są przygaszone z karteczką SOON, dopóki sklep jest zamknięty (`ShopConfig.OPEN`; w Studio działają od razu, gdy `ShopConfig` jest w miejscu). |
 | `StarterPlayerScripts.LobbyMotion` | Kręci światłem w teleportach (`Swirl`) i macha chorągwiami (`Flag`), tylko u gracza. |
 
 Komora to w grze teleport: na tablicy i w oknie jest napis TELEPORT i jego numer. Kto wszedł do komory, wychodzi z niej tylko przez X w oknie, śmierć, koniec czasu na wybór albo teleport. Każdy gracz dostaje w `TeleportData` tabelę `{ partySize = 1..4 }`. Gra jej teraz nie czyta.
->>>>>>> d21e762
 
 Kto wszedł pierwszy, wybiera też, kto może dojść. PUBLIC (na początku) to każdy, FRIENDS to tylko znajomi tego gracza z Robloksa, a PRIVATE to nikt więcej: komora rusza od razu z tymi, którzy są w środku. Po wyborze FRIENDS albo PRIVATE obcy, którzy już weszli, są wypuszczani. Gdy ten gracz wyjdzie z prywatnej komory, następny wybiera od nowa, a wchodzić mogą tylko jego znajomi. Znajomych sprawdza serwer (`Player:IsFriendsWithAsync`).
 
 W lobby otwarte jest najwyżej jedno okno. Jego nazwę trzyma atrybut `Window` gracza, ustawiany tylko u niego na komputerze: `Play`, `Wheel`, `Shop`, `Equipped`, `Upgrades` albo brak. Okno otwiera się na swoją nazwę, zamyka na inną, a przy własnym zamknięciu usuwa atrybut. Dopóki atrybut jest, pasek u góry się chowa.
 
-<<<<<<< HEAD
-Testy, z głównego folderu: `lune run lobby/testy/Parties.test.luau`, `lune run lobby/testy/Lobby.test.luau` i `lune run lobby/testy/Walls.test.luau`.
-=======
 W miejscu gry jest `SSS.LobbyGate`: kto wejdzie na publiczny serwer gry, trafia do lobby. Grupy z lobby są na serwerach zarezerwowanych, więc zostają. Lobby znajduje sam: to drugie miejsce tej gry, które ma w nazwie „lobby”. Można też wpisać jego numer w `LOBBY_PLACE`, a `ON = false` wyłącza przenoszenie. Gdy lobby nie ma albo teleport trzy razy się nie uda, gracz zostaje w grze.
 
 **Podłączenie:** wgraj plik jako nowe miejsce „Lobby” w tej samej grze (File > Publish As, Add as a new place), wpisz numer gry w `LobbyConfig` i opublikuj oba miejsca.
@@ -442,7 +428,6 @@ Jeden moduł dla lobby i gry (`zbuduj.luau` kopiuje go do lobby). Trzyma srebro 
 - Nieznane pola i id zostają nietknięte. Zapisu z inną `version` ta wersja gry nie czyta i nie rusza.
 - Każda zmiana to jedno `UpdateAsync`, które sprawdza i zmienia to, co jest zapisane w tej chwili. Dlatego nie ma blokady sesji: serwer nigdy nie zapisuje tego, co pamięta.
 - Gdy zapis się nie wczytał, `Profile.get` daje nil: wtedy nic nie sprzedawaj i dawaj tylko rzeczy startowe.
->>>>>>> d21e762
 
 ## Czego nie ma w repozytorium
 

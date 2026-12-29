@@ -430,10 +430,7 @@ return function(R, models)
 	tower(K * CF(14, -5, -28), 6.5, 52, { roof = 18, slits = { { 0, 46 } } })
 	put("Przeslo1", V(1.15, 1.15, 1.2), K * CF(0, 0, 2.4) * yaw(180))
 	banner(K * CF(0, 31, 0.5), 6, 11, CRIMSON)
-<<<<<<< HEAD
-=======
 	box("KeepDoor", "wood", RGB(52, 34, 24), V(10.4, 13.4, 0.4), K * CF(0, 6.7, 0.1)) -- or the camera goes through between the two leaves
->>>>>>> d21e762
 	for _, s in { -1, 1 } do
 		box("KeepDoor", "wood", WOOD, V(5.2, 13.4, 0.8), K * CF(s * 2.65, 6.7, 0.6))
 		for _, y in { 2.4, 6, 9.6 } do

@@ -1,12 +1,7 @@
 -- Builds the place file of the lobby: lune run lobby/zbuduj.luau [output.rbxl]   (lune 0.11, github.com/lune-org/lune)
-<<<<<<< HEAD
--- The map is made by lobby/budowanie/LobbyMap.luau and the scripts come from lobby/skrypty. Piksele is taken from the scripts of the
--- game, so both places have the same one. The models of the game are not in the repository, so their places in this file are empty: open
-=======
 -- The map is made by lobby/budowanie/LobbyMap.luau and the scripts come from lobby/skrypty. Piksele, GameIcons, SilverIcon and Profile
 -- are taken from the scripts of the game, so both places have the same ones. The models of the game are not in the repository, so
 -- their places in this file are empty: open
->>>>>>> d21e762
 -- it in Roblox Studio and build the map again there with lobby/budowanie/Studio.luau.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -24,8 +19,6 @@ local workspace = service("Workspace")
 local build = luau.load(fs.readFile(HERE .. "lobby/budowanie/LobbyMap.luau"), { debugName = "LobbyMap" })()
 local map = build(R)
 map.Parent = workspace
-<<<<<<< HEAD
-=======
 -- the wheel of fortune stands on the Part WheelSpot of the map (middle of the floor, front to the players); this place is for a map without it
 local wheel = luau.load(fs.readFile(HERE .. "lobby/budowanie/WheelModel.luau"), { debugName = "WheelModel" })()
 local silver = luau.load(fs.readFile(HERE .. "skrypty/ReplicatedStorage/SilverIcon.module.luau"), {
@@ -34,7 +27,6 @@ local silver = luau.load(fs.readFile(HERE .. "skrypty/ReplicatedStorage/SilverIc
 local spot = map:FindFirstChild("WheelSpot")
 local prizes = luau.load(fs.readFile(HERE .. "lobby/skrypty/ReplicatedStorage/WheelConfig.module.luau"), { debugName = "WheelConfig" })().PRIZES
 wheel.build(R, if spot then spot.CFrame else R.CFrame.new(0, 0, 21), prizes, silver).Parent = workspace
->>>>>>> d21e762
 local gory = luau.load(fs.readFile(HERE .. "skrypty/ServerScriptService/Mapa/Gory.module.luau"), {
 	debugName = "Gory", environment = {
 		Instance = R.Instance, Vector3 = R.Vector3, CFrame = R.CFrame, Color3 = R.Color3, Enum = R.Enum, PhysicalProperties = R.PhysicalProperties,
