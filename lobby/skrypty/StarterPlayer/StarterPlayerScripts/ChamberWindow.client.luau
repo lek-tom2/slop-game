@@ -63,7 +63,7 @@ local function button(name: string, position: UDim2, size: UDim2, letters: numbe
 end
 
 local title = label(panel, "Title", 32, GOLD, UDim2.fromOffset(0, 14), UDim2.new(1, 0, 0, 32))
-local question = label(panel, "Question", 20, WHITE, UDim2.fromOffset(0, 54), UDim2.new(1, 0, 0, 20))
+local question = label(panel, "Question", 24, WHITE, UDim2.fromOffset(0, 52), UDim2.new(1, 0, 0, 24))
 
 local sizes: { TextButton } = {}
 local GAP, SIDE = 16, 72
@@ -77,8 +77,8 @@ local function makeSizes(max: number)
 		sizes[n] = b
 	end
 end
-local names = label(panel, "Names", 16, WHITE, UDim2.fromOffset(20, 172), UDim2.new(1, -40, 0, 40))
-local status = label(panel, "Status", 20, GOLD, UDim2.fromOffset(0, 218), UDim2.new(1, 0, 0, 20))
+local names = label(panel, "Names", 20, WHITE, UDim2.fromOffset(10, 168), UDim2.new(1, -20, 0, 44))
+local status = label(panel, "Status", 24, GOLD, UDim2.fromOffset(0, 216), UDim2.new(1, 0, 0, 24))
 local leave, leaveText = button("Leave", UDim2.fromOffset(20, 248), UDim2.fromOffset(230, 52), 24, function()
 	remote:FireServer("leave")
 end)
@@ -112,6 +112,43 @@ local function say(text: string)
 	end)
 end
 
+-- While somebody is in a chamber the camera stands in front of the house and looks in through the door: inside, the walls would
+-- push it into the player. The window covers one side of the screen, so the players are shown in the middle of the rest.
+local FIELD, AWAY = 45, 18
+local watched: BasePart? = nil
+local function aim()
+	local camera, door = workspace.CurrentCamera, watched
+	if not camera or not door then
+		return
+	end
+	local screen = camera.ViewportSize
+	local across = math.tan(math.rad(FIELD / 2)) * 0.45
+	local turn = if screen.X < screen.Y then CFrame.Angles(-math.atan(across), 0, 0) else CFrame.Angles(0, -math.atan(across * screen.X / screen.Y), 0)
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = FIELD
+	camera.CFrame = CFrame.lookAt((door.CFrame * CFrame.new(0, 2.5, AWAY)).Position, (door.CFrame * CFrame.new(0, -2, -7)).Position) * turn
+end
+local function look(chamber: number?)
+	local lobby = workspace:FindFirstChild("Lobby")
+	local model = lobby and chamber and (lobby :: any).Chambers:FindFirstChild("Chamber" .. chamber)
+	local door = model and model:FindFirstChild("Door") :: BasePart?
+	if door == watched then
+		return
+	end
+	if watched then
+		watched.LocalTransparencyModifier = 0
+	end
+	watched = door
+	local camera = workspace.CurrentCamera
+	if door then
+		door.LocalTransparencyModifier = 1
+		aim()
+	elseif camera then
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = 70
+	end
+end
+
 local state: State? = nil
 local function seconds()
 	local s = state
@@ -130,6 +167,7 @@ local function show()
 		gui.Enabled = s ~= nil
 		GuiService.TouchControlsEnabled = s == nil -- on a phone the jump button lies over START NOW, and nobody walks in a chamber
 	end
+	look(if s then s.chamber else nil)
 	if not s then
 		return
 	end
@@ -156,7 +194,7 @@ remote.OnClientEvent:Connect(function(new: State?, text: string?)
 	end
 end)
 
--- never bigger than the screen; on a phone it takes at most 60% of the height, so the chamber can be seen
+-- never bigger than the screen; on a phone it takes at most 72% of the height, so the chamber can be seen
 local function fit()
 	local camera = workspace.CurrentCamera
 	if camera then
@@ -165,7 +203,8 @@ local function fit()
 		local upright = screen.X < screen.Y
 		panel.AnchorPoint = if upright then Vector2.new(0.5, 1) else Vector2.new(1, 0.5)
 		panel.Position = if upright then UDim2.new(0.5, 0, 1, -20) else UDim2.new(1, -20, 0.5, 0)
-		scale.Scale = math.min(1, screen.Y * 0.6 / HEIGHT, (if upright then screen.X - 24 else screen.X * 0.45) / WIDTH)
+		scale.Scale = math.min(1, screen.Y * 0.72 / HEIGHT, (if upright then screen.X - 24 else screen.X * 0.5) / WIDTH)
+		aim()
 	end
 end
 local function watch()
