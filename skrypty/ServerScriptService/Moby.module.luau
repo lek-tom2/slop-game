@@ -354,16 +354,19 @@ function M.wychodzi(mob)
 end
 
 -- zdrowie moba, który pojawia się w sekundzie t: z czasem moby są twardsze
-local function pelneHp(r, t)
-	return r.hp * (1 + t / BalanceConfig.WAVES.healthEvery)
+-- i przy ilu żywych graczach
+local function pelneHp(r, t, players)
+	local waves = BalanceConfig.WAVES
+	return r.hp * (1 + t / waves.healthEvery) * MobSpawner.toughness(waves, players, r.golem == true or r.king == true)
 end
+local playersAlive = 1 -- ustawia krok
 
 local licznikMobow = 0 -- kolejność pojawiania się (najstarszy = najmniejszy nr)
 -- look = który model golema (miejsce w GolemConfig.LOOKS), nil = losowy
 local function stworz(nazwa, pozycja, look)
 	local r = M.RODZAJE[nazwa]
 	local t = M.czas()
-	local hp = pelneHp(r, t)
+	local hp = pelneHp(r, t, playersAlive)
 	local p = r.bryla:Clone() -- zakotwiczony, bez kolizji i cienia (ustawione we wzorze)
 	p.Name = nazwa
 	p.Size = r.wielkosc
@@ -379,9 +382,9 @@ local function stworz(nazwa, pozycja, look)
 	while look and GolemConfig.look(licznikMobow % 65536) ~= GolemConfig.LOOKS[look] do
 		licznikMobow += 1 -- wygląd wynika z numeru (idMoba), więc bierze najbliższy numer z tym wyglądem
 	end
-	-- pelne = zdrowie na początku, powstal = sekunda gry, w której się pojawił (M.refresh)
+	-- pelne = zdrowie na początku, powstal = sekunda gry, w której się pojawił, players = ilu graczy wtedy żyło (M.refresh)
 	moby[p] = {
-		rodzaj = nazwa, hp = hp, pelne = hp, powstal = t, nastepnyAtak = 0, dol = grunt, vy = 0, nr = licznikMobow,
+		rodzaj = nazwa, hp = hp, pelne = hp, powstal = t, players = playersAlive, nastepnyAtak = 0, dol = grunt, vy = 0, nr = licznikMobow,
 		x = pozycja.X, z = pozycja.Z, wychodzi = true,
 	}
 	return p
@@ -865,7 +868,7 @@ end
 -- na cios, rzut i uderzenie już się nie liczą
 function M.refresh()
 	for _, d in moby do
-		local pelne = pelneHp(M.RODZAJE[d.rodzaj], d.powstal)
+		local pelne = pelneHp(M.RODZAJE[d.rodzaj], d.powstal, d.players)
 		d.hp *= pelne / d.pelne
 		d.pelne = pelne
 		d.nastepnyAtak, d.nastepnyRzut = 0, nil
@@ -1180,6 +1183,7 @@ local function krok(dt)
 		return
 	end
 	pusto = false
+	playersAlive = #gracze
 	PlayerShield.step(dt)
 	local t = M.czas()
 	local freeze = workspace:GetAttribute("Admin_FreezeMobs") == true
@@ -1201,7 +1205,7 @@ local function krok(dt)
 		for _, g in gracze do
 			srednia += trudnosc(g) / #gracze
 		end
-		local limit = math.max(M.MAX_MOBOW, math.min(M.MAX_MOBOW * (1 + srednia), fale.mostWithDifficulty))
+		local limit = MobSpawner.limit(fale, M.MAX_MOBOW, srednia, #gracze)
 		MobSpawner.step(spawner, fale, {
 			time = t, alive = M.liczba(), limit = limit, players = #gracze, difficulty = srednia,
 			kinds = rodzajeTeraz(t),

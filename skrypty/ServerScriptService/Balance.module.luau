@@ -365,7 +365,10 @@ local function describeEnemies()
 	field("Waves/rateGrowth", "MORE OF THEM EVERY MINUTE", "%", 0, 100, waves, "rateGrowth")
 	field("Waves/groupPause", "PAUSE BETWEEN GROUPS", "S", 0.05, 600, waves, "pause")
 	field("Waves/newKindFor", "A NEW KIND COMES ALONE FOR", "S", 0, 600, waves, "newKindFor")
-	field("Waves/perPlayer", "MORE FOR EVERY NEXT PLAYER", "%", 0, 10, waves, "perPlayer")
+	section = "FOR EVERY NEXT PLAYER"
+	field("Waves/perPlayer", "MORE MONSTERS", "%", 0, 10, waves, "perPlayer")
+	field("Waves/healthPerPlayer", "MORE HEALTH", "%", 0, 10, waves, "healthPerPlayer", { after = "mobs" })
+	field("Waves/bossHealthPerPlayer", "GOLEM AND BOSS, MORE HEALTH", "%", 0, 10, waves, "bossHealthPerPlayer", { after = "mobs" })
 	section = "HOW MANY SHOULD BE ALIVE"
 	field("Waves/wantedStart", "AT THE START", nil, 0, 500, waves, "wantedStart", { whole = true })
 	field("Waves/wantedEnd", "LATER", nil, 0, 500, waves, "wantedEnd", { whole = true })
@@ -375,7 +378,7 @@ local function describeEnemies()
 		Moby.MAX_MOBOW = value
 		workspace:SetAttribute("Admin_MaxMobow", value) -- MOB LIMIT in the admin panel
 	end, { whole = true })
-	field("Waves/mostWithDifficulty", "AND WITH DIFFICULTY SCROLLS", nil, 1, 500, waves, "mostWithDifficulty", { whole = true })
+	field("Waves/mostWithDifficulty", "WITH SCROLLS OR MORE PLAYERS", nil, 1, 500, waves, "mostWithDifficulty", { whole = true })
 	section = "GOLEM AND SWARM TIMES (0 = NEVER)"
 	for i in waves.golems do
 		field(`Waves/golems/{i}`, `GOLEM {i}`, "S", 0, 1e5, waves.golems, i)

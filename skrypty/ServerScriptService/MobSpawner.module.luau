@@ -46,6 +46,16 @@ function Spawner.times(waves: any, difficulty: number, players: number): number
 	return (1 + difficulty) * (1 + waves.perPlayer * (math.max(players, 1) - 1))
 end
 
+-- more players: a new enemy has so many times more HP; heavy = a golem or a boss, everybody hits it at once
+function Spawner.toughness(waves: any, players: number, heavy: boolean): number
+	return 1 + (if heavy then waves.bossHealthPerPlayer else waves.healthPerPlayer) * (math.max(players, 1) - 1)
+end
+
+-- so many enemies can be alive at once: base for one player, more with difficulty scrolls and more players
+function Spawner.limit(waves: any, base: number, difficulty: number, players: number): number
+	return math.max(base, math.min(base * Spawner.times(waves, difficulty, players), waves.mostWithDifficulty))
+end
+
 -- so many should be alive in this second of the run
 function Spawner.wanted(waves: any, time: number, times: number): number
 	local part = math.clamp(time / waves.wantedAfter, 0, 1)
