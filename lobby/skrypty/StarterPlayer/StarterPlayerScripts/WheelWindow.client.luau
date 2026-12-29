@@ -171,8 +171,8 @@ local function look()
 	scale.Scale = math.min(1.25, if upright then math.min((size.X - 24) / WIDTH, size.Y * 0.5 / HEIGHT) else math.min(size.X * 0.42 / WIDTH, (size.Y - 24) / HEIGHT))
 	-- beside the window, never under it
 	local below = gui.Enabled and not upright
-	counter.AnchorPoint = if below then Vector2.new(0, 1) else Vector2.new(1, 0)
-	counter.Position = if below then UDim2.new(0, 20, 1, -20) else UDim2.new(1, -20, 0, 20)
+	counter.AnchorPoint = Vector2.new(if below then 0 else 1, 0)
+	counter.Position = if below then UDim2.fromOffset(20, 20) else UDim2.new(1, -20, 0, 20)
 	counterScale.Scale = math.clamp(math.min(size.X, size.Y) / 720, 0.6, 1)
 	if gui.Enabled then
 		-- the wheel has 19 studs with its frame and 22 with the coin and the sign; it fills the part of the screen that the window leaves
