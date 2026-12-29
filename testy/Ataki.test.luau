@@ -161,6 +161,25 @@ function tests.the_pause_follows_who_is_on_the_server()
 	assert(not Moby.pauza and not Moby.isSafe(first), "alone nobody needs protection")
 end
 
+function tests.every_player_has_his_own_color()
+	freshWorld()
+	local COLORS = require("PlayerColors").COLORS
+	local function outline(player): any
+		return player.Character:FindFirstChild("PlayerOutline")
+	end
+	local players = {}
+	for i = 1, 4 do
+		players[i] = join()
+		assert(players[i]:GetAttribute("PlayerColor") == COLORS[i] and outline(players[i]).OutlineColor == COLORS[i], i)
+	end
+	newLife(players[2])
+	assert(outline(players[2]).OutlineColor == COLORS[2], "another color after a death")
+	table.remove(world.players, 3)
+	SERVICES.Players.PlayerRemoving:Fire(players[3])
+	assert(join():GetAttribute("PlayerColor") == COLORS[3], "the free color was not used")
+	assert(join():GetAttribute("PlayerColor") == COLORS[1], "a fifth player has no color")
+end
+
 function tests.no_shooting_stops_only_new_attacks()
 	freshWorld()
 	local player = join()
