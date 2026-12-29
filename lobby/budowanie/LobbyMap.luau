@@ -188,7 +188,7 @@ return function(R, models)
 		bit("Pole", "wood", WOOD, V(0.5, 11, 0.5), frame * CF(0, 5.5, 0))
 		bit("Knob", "gold", GOLD, V(1, 1, 1), frame * CF(0, 11.2, 0))
 		for i, h in { 3.6, 2.7, 1.7 } do
-			bit("Flag", "cloth", color, V(2.4, h, 0.25), frame * CF(-0.2 + i * 2.2, 8.8, (i % 2 - 0.5) * 0.5) * Angles(0, 0.18 * (i % 2 * 2 - 1), 0))
+			bit("Flag", "cloth", color, V(2.4, h, 0.25), frame * CF(-0.2 + i * 2.2, 8.8, 0)):SetAttribute("Order", i) -- LobbyMotion waves it
 		end
 	end
 	local function banner(frame, width, height, color) -- hangs down from frame
@@ -341,10 +341,10 @@ return function(R, models)
 		door.CanCollide = true
 		door:SetAttribute("Glow", true)
 		light(door, PORTAL, 18, 1.6)
-		for i = 0, 15 do -- a spiral of light in front of it
-			local a, r = i * 0.62, 0.7 + i * 0.25
-			local p = bit("Swirl", "neon", PORTAL, V(0.9, 0.9, 0.3) * (1.25 - i * 0.035), f * CF(math.cos(a) * r, 6 + math.sin(a) * r * 1.12, 0.35) * Angles(0, 0, a))
-			p:SetAttribute("Glow", true)
+		for i = 0, 19 do -- a spiral with two arms in front of it, LobbyMotion turns it
+			local a, r = i % 2 * pi + i * 0.21, 0.5 + i * 0.2
+			local size = 1.35 - i * 0.04
+			bit("Swirl", "neon", RGB(226, 214, 255), V(size, size, 0.2), f * CF(0, h / 2, 0.35) * Angles(0, 0, a) * CF(r, 0, 0) * Angles(0, 0, 0.5), 0.35)
 		end
 		box("Floor", "stone", RGB(214, 214, 224), V(WIDE, 0.6, DEEP + 2), f * CF(0, -0.1, -DEEP / 2 - 1))
 		box("Back", "brick", STONE, V(WIDE, 15, 1), f * CF(0, 7.5, -DEEP - 1.5))
@@ -449,10 +449,21 @@ return function(R, models)
 		bit("Flame", "neon", RGB(255, 140, 40), V(2, 1.6, 2), K * CF(s * 12.7, 2.6, TZ + 9.2))
 		light(bit("Flame", "neon", RGB(255, 214, 110), V(1.1, 1.8, 1.1), K * CF(s * 12.7, 3.7, TZ + 9.2)), FIRE, 22, 1.4)
 	end
+	local function carpet(frame, long) -- red with golden edges, frame = the middle on the floor
+		bit("Carpet", "cloth", CRIMSON, V(8, 0.3, long), frame)
+		for _, s in { -1, 1 } do
+			bit("Carpet", "gold", GOLD, V(0.6, 0.34, long), frame * CF(s * 3.6, 0, 0))
+		end
+	end
+	carpet(K * CF(0, 0.08, TZ / 2 + 1), TZ - 2)
 	for i = 1, STEPS do
 		local y = -i * 5 / (STEPS + 1)
-		box("Step", "stone", if i % 2 == 0 then RGB(244, 244, 252) else RGB(222, 222, 232), V(22, 5 + y, 1.5), K * CF(0, (y - 5) / 2, TZ + (i - 0.5) * 1.5))
+		local f = K * CF(0, y, TZ + (i - 0.5) * 1.5)
+		box("Step", "stone", if i % 2 == 0 then RGB(228, 238, 252) else RGB(206, 216, 232), V(22, 5 + y, 1.5), f * CF(0, -(5 + y) / 2, 0))
+		carpet(f, 1.5)
+		carpet(f * CF(0, 0.28, -0.75) * Angles(pi / 2, 0, 0), 0.7)
 	end
+	carpet(K * CF(0, -0.28, TZ) * Angles(pi / 2, 0, 0), 0.7)
 	local start = box("Start", "stone", RGB(240, 240, 250), V(4, 1, 4), K * CF(0, -0.42, TZ - 5) * yaw(180), { class = "SpawnLocation" })
 	start.Neutral, start.Duration = true, 0
 	into = root

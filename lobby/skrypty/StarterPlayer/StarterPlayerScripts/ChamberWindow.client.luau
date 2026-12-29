@@ -112,7 +112,7 @@ local function say(text: string)
 	end)
 end
 
--- While somebody is in a chamber the camera stands in front of the house and looks in through the door: inside, the walls would
+-- While somebody is in a chamber the camera stands in front of it and looks in through the door: inside, the walls would
 -- push it into the player. The window covers one side of the screen, so the players are shown in the middle of the rest.
 local FIELD, AWAY = 45, 18
 local watched: BasePart? = nil
@@ -128,6 +128,13 @@ local function aim()
 	camera.FieldOfView = FIELD
 	camera.CFrame = CFrame.lookAt((door.CFrame * CFrame.new(0, 2.5, AWAY)).Position, (door.CFrame * CFrame.new(0, -2, -7)).Position) * turn
 end
+local function veil(door: BasePart, hidden: number) -- the light in the doorway; the others still see it
+	for _, part in (door.Parent :: Instance):GetChildren() do
+		if part == door or part.Name == "Swirl" then
+			(part :: BasePart).LocalTransparencyModifier = hidden
+		end
+	end
+end
 local function look(chamber: number?)
 	local lobby = workspace:FindFirstChild("Lobby")
 	local model = lobby and chamber and (lobby :: any).Chambers:FindFirstChild("Chamber" .. chamber)
@@ -136,12 +143,12 @@ local function look(chamber: number?)
 		return
 	end
 	if watched then
-		watched.LocalTransparencyModifier = 0
+		veil(watched, 0)
 	end
 	watched = door
 	local camera = workspace.CurrentCamera
 	if door then
-		door.LocalTransparencyModifier = 1
+		veil(door, 1)
 		aim()
 	elseif camera then
 		camera.CameraType = Enum.CameraType.Custom
@@ -172,7 +179,7 @@ local function show()
 		return
 	end
 	makeSizes(s.max)
-	title.Text = "CHAMBER " .. s.chamber
+	title.Text = "TELEPORT " .. s.chamber
 	question.Text = if s.host then "HOW MANY PLAYERS?" else `{s.names[1]} IS THE HOST`
 	for n, b in sizes do
 		local can = s.host and not s.leaving and n >= #s.names
