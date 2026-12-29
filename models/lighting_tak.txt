@@ -1,0 +1,162 @@
+[Lighting] Lighting
+  Ambient = 0.27451, 0.27451, 0.27451
+  OutdoorAmbient = 0.27451, 0.27451, 0.27451
+  Brightness = 3
+  ClockTime = 14.5
+  TimeOfDay = 14:30:00
+  GeographicLatitude = 0
+  ExposureCompensation = 0
+  EnvironmentDiffuseScale = 1
+  EnvironmentSpecularScale = 1
+  ColorShift_Top = 0, 0, 0
+  ColorShift_Bottom = 0, 0, 0
+  ShadowSoftness = 0.20000000298023224
+  GlobalShadows = true
+  Technology = cannot be read by a script
+  LightingStyle = Enum.LightingStyle.Soft
+  PrioritizeLightingQuality = true
+  FogColor = 0.752941, 0.752941, 0.752941
+  FogStart = 0
+  FogEnd = 100000
+  attribute RBX_OriginalTechnologyOnFileLoad = 3
+  attribute RBX_LightingTechnologyUnifiedMigration = true
+[SunRaysEffect] SunRays
+  Enabled = true
+  Intensity = 0.009999999776482582
+  Spread = 0.10000000149011612
+[BloomEffect] Bloom
+  Enabled = true
+  Intensity = 1
+  Size = 24
+  Threshold = 2
+[DepthOfFieldEffect] DepthOfField
+  Enabled = false
+  FarIntensity = 0.10000000149011612
+  FocusDistance = 0.05000000074505806
+  InFocusRadius = 30
+  NearIntensity = 0.75
+[Atmosphere] Atmosphere
+  Density = 0.30000001192092896
+  Offset = 0.25
+  Color = 0.780392, 0.780392, 0.780392
+  Decay = 0.415686, 0.439216, 0.490196
+  Glare = 0
+  Haze = 0
+[Sky] Sky
+  SkyboxBk = rbxassetid://6444884337
+  SkyboxDn = rbxassetid://6444884785
+  SkyboxFt = rbxassetid://6444884337
+  SkyboxLf = rbxassetid://6444884337
+  SkyboxRt = rbxassetid://6444884337
+  SkyboxUp = rbxassetid://6412503613
+  SkyboxOrientation = 0, 0, 0
+  SunTextureId = rbxassetid://6196665106
+  MoonTextureId = rbxassetid://6444320592
+  SunAngularSize = 11
+  MoonAngularSize = 11
+  StarCount = 3000
+  CelestialBodiesShown = true
+[MaterialVariant] TrawaPixel
+  BaseMaterial = Enum.Material.Grass
+  StudsPerTile = 24
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://108136778369740
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] KamienPixel
+  BaseMaterial = Enum.Material.Rock
+  StudsPerTile = 24
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://110222288632304
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] RuinyPixel
+  BaseMaterial = Enum.Material.Brick
+  StudsPerTile = 8
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://96261790282079
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] LiscPixel
+  BaseMaterial = Enum.Material.LeafyGrass
+  StudsPerTile = 14
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://110222288632304
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] KoraPixel
+  BaseMaterial = Enum.Material.Wood
+  StudsPerTile = 9
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://110222288632304
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] GoryPixel
+  BaseMaterial = Enum.Material.Cobblestone
+  StudsPerTile = 64
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://88048461927597
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] ZelazoPixel
+  BaseMaterial = Enum.Material.Metal
+  StudsPerTile = 8
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://88048461927597
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] DrewnoPixel
+  BaseMaterial = Enum.Material.Wood
+  StudsPerTile = 8
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://138317124032494
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] MurPixel
+  BaseMaterial = Enum.Material.Cobblestone
+  StudsPerTile = 48
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://88048461927597
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] LisciePixel
+  BaseMaterial = Enum.Material.LeafyGrass
+  StudsPerTile = 14
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://117946388884755
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] ZlotoPixel
+  BaseMaterial = Enum.Material.Metal
+  StudsPerTile = 8
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://124744493643389
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] SkalaPixel
+  BaseMaterial = Enum.Material.Rock
+  StudsPerTile = 9
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://110222288632304
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
+[MaterialVariant] PedyPixel
+  BaseMaterial = Enum.Material.LeafyGrass
+  StudsPerTile = 8
+  MaterialPattern = Enum.MaterialPattern.Regular
+  ColorMap = rbxassetid://102784071057168
+  NormalMap = 
+  RoughnessMap = 
+  MetalnessMap = 
