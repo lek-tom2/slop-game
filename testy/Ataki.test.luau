@@ -46,6 +46,15 @@ local function take(player, id: string, times: number?)
 	end
 	error(id .. " never came")
 end
+local function chests(name: string): { any }
+	local list = {}
+	for _, chest in workspace.Skrzynki:GetChildren() do
+		if chest.Name == name and not chest:GetAttribute("Otwarta") then
+			table.insert(list, chest)
+		end
+	end
+	return list
+end
 local function near(a, b, about)
 	assert(math.abs(a - b) <= (about or 1e-6), `{a} is not {b}`)
 end
@@ -89,6 +98,67 @@ function tests.weapons_wait_when_somebody_chooses_a_card()
 	assert(not require("Moby").pauza)
 	run(1.3)
 	assert(#e.hits > hits)
+end
+
+function tests.with_two_players_the_game_goes_on()
+	freshWorld()
+	local Moby = require("Moby")
+	local first, second = join(), join()
+	local e = enemy(9, 0)
+	run(0.2)
+	local hits = #e.hits
+	admin(first, "level", 1)
+	assert(first:GetAttribute("Choosing") and not second:GetAttribute("Choosing"), "only one of them chooses")
+	assert(not Moby.pauza, "the game stopped for both")
+	assert(Moby.isSafe(first) and not Moby.isSafe(second))
+	run(3)
+	assert(#e.hits > hits, "the weapons stopped")
+	assert(second:GetAttribute("Level") == 1 and first:GetAttribute("Level") == 2, "levels are not separate")
+	-- with this window open he opens nothing else
+	local chest = chests("Paid")[1]
+	first.Character:FindFirstChild("HumanoidRootPart").Position = chest.Position
+	admin(first, "zloto", 1000)
+	world.press(first, chest)
+	assert(not chest:GetAttribute("Otwarta"), "a chest opened under the cards")
+	find.LevelUp.OnServerEvent:Fire(first, 1)
+	assert(not first:GetAttribute("Choosing") and Moby.isSafe(first), "a moment after the window he is still safe")
+	-- the other one takes the chest first, with his own gold
+	second.Character:FindFirstChild("HumanoidRootPart").Position = chest.Position
+	world.press(second, chest)
+	assert(not chest:GetAttribute("Otwarta"), "he paid with the gold of his friend")
+	admin(second, "zloto", 1000)
+	world.press(second, chest)
+	assert(chest:GetAttribute("Otwarta") and second:GetAttribute("Choosing") and not Moby.pauza)
+	assert(first:GetAttribute("Zloto") >= 1000, "his friend paid too")
+	assert(first:GetAttribute("KosztSkrzynki") < second:GetAttribute("KosztSkrzynki"), "the price grows only for who opened")
+end
+
+function tests.the_protection_ends_and_can_be_switched_off()
+	freshWorld()
+	local PLAYER = require("BalanceConfig").PLAYER
+	local first = join()
+	join()
+	PLAYER.choosingSafe = 0
+	admin(first, "level", 1)
+	assert(first:GetAttribute("Choosing") and not require("Moby").isSafe(first))
+	PLAYER.safeAfterChoosing = 60
+	find.LevelUp.OnServerEvent:Fire(first, 1)
+	assert(not require("Moby").isSafe(first), "closing the window gave him more time")
+end
+
+function tests.the_pause_follows_who_is_on_the_server()
+	freshWorld()
+	local Moby = require("Moby")
+	local first = join()
+	admin(first, "level", 1)
+	assert(Moby.pauza, "alone the game waits for him")
+	local second = join()
+	assert(not Moby.pauza and Moby.isSafe(first), "a friend has joined and the game still stands")
+	table.remove(world.players, 2)
+	SERVICES.Players.PlayerRemoving:Fire(second)
+	assert(Moby.pauza, "he is alone again")
+	find.LevelUp.OnServerEvent:Fire(first, 1)
+	assert(not Moby.pauza and not Moby.isSafe(first), "alone nobody needs protection")
 end
 
 function tests.no_shooting_stops_only_new_attacks()
@@ -805,15 +875,6 @@ function tests.gold_and_exp_of_a_vase_stay_in_the_range()
 	end
 end
 
-local function chests(name: string): { any }
-	local list = {}
-	for _, chest in workspace.Skrzynki:GetChildren() do
-		if chest.Name == name and not chest:GetAttribute("Otwarta") then
-			table.insert(list, chest)
-		end
-	end
-	return list
-end
 local function golem(x: number, z: number): any
 	local e = enemy(x, z, 10)
 	e.kind = "Golem"

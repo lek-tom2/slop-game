@@ -555,6 +555,9 @@ local function describePlayer()
 	section = "ALWAYS"
 	field("Player/regen", "MAX HP BACK EVERY SECOND", "%", 0, 1, player, "regen", { after = "players" })
 	field("Player/maxArmor", "MOST DAMAGE ARMOR TAKES", "%", 0, 1, player, "maxArmor", { after = "players" })
+	section = "WHEN HE CHOOSES AND OTHERS PLAY"
+	field("Player/choosingSafe", "NOTHING HURTS HIM FOR", "S", 0, 600, player, "choosingSafe")
+	field("Player/safeAfterChoosing", "AND AFTER THE WINDOW CLOSES", "S", 0, 60, player, "safeAfterChoosing")
 	section = "HIS WEAPONS"
 	local names = {}
 	for i, id in weaponIds do

@@ -1,5 +1,5 @@
 -- ServerScriptService.Ataki: exp, levele, karty do wyboru, złoto, skrzynie i przedmioty (wersja testowa).
--- Zabity mob zostawia kulkę z expem (Kulki), którą trzeba zebrać. Po levelu gra staje i gracz wybiera 1 z 3 kart
+-- Zabity mob zostawia kulkę z expem (Kulki), którą trzeba zebrać. Po levelu gracz wybiera 1 z 3 kart (sam na serwerze: gra wtedy staje)
 -- z BalanceConfig.UPGRADES: pismo daje jedną statystykę, a karta broni broń albo ulepszenie tylko do niej. Co wypada, losuje SSS.Loot,
 -- a co gracz ma i co mu to razem daje, liczy SSS.PlayerStats.
 -- Moby dają też złoto, za które otwiera się skrzynie (model z otwieranym wiekiem) z losowymi przedmiotami.
@@ -78,25 +78,46 @@ local weapons = Weapons.new({
 -- zlotoDokladne = z ułamkami, karty = z czego teraz wybiera, doWyboru = ile razy jeszcze
 -- wybierze, used = ile razy użył przycisków (bez kupionych użyć; REMOVE pod kartami i w oknie skrzyni liczy się razem), removed i
 -- removedItems = karty i przedmioty wyrzucone na stałe ([id] = true), paidRemove = któryś z nich wyrzucił kupionym użyciem, odds =
--- szanse w procentach dla otwartego okna, lup = { item, rarity }, przedmiot w otwartym oknie skrzyni i numer jego rzadkości }
+-- szanse w procentach dla otwartego okna, lup = { item, rarity }, przedmiot w otwartym oknie skrzyni i numer jego rzadkości,
+-- choosing = ma otwarte okno, safeUntil = do kiedy (os.clock) nic go wtedy nie rani }
 local stan = {}
 
 local function nowyStan()
 	return {
 		otwarte = 0, freeOpened = 0, zlotoDokladne = 0, karty = nil, doWyboru = 0,
 		used = { remove = 0, skip = 0, shuffle = 0 }, removed = {}, removedItems = {}, paidRemove = false,
+		choosing = false, safeUntil = 0,
 	}
 end
 
--- pauza: moby stoją, dopóki ktoś wybiera kartę albo ma otwarte okno skrzynki
+-- wybiera kartę albo ma otwarte okno skrzynki
+local function isChoosing(s)
+	return s.karty ~= nil or s.lup ~= nil
+end
+
+-- pauza: moby stoją, dopóki wybiera ktoś, kto jest na serwerze sam. Przy dwóch i więcej graczach gra idzie dalej, a tego,
+-- kto wybiera, przez PLAYER.choosingSafe sekund nic nie rani (i jeszcze PLAYER.safeAfterChoosing po zamknięciu okna)
 local function odswiezPauze()
+	local first = next(stan)
+	local alone = first ~= nil and next(stan, first) == nil
 	local pauza = Balance.paused -- BETA: PAUSE w panelu balansu
+	local now = os.clock()
 	for g, s in stan do
-		local choosing = s.karty ~= nil or s.lup ~= nil
+		local choosing = isChoosing(s)
 		g:SetAttribute("Choosing", choosing) -- StarterPlayerScripts.Movement: ten gracz stoi
-		pauza = pauza or choosing
+		pauza = pauza or alone and choosing
+		if choosing and (not s.choosing or Moby.pauza) then
+			s.safeUntil = now + PLAYER.choosingSafe -- also when somebody joins and the pause ends with his window open
+		elseif s.choosing and not choosing then
+			s.safeUntil = if Moby.pauza then 0 else math.min(s.safeUntil, now + PLAYER.safeAfterChoosing)
+		end
+		s.choosing = choosing
 	end
 	Moby.pauza = pauza
+end
+Moby.isSafe = function(g)
+	local s = stan[g]
+	return s ~= nil and os.clock() < s.safeUntil
 end
 
 local function predkoscBiegu(g)
@@ -310,7 +331,7 @@ end
 
 -- Opens the window with the cards he can choose from now. With a note the cards are the same and only the buttons change:
 -- "limit" or "poor" = why the button he has just used does not work, "bought" or "cancelled" = how buying more uses ended.
--- They go out again, because if his window has closed, the game would wait for him forever
+-- They go out again, because if his window has closed, he would stand and choose forever
 local function sendCards(g, note)
 	local s = stan[g]
 	local cards, buttons, showOdds = {}, {}, s.paidRemove
@@ -596,7 +617,7 @@ end
 local function otworz(g, skrzynka)
 	local s = stan[g]
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
-	if not s or not skrzynka.Parent or skrzynka:GetAttribute("Otwarta") or not hum or hum.Health <= 0 or Moby.pauza then
+	if not s or not skrzynka.Parent or skrzynka:GetAttribute("Otwarta") or not hum or hum.Health <= 0 or Moby.pauza or isChoosing(s) then
 		return
 	end
 	local root = g.Character:FindFirstChild("HumanoidRootPart")
@@ -614,7 +635,7 @@ local function otworz(g, skrzynka)
 	g:SetAttribute("KosztSkrzynki", kosztSkrzynki(s))
 	publishLoadout(g)
 	local p, poziom = Loot.item(g, s.removedItems)
-	-- łup czeka w oknie skrzynki: gra stoi, dopóki gracz nie kliknie TAKE albo REMOVE
+	-- łup czeka w oknie skrzynki, dopóki gracz nie kliknie TAKE albo REMOVE
 	s.lup = { item = p, rarity = poziom }
 	hum.WalkSpeed = 0
 	odswiezPauze()
@@ -801,7 +822,7 @@ rozstawSkrzynki(rozstawione)
 -- wazy: rozstawione tak samo jak skrzynki, rozbija się je za darmo, w środku złoto albo exp (SSS.Vases)
 local function mayOpen(g)
 	local hum = g.Character and g.Character:FindFirstChildOfClass("Humanoid")
-	return stan[g] ~= nil and hum ~= nil and hum.Health > 0 and not Moby.pauza
+	return stan[g] ~= nil and hum ~= nil and hum.Health > 0 and not Moby.pauza and not isChoosing(stan[g])
 end
 local vases = Vases.start({
 	mayOpen = mayOpen,
