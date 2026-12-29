@@ -99,8 +99,10 @@ return function(R)
 		text(s, "Status", "WALK IN", RGB(150, 235, 160), 0.71, 0.22)
 		into = root
 	end
+	-- players appear anywhere on the SpawnLocation, so it is small and at the back: from there the whole title can be seen
 	local function start(frame)
-		local p = box("Start", "stone", WHITE, V(14, 1, 14), frame, { class = "SpawnLocation" })
+		box("StartFloor", "stone", WHITE, V(14, 1, 14), frame)
+		local p = box("Start", "stone", WHITE, V(4, 1, 4), frame * CF(0, 0.02, 3), { class = "SpawnLocation" })
 		p.Neutral, p.Duration = true, 0
 		return p
 	end
