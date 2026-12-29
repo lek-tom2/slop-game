@@ -33,6 +33,7 @@ local MobSpawner = require(script.Parent:WaitForChild("MobSpawner")) -- ile mob�
 local GolemBrain = require(script.Parent:WaitForChild("GolemBrain")) -- co robi golem: idzie, uderza w ziemię albo skacze
 local BoneKingConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("BoneKingConfig")) :: any -- every number of the boss Bone King
 local BoneKingBrain = require(script.Parent:WaitForChild("BoneKingBrain")) :: any -- what he does: crawls, cuts, slams, summons
+local BossHealth = require(script.Parent:WaitForChild("BossHealth")) :: any -- health of the bosses for the bar on the screen (StarterPlayerScripts.BossBar)
 local MovementConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("MovementConfig")) -- zderzenia z graczem (MOB_...)
 local WYCHODZENIE = require(game:GetService("ReplicatedStorage"):WaitForChild("MobyWychodzenie")) -- czas wychodzenia z ziemi
 local M = {}
@@ -362,6 +363,13 @@ end
 local playersAlive = 1 -- ustawia krok
 
 local licznikMobow = 0 -- kolejność pojawiania się (najstarszy = najmniejszy nr)
+-- the bar at the top of the screen
+local function showHealth(d)
+	if M.RODZAJE[d.rodzaj].king then
+		BossHealth.set(idMoba(d), "BONE KING", d.hp, d.pelne)
+	end
+end
+
 -- look = który model golema (miejsce w GolemConfig.LOOKS), nil = losowy
 local function stworz(nazwa, pozycja, look)
 	local r = M.RODZAJE[nazwa]
@@ -387,6 +395,7 @@ local function stworz(nazwa, pozycja, look)
 		rodzaj = nazwa, hp = hp, pelne = hp, powstal = t, players = playersAlive, nastepnyAtak = 0, dol = grunt, vy = 0, nr = licznikMobow,
 		x = pozycja.X, z = pozycja.Z, wychodzi = true,
 	}
+	showHealth(moby[p])
 	return p
 end
 
@@ -409,10 +418,12 @@ function M.obrazenia(mob, ile, zabojca, crit, weapon)
 		mob:Destroy()
 		if M.RODZAJE[d.rodzaj].king then
 			BoneKingBrain.died(idMoba(d)) -- the players see him fall apart
+			BossHealth.died(idMoba(d))
 		end
 		M.Zabity:Fire(mob, d.rodzaj, poz, zabojca)
 		return true
 	end
+	showHealth(d)
 	zdarzenia.blysk[idMoba(d)] = WEAPON_CODE[weapon or ""] -- krótki błysk u graczy (MobyWidok)
 	return false
 end
@@ -470,6 +481,7 @@ function M.wyczysc()
 		mob:Destroy()
 	end
 	table.clear(moby)
+	BossHealth.clear()
 	zdarzenia.wszystko = true
 	for _, z in zebra do
 		z.czesc:Destroy()
@@ -871,6 +883,7 @@ function M.refresh()
 		local pelne = pelneHp(M.RODZAJE[d.rodzaj], d.powstal, d.players)
 		d.hp *= pelne / d.pelne
 		d.pelne = pelne
+		showHealth(d)
 		d.nastepnyAtak, d.nastepnyRzut = 0, nil
 		if d.golem then
 			d.golem.rest = math.min(d.golem.rest, GolemConfig.FIRST_REST)

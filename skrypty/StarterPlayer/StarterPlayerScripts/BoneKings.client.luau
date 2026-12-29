@@ -2,7 +2,7 @@
 -- StarterPlayerScripts.BoneKings: draws the boss Bone King for this player. Only looks: who is hurt is decided by SSS.BoneKingBrain.
 -- MobyWidok moves an invisible body for every king (workspace.Moby, attribute "Id" = enemy id). Here each body gets a copy of
 -- RS.BoneKing, and RS.BoneKingMotion says how it stands. The server tells when an animation starts (BoneKingMoves), and players see
--- everything VIEW_DELAY later, like all enemies. Also here: red places before a blow, the wave of the slam and dust.
+-- everything VIEW_DELAY later, like all enemies. Also here: red places before a blow, the wave of the slam, dust and sounds.
 -- When he dies, the body goes away at once and the model stays until he has fallen apart.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,6 +13,7 @@ end
 local Config = require(RS:WaitForChild("BoneKingConfig")) :: any
 local Motion = require(RS:WaitForChild("BoneKingMotion"))
 local View = require(RS:WaitForChild("BoneKingView"))
+local Sounds = require(RS:WaitForChild("BoneKingSounds"))
 local Rising = require(RS:WaitForChild("MobyWychodzenie")) :: any
 local Ground = require(script.Parent:WaitForChild("GolemView"):WaitForChild("Ground")) :: any
 local pattern = RS:WaitForChild("BoneKing") :: Model
@@ -86,6 +87,7 @@ local PUFFS: { [string]: { { number } } } = {
 	Emerge = { { 0.5, -10, 6, 3, 5 }, { 1.25, -10, 7, 4, 4 }, { 1.8, 0, 0, 10, 8 }, { 2.6, 0, 0, 11, 8 }, { 3.2, 0, 0, 11, 5 } },
 	Slam = { { 1.5, SLAM.side, SLAM.forward, 6, 10 } },
 	Death = { { 2, 0, 3, 9, 8 } },
+	Spin = { { 0.95, 0, 0, 11, 6 }, { 1.4, 0, 0, 12, 6 }, { 1.9, 0, 0, 12, 6 }, { 2.4, 0, 0, 12, 6 }, { 2.9, 0, 0, 12, 6 } },
 }
 local GRIP = 0.36 * Config.CRAWL_CYCLE -- when the hand grips the ground in every cycle of Crawl
 
@@ -98,7 +100,7 @@ local function clearRed(king: King)
 end
 
 local function drawRed(king: King, a: any, t: number)
-	if not a or not a.show or t < a.show or t >= a.hit then
+	if not a or not a.show or t < a.show or t >= (a.stop or a.hit) then -- a spin stays red as long as it hurts
 		clearRed(king)
 		return
 	end
@@ -196,6 +198,9 @@ local function add(thing: Instance)
 	}
 	body:GetPropertyChangedSignal("Color"):Connect(function()
 		flash.Enabled = body.Color == FLASH
+		if flash.Enabled then
+			Sounds.play("Hit", view.parts[1])
+		end
 	end)
 	local before = byId[id] -- the same king with a new body (a new size from the BALANCE panel): he goes on with what he did
 	if before and not emerging and not before.dead then
@@ -237,6 +242,7 @@ moves.OnClientEvent:Connect(function(id: number, clip: string, start: number, ra
 		king.dead = true
 		byId[id] = nil
 		king.flash.Enabled = false
+		Sounds.play("Death", king.view.parts[1])
 		change(king, clip, workspace:GetServerTimeNow() - C.VIEW_DELAY, 1, true)
 	else
 		table.insert(king.waiting, { clip = clip, start = start, rate = rate })
@@ -265,6 +271,17 @@ local function draw(king: King, now: number, dt: number)
 		local n = math.floor(t / Config.CRAWL_CYCLE)
 		if passed(king, t, n * Config.CRAWL_CYCLE + GRIP) then
 			puff(king, -9, 14, 2, 3)
+			Sounds.play("Crawl", king.view.parts[1])
+		end
+	end
+	local sound = Sounds.SOUNDS[king.clip]
+	if sound and sound.at and passed(king, t, sound.at) then
+		Sounds.play(king.clip, king.view.parts[1])
+	elseif king.clip == "Spin" then
+		for i = 0, Config.SPIN.turns - 1 do
+			if passed(king, t, Config.SPIN.from + i * Config.SPIN.turn) then
+				Sounds.play("Spin", king.view.parts[1])
+			end
 		end
 	end
 	king.seen = t

@@ -165,6 +165,9 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Cieplejsze kolory tekstur i ciemniejsza zieleń świecących części to nasza poprawka: światło w grze jest niebieskie i kości wychodziły białe.
 - Wszystkie liczby walki dobrało AI i można je zmieniać (`FIGHT` w `BoneKingConfig`): 600 HP (trzy golemy), rosnące z czasem jak u innych, dotyk 10, cięcie mieczem 35 w łuku 130° do 35 studsów, uderzenie dłonią 40 w kole 15 studsów, przyzwanie 5 szkieletów najwyżej co 20 s, 2-3 s przerwy między atakami, 75 expa i 75 złota.
 - AI dobrało też: przed ciosem widać czerwone pole, uderzenie dłonią da się przeskoczyć, a cięcia nie. Król wstaje 5,2 s i w tym czasie nie atakuje, ale można go już bić. Zostawia darmową skrzynkę.
+- Gdy ktoś stoi za bossem, boss wiruje z mieczem wokół siebie. Boss ma pasek zdrowia mniej więcej na środku ekranu (właściciel, 29.12.2026). Pasek stoi na środku w poziomie, pod górnym paskiem, żeby nie zasłaniać walki.
+- Dźwięki bossa mają być gotowymi, prawdziwymi nagraniami, nie robione przez nas (właściciel, 29.12.2026). Do wyboru numerów miejsca na dźwięki są puste (`BoneKingSounds`).
+- Liczby wirowania dobrało AI: ktoś żywy stoi 0,3 s dalej niż 100° od przodu i do 28 studsów, potem 0,8 s ostrzeżenia, 3 obroty po 0,65 s, 15 obrażeń najwyżej raz na obrót, skok nie ratuje, następne najwcześniej 8 s po końcu.
 
 ## Przywołajka bossa
 
