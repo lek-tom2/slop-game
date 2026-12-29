@@ -172,7 +172,7 @@ local function fit()
 		-- at the right side, so that the player in the middle can be seen; on an upright phone at the bottom
 		local upright = screen.X < screen.Y
 		panel.AnchorPoint = if upright then Vector2.new(0.5, 1) else Vector2.new(1, 0.5)
-		panel.Position = if upright then UDim2.new(0.5, 0, 1, -20) else UDim2.new(1, -20, 0.5, 0)
+		panel.Position = if upright then UDim2.new(0.5, 0, 1, -20) else UDim2.new(1, -30, 0.5, 0) -- X stands out by 16
 		local free = screen.Y - GuiService:GetGuiInset().Y -- under the bar of Roblox
 		scale.Scale = math.min(1, (if upright then free * 0.6 else free - 40) / HEIGHT, (if upright then screen.X - 40 else screen.X * 0.53) / WIDTH)
 		note.TextSize = if math.min(screen.X, screen.Y) < 600 then 16 else 24
