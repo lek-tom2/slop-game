@@ -19,7 +19,7 @@ end
 local shop = RS:FindFirstChild("ShopConfig")
 local open = shop ~= nil and ((require(shop :: ModuleScript) :: any).OPEN or RunService:IsStudio())
 
-local SQUARE, PLAY, GAP, ICON = Vector2.new(100, 98 + Ui.TAIL), Vector2.new(320, 108 + Ui.TAIL), 12, 56
+local SQUARE, PLAY, GAP, ICON = Vector2.new(106, 98 + Ui.TAIL), Vector2.new(320, 108 + Ui.TAIL), 12, 56
 local WIDTH = 4 * SQUARE.X + PLAY.X + 4 * GAP
 local gui = Ui.screen("LobbyBar", 5)
 gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- up to the top edge of the screen, beside the buttons of Roblox
@@ -46,7 +46,7 @@ local function addWindow(name: string, color: Color3, works: boolean)
 	BarIcons.draw(ribbon.gui, name, UDim2.fromOffset((SQUARE.X - ICON) / 2, 10), ICON)
 	Ui.shadowed(ribbon.gui, "Label", string.upper(name), 18, UDim2.fromOffset(0, 74), UDim2.new(1, 0, 0, 18))
 	if not works then -- a piece of paper that hangs at the end of the ribbon
-		local tag = Ui.label(ribbon.gui, "Soon", "SOON", 18, Ui.INK, UDim2.fromOffset(20, SQUARE.Y - Ui.TAIL + 2), UDim2.fromOffset(60, 22))
+		local tag = Ui.label(ribbon.gui, "Soon", "SOON", 18, Ui.INK, UDim2.fromOffset((SQUARE.X - 60) / 2, SQUARE.Y - Ui.TAIL + 2), UDim2.fromOffset(60, 22))
 		tag.BackgroundColor3, tag.BackgroundTransparency, tag.BorderSizePixel, tag.ZIndex = Ui.PAPER, 0, 0, 4
 	end
 end
