@@ -1,6 +1,6 @@
--- Builds the place file of the lobby: lune run lobby/zbuduj.luau [output.rbxl]   (lune 0.11, github.com/lune-org/lune)
--- Open the file in Roblox Studio. The map is made by lobby/budowanie/LobbyMap.luau and the scripts come from lobby/skrypty. Piksele is
--- taken from the scripts of the game, so both places have the same one.
+-- Builds the place file of the lobby: lune run lobby/zbuduj.luau [output.rbxl] [look of the wheel: fair, crystal or bone]   (lune 0.11, github.com/lune-org/lune)
+-- Open the file in Roblox Studio. The map is made by lobby/budowanie/LobbyMap.luau and the scripts come from lobby/skrypty. Piksele and
+-- Profile are taken from the scripts of the game, so both places have the same ones.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -17,6 +17,11 @@ local workspace = service("Workspace")
 local build = luau.load(fs.readFile(HERE .. "lobby/budowanie/LobbyMap.luau"), { debugName = "LobbyMap" })()
 local map, sky = build(R)
 map.Parent = workspace
+-- the wheel of fortune stands on the Part WheelSpot of the map (middle of the floor, front to the players); this place is for a map without it
+local wheel = luau.load(fs.readFile(HERE .. "lobby/budowanie/WheelModel.luau"), { debugName = "WheelModel" })()
+local spot = map:FindFirstChild("WheelSpot")
+local prizes = luau.load(fs.readFile(HERE .. "lobby/skrypty/ReplicatedStorage/WheelConfig.module.luau"), { debugName = "WheelConfig" })().PRIZES
+wheel.build(R, if spot then spot.CFrame else R.CFrame.new(0, 0, 21), process.args[2] or "crystal", prizes).Parent = workspace
 workspace.StreamingEnabled = false -- the lobby is small and SSS.Lobby and the players need all of it
 workspace.FallenPartsDestroyHeight = -120
 
@@ -68,6 +73,7 @@ for folder, parent in {
 	end
 end
 script(HERE .. "skrypty/ReplicatedStorage/Piksele.module.luau", service("ReplicatedStorage"))
+script(HERE .. "skrypty/ServerScriptService/Profile.module.luau", service("ServerScriptService"))
 
 fs.writeFile(output, R.serializePlace(game))
 print(output, #map:GetDescendants() .. " objects")

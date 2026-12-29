@@ -1,0 +1,273 @@
+--!strict
+-- StarterPlayerScripts.WheelWindow (place "Lobby"): the window of the wheel of fortune, the turning of the wheel and the counter of gems.
+-- SSS.Wheel draws the prize; here it is only shown. Every player sees only their own spin.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Piksele = require(RS:WaitForChild("Piksele")) :: any
+local Config = require(RS:WaitForChild("WheelConfig")) :: any
+local WheelMotion = require(RS:WaitForChild("WheelMotion")) :: any
+local remote = RS:WaitForChild("Wheel") :: RemoteEvent
+local player = Players.LocalPlayer
+local wheel = workspace:WaitForChild("Wheel")
+local rotor = wheel:WaitForChild("Rotor") :: Model
+local hub = rotor:WaitForChild("Hub") :: BasePart
+local sign = ((wheel:WaitForChild("Sign") :: any):WaitForChild("Screen") :: any):WaitForChild("Status") :: TextLabel
+
+local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 50), Color3.fromRGB(72, 168, 74), Color3.fromRGB(190, 54, 50)
+local GREY, WHITE, GEM = Color3.fromRGB(58, 60, 78), Color3.new(1, 1, 1), Color3.fromRGB(60, 220, 120)
+local WIDTH, HEIGHT = 420, 400
+local COUNT = #Config.PRIZES
+local ANSWER_SECONDS = 40 -- then the button works again also without an answer
+
+local function screen(name: string): (ScreenGui, UIScale)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = name
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+	return gui, Instance.new("UIScale")
+end
+local function frame(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.Position = position
+	f.Size = size
+	f.Parent = parent
+	Piksele.obrys(f, Piksele.CIEMNY, 4)
+	Piksele.wypuklosc(f, 4)
+	return f
+end
+local function label(parent: Instance, name: string, text: string, size: number, color: Color3, position: UDim2, box: UDim2): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.FontFace = Piksele.CZCIONKA
+	t.Text = text
+	t.TextSize = size
+	t.TextColor3 = color
+	t.Position = position
+	t.Size = box
+	t.ZIndex = 3
+	t.Parent = parent
+	return t
+end
+-- a green pixel gem out of rows of blocks, 7 pixels wide
+local function gem(parent: Instance, x: number, y: number, pixel: number)
+	for row, cells in { 3, 5, 7, 5, 3, 1 } do
+		local at = (7 - cells) / 2
+		local function block(from: number, wide: number, color: Color3)
+			local b = Piksele.kostka(parent, color, UDim2.fromOffset(x + from * pixel, y + (row - 1) * pixel), UDim2.fromOffset(wide * pixel, pixel), 3)
+			b.Name = "Gem"
+		end
+		block(at, cells, GEM)
+		block(at + cells - 1, 1, Color3.fromRGB(28, 140, 80))
+		if cells > 1 then
+			block(at, 1, Color3.fromRGB(170, 255, 200))
+		end
+	end
+end
+
+---------------------------------------------------------------- the counter, always on the screen
+local counterGui, counterScale = screen("Gems")
+local counter = frame(counterGui, "Counter", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(170, 44), Piksele.PANEL)
+counter.AnchorPoint = Vector2.new(1, 0)
+counterScale.Parent = counter
+gem(counter, 14, 10, 4)
+local counterText = label(counter, "Amount", "...", 24, WHITE, UDim2.fromOffset(52, 0), UDim2.new(1, -62, 1, 0))
+counterText.TextXAlignment = Enum.TextXAlignment.Right
+
+---------------------------------------------------------------- the window
+local gui, scale = screen("WheelWindow")
+gui.Enabled = false
+local panel = frame(gui, "Panel", UDim2.new(), UDim2.fromOffset(WIDTH, HEIGHT), Piksele.PANEL)
+scale.Parent = panel
+label(panel, "Title", "LUCKY WHEEL", 32, GOLD, UDim2.fromOffset(0, 20), UDim2.new(1, 0, 0, 32))
+label(panel, "Hint", "CHANCES OF ONE SPIN", 16, WHITE, UDim2.fromOffset(0, 66), UDim2.new(1, 0, 0, 16))
+local rows: { [number]: Frame } = {}
+do
+	local order = {}
+	for i in Config.PRIZES do
+		order[i] = i
+	end
+	table.sort(order, function(a, b)
+		return Config.PRIZES[a].gems < Config.PRIZES[b].gems
+	end)
+	local perColumn = math.ceil(COUNT / 2)
+	for place, i in order do
+		local column, row = (place - 1) // perColumn, (place - 1) % perColumn
+		local f = Instance.new("Frame")
+		f.Name = "Prize" .. i
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = Piksele.CIEMNY
+		f.Position = UDim2.fromOffset(20 + column * 194, 98 + row * 40)
+		f.Size = UDim2.fromOffset(186, 34)
+		f.Parent = panel
+		gem(f, 8, 8, 3)
+		label(f, "Gems", tostring(Config.PRIZES[i].gems), 24, WHITE, UDim2.fromOffset(36, 0), UDim2.new(0, 72, 1, 0)).TextXAlignment = Enum.TextXAlignment.Left
+		label(f, "Chance", Config.PRIZES[i].chance .. "%", 16, Color3.fromRGB(150, 235, 160), UDim2.fromOffset(110, 0), UDim2.new(1, -118, 1, 0)).TextXAlignment = Enum.TextXAlignment.Right
+		rows[i] = f
+	end
+end
+local status = label(panel, "Status", "", 16, GOLD, UDim2.fromOffset(0, HEIGHT - 124), UDim2.new(1, 0, 0, 20))
+local function button(name: string, text: string, x: number, wide: number, color: Color3, click: () -> ()): (TextButton, TextLabel)
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.Text = ""
+	b.BorderSizePixel = 0
+	b.BackgroundColor3 = color
+	b.Position = UDim2.fromOffset(x, HEIGHT - 84)
+	b.Size = UDim2.fromOffset(wide, 60)
+	b.ZIndex = 2
+	b.Parent = panel
+	Piksele.obrys(b, Piksele.CIEMNY, 4)
+	Piksele.wypuklosc(b, 4)
+	b.Activated:Connect(click)
+	return b, label(b, "Label", text, 24, WHITE, UDim2.new(), UDim2.fromScale(1, 1))
+end
+
+---------------------------------------------------------------- state
+local angle = 0
+local rest = hub.CFrame
+local spin: { from: number, to: number, at: number, prize: number }? = nil
+local askedAt: number? = nil -- waiting for the server
+local note: string? = nil
+local won: number? = nil
+
+local function canSpinIn(): number? -- seconds, nil = the profile is not loaded
+	local at = player:GetAttribute("NextSpin")
+	return if type(at) == "number" then math.max(math.ceil(at - workspace:GetServerTimeNow()), 0) else nil
+end
+local function clock(s: number): string
+	return string.format("%d:%02d:%02d", s // 3600, s // 60 % 60, s % 60)
+end
+
+local spinButton, spinText
+local function show()
+	local left = canSpinIn()
+	local moving = spin ~= nil or askedAt ~= nil
+	local ready = left == 0 and not moving
+	spinButton.Active, spinButton.Interactable = ready, ready
+	spinButton.BackgroundColor3 = if ready then GREEN else GREY
+	spinText.Text = if moving then "..." elseif left and left > 0 then clock(left) else "SPIN"
+	spinText.TextColor3 = if ready then WHITE else Color3.fromRGB(170, 172, 190)
+	status.Text = if moving then "GOOD LUCK!"
+		elseif note then note
+		elseif won then `YOU WON {Config.PRIZES[won].gems} GEMS!`
+		elseif not left then "LOADING..."
+		elseif left > 0 then "NEXT FREE SPIN"
+		else "FREE EVERY 3 HOURS"
+	for i, row in rows do
+		row.BackgroundColor3 = if i == won and not moving then Color3.fromRGB(110, 84, 20) else Piksele.CIEMNY
+	end
+	sign.Text = if left == 0 then "FREE SPIN READY!" elseif left then "NEXT SPIN " .. clock(left) else "FREE SPIN EVERY 3 HOURS"
+	if not moving then -- or the counter would tell the prize before the wheel stops
+		local gems = player:GetAttribute("Gems")
+		counterText.Text = if type(gems) == "number" then tostring(gems) else "..."
+	end
+end
+
+---------------------------------------------------------------- the camera in front of the wheel, the window beside it
+local function look()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local size = camera.ViewportSize
+	local upright = size.X < size.Y
+	panel.AnchorPoint = if upright then Vector2.new(0.5, 1) else Vector2.new(1, 0.5)
+	panel.Position = if upright then UDim2.new(0.5, 0, 1, -20) else UDim2.new(1, -20, 0.5, 0)
+	scale.Scale = math.min(1.25, if upright then math.min((size.X - 24) / WIDTH, size.Y * 0.5 / HEIGHT) else math.min(size.X * 0.42 / WIDTH, (size.Y - 40) / HEIGHT))
+	counterScale.Scale = math.clamp(math.min(size.X, size.Y) / 720, 0.6, 1)
+	if gui.Enabled then
+		-- the wheel has 19 studs with its frame; it fills the part of the screen that the window leaves
+		local tall, wide = 2 * math.tan(math.rad(camera.FieldOfView) / 2), 0
+		wide = tall * size.X / size.Y
+		local far = if upright then math.max(19 / wide, 19 / (tall * 0.46)) else math.max(19 / tall, 19 / (wide * 0.52))
+		local aside = if upright then Vector3.new(0, -tall * far * 0.24, 0) else Vector3.new(-wide * far * 0.22, 0, 0)
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = rest * CFrame.new(aside + Vector3.new(0, 0, -far)) * CFrame.Angles(0, math.pi, 0)
+	end
+end
+local function close()
+	if gui.Enabled then
+		gui.Enabled = false
+		local camera = workspace.CurrentCamera
+		if camera then
+			camera.CameraType = Enum.CameraType.Custom
+		end
+	end
+end
+local function open()
+	gui.Enabled = true
+	note, won = nil, nil
+	look()
+	show()
+end
+
+spinButton, spinText = button("Spin", "SPIN", 20, 230, GREEN, function()
+	if canSpinIn() == 0 and not spin and not askedAt then
+		askedAt = os.clock()
+		note, won = nil, nil
+		remote:FireServer("spin")
+		show()
+	end
+end)
+button("Close", "CLOSE", 266, 134, RED, close);
+(hub:WaitForChild("Prompt") :: ProximityPrompt).Triggered:Connect(open)
+
+remote.OnClientEvent:Connect(function(prize: number?, text: string?)
+	askedAt = nil
+	if prize then
+		local to = WheelMotion.target(angle, prize, COUNT, Config.TURNS, math.random() * 2 - 1)
+		spin = { from = angle, to = to, at = os.clock(), prize = prize }
+	else
+		note = text
+	end
+	show()
+end)
+player:GetAttributeChangedSignal("Gems"):Connect(show)
+player:GetAttributeChangedSignal("NextSpin"):Connect(show)
+
+local function watch()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(look)
+	end
+	look()
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watch)
+watch()
+show()
+
+local waited = 0
+RunService.Heartbeat:Connect(function(dt: number)
+	local s = spin
+	if s then
+		local t = (os.clock() - s.at) / Config.SPIN_SECONDS
+		angle = WheelMotion.angle(s.from, s.to, t)
+		rotor:PivotTo(rest * CFrame.Angles(0, 0, -angle))
+		if t >= 1 then
+			angle %= 2 * math.pi
+			spin, won = nil, s.prize
+			show()
+		end
+	end
+	waited += dt
+	if waited < 0.25 then
+		return
+	end
+	waited = 0
+	if askedAt and os.clock() - askedAt > ANSWER_SECONDS then
+		askedAt = nil
+	end
+	if gui.Enabled then
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root or (root.Position - rest.Position).Magnitude > Config.REACH then
+			close() -- walked away or fell
+		end
+	end
+	show()
+end)
