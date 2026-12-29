@@ -407,15 +407,16 @@ RemoteEvent `Wheel`: od gracza `"spin"`, do gracza numer nagrody albo nil i teks
 
 Test: `lune run lobby/testy/Wheel.test.luau`.
 
-### Sklep i EQUIPPED
+### Sklep, UPGRADES i EQUIPPED
 
-Okna otwiera się z każdego miejsca lobby: atrybut `Window` lokalnego gracza (ustawiany tylko u niego) to `"Shop"`, `"Equipped"` albo nil. Ustawia go górny pasek albo przycisk przy niewidzialnym Parcie `workspace.Lobby.ShopSpot`; stragan jest częścią mapy (`LobbyMap`).
+Okna otwiera się z każdego miejsca lobby: atrybut `Window` lokalnego gracza (ustawiany tylko u niego) to `"Shop"`, `"Upgrades"`, `"Equipped"` albo nil. Ustawia go górny pasek albo przycisk przy niewidzialnym Parcie `workspace.Lobby.ShopSpot`; stragan jest częścią mapy (`LobbyMap`).
 
 | Skrypt | Rola |
 | --- | --- |
 | `RS.ShopConfig` | Jedyne miejsce z listą towarów i cenami, wspólne dla lobby i gry. Cena 0: każdy to ma od startu. Usunięta linia: nie ma tego w sklepie i nic tego nie blokuje. `OPEN = false`: poza Studio nic nie można kupić. |
 | `SSS.Shop` | Sprawdza cenę i to, czy gracz może kupić; kupuje przez `Profile`. Stawia przycisk przy sklepie. |
-| `StarterPlayerScripts.ShopWindow` | Okno SHOP z częścią SILVER (WEAPONS, UPGRADES, SKINS) i ROBUX (SKINS, SILVER) oraz okno EQUIPPED (WEAPONS, SKINS). Pusta lista w konfiguracji to brak zakładki. |
+| `StarterPlayerScripts.ShopWindow` | Trzy okna w jednej otwartej księdze: SHOP (WEAPONS, SKINS, ROBUX), UPGRADES i EQUIPPED. Na pierwszej stronie jest lista, na drugiej wybrana rzecz i przycisk, a w EQUIPPED skiny wybranej broni. Na telefonie trzymanym pionowo strony leżą jedna pod drugą. Pusta lista w konfiguracji to brak zakładki. |
+| `RS.BookUi` | Klocki księgi i jej kolory: strona, okładka, wstążka, pole, przycisk. Same ramki, bez obrazków. |
 
 RemoteEvent `Shop`: od gracza `"buy"` (`weapon` albo `skin` i id, `upgrade`, id i poziom) `"equip"` (broń i skin albo nil) i `"weapon"` (id i czy ma wypadać na kartach), do gracza `"state"` z tym, co ma, i `"answer"` z nil albo powodem odmowy.
 
