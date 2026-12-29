@@ -268,8 +268,8 @@ B.RARITIES = {
 }
 
 ---------------------------------------------------------------- what a killed enemy gives
-B.EXP = { Kulak = 1, Szkielet = 2, Mumia = 3, Spider = 2, Ghost = 3, Grabber = 4, Hermit = 5, Wojownik = 4, Golem = GolemConfig.EXP, BoneKing = 75 }
-B.GOLD = { Kulak = 1, Szkielet = 2, Mumia = 3, Spider = 2, Ghost = 3, Grabber = 4, Hermit = 5, Wojownik = 4, Golem = GolemConfig.GOLD, BoneKing = 75 }
+B.EXP = { Kulak = 1, Szkielet = 2, Mumia = 3, Spider = 2, Ghost = 3, FinalGhost = 5, Grabber = 4, Hermit = 5, Wojownik = 4, Golem = GolemConfig.EXP, BoneKing = 75 }
+B.GOLD = { Kulak = 1, Szkielet = 2, Mumia = 3, Spider = 2, Ghost = 3, FinalGhost = 5, Grabber = 4, Hermit = 5, Wojownik = 4, Golem = GolemConfig.GOLD, BoneKing = 75 }
 
 ---------------------------------------------------------------- how the run gets harder (t = seconds from its start)
 B.WAVES = {
@@ -293,6 +293,18 @@ B.WAVES = {
 	swarms = { { at = 240, kind = "Kulak" }, { at = 420, kind = "Mumia" } }, -- one kind only, many of them [M]
 	swarmFor = 30, -- [M]
 	swarmRate = 5.5, -- enemies per second in a swarm; Megabonk has 12, but room for 550 living enemies and we for 250
+	-- the timer on the screen counts down to `at`; from then on only strong ghosts come (Moby.RODZAJE.FinalGhost), no golems and no
+	-- swarms, and the ghosts grow until the players die. Tomek chose the time and the ghosts, the other numbers are ours
+	finale = {
+		at = 600, -- 0 = never
+		kind = "FinalGhost",
+		rate = 3, -- ghosts per second (scrolls and more players multiply it)...
+		rateGrowth = 0.4, -- ...and every minute so many times the start more
+		pause = 1, -- seconds between groups
+		most = 100, -- so many of them alive at once, besides the enemies that came before
+		health = 0.3, damage = 0.25, speed = 0.06, -- every minute after `at` this part more, compound: 1.3 x 1.3 x ...
+		speedMost = 1.6, -- but at most so many times faster
+	},
 	healthEvery = 180, -- a new enemy has 100% more HP for every healthEvery seconds of the run
 	mostWithDifficulty = 400, -- difficulty scrolls and more players raise the limit of living enemies (Moby.MAX_MOBOW) at most to this
 }

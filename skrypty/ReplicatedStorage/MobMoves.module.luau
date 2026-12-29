@@ -111,4 +111,5 @@ for kind, move in MOVES do
 		},
 	}
 end
+MobMoves.FinalGhost = MobMoves.Ghost -- the strong ghost after the timer looks and moves the same
 return MobMoves

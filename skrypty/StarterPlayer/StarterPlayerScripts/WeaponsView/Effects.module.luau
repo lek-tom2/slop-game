@@ -94,6 +94,7 @@ local KINDS: { [string]: Kind } = {
 	Mumia = remains({ "6fa67a", "4c7c58", "c9c39a" }),
 	Spider = remains({ "3a3648", "2a2836", "57506b", "c0282e" }),
 	Ghost = remains({ "dfe9f2", "b4c4d4", "8fa3b8" }),
+	FinalGhost = remains({ "dfe9f2", "b4c4d4", "8fa3b8" }),
 	Grabber = remains({ "a8713f", "7a4a2a", "d8b04a", "c2486a" }),
 	Hermit = remains({ "a8713f", "7a4a2a", "d8b04a", "8a4a9a" }),
 	Wojownik = remains({ "d8ccaa", "8d97a1", "626b76", "9c2c2c" }),

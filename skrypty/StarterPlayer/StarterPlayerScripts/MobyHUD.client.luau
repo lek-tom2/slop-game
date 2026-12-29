@@ -32,6 +32,7 @@ dopasuj()
 local function odswiez()
 	pasek.ustaw({
 		czas = workspace:GetAttribute("SurvCzas") or 0,
+		koniec = workspace:GetAttribute("FinaleAt") or 0,
 		zloto = gracz:GetAttribute("Zloto") or 0,
 		zabite = gracz:GetAttribute("Zabite") or 0,
 		koszt = gracz:GetAttribute("KosztSkrzynki") or 10,
@@ -42,6 +43,7 @@ local function odswiezExp()
 	pasek.ustawExp((gracz:GetAttribute("Exp") or 0) / (gracz:GetAttribute("ExpMax") or 10))
 end
 workspace:GetAttributeChangedSignal("SurvCzas"):Connect(odswiez)
+workspace:GetAttributeChangedSignal("FinaleAt"):Connect(odswiez)
 for _, a in { "Zloto", "Zabite", "KosztSkrzynki", "Level" } do
 	gracz:GetAttributeChangedSignal(a):Connect(odswiez)
 end

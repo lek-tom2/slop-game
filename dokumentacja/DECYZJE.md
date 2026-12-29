@@ -39,6 +39,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Niskie piramidy zamiast wież z mobów.
 - Wszyscy wrogowie, także golem, są 2 razy więksi i chodzą 2 razy szybciej niż wcześniej (właściciel, 25.12.2026). Powód: chce większych mobów, a chód ma pasować do animacji. Zasięgi ciosów golema urosły razem z nim. HP i obrażenia zostały.
 - Moby mają się pojawiać tak jak w Megabonku (właściciel, 28.12.2026). Powód: pojawiały się za szybko i w za dużych ilościach. Zasady i większość liczb są z Megabonka 1.0.69 (bonk.wiki, liczby z kodu gry; OpenBonk, odtworzony kod, mniej pewny). Oznaczenie [M] przy liczbie w `BalanceConfig.WAVES` to liczba z Megabonka.
+- Odliczanie trwa 10 minut (właściciel, 30.12.2026; najpierw mówił o 15). Potem przychodzą tylko białe zjawy: szybkie, z dużym HP i dużymi obrażeniami, coraz mocniejsze z czasem, żeby gracz w końcu zginął. Liczby w `WAVES.finale` i `RODZAJE.FinalGhost` dobrało AI.
 - AI dobrało samo: rój ma 5,5 moba na sekundę zamiast 12, bo u nas żyje najwyżej 250 mobów, a tam 550; golem gra rolę minibossa; każdy następny gracz to +50% mobów (Megabonk jest dla jednego); pory rojów i golemów powtarzają się co 10 minut; moby pojawiają się w tej samej odległości co przedtem. Nie ma końcowego roju ani elit. HP mobów rośnie u nas szybciej niż w Megabonku (+100% na 3 minuty, tam +10% na minutę) i tego nie zmieniono.
 - Statystyki wrogów to wartości na próbę, nie decyzja właściciela. Dotyczy to też wszystkich liczb w `GolemConfig`: siły, częstości, zasięgu ciosów, wielkości i prędkości golema.
 

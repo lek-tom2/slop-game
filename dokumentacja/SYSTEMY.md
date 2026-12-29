@@ -46,6 +46,7 @@ Wszystkie moby są 2 razy większe od swoich brył i chodzą 2 razy szybciej (`M
 | `Mumia` | mumia | 30 | 13 | 10 | 15 | 3 | 3 |
 | `Spider` | czarna wdowa | 12 | 20 | 6 | 15 | 2 | 2 |
 | `Ghost` | zjawa | 20 | 15 | 8 | 12 | 3 | 3 |
+| `FinalGhost` | mocna zjawa, ta sama bryła, dopiero po końcu odliczania | 60, a w 10:00 już 260 | 22, z czasem do 35 | 25 i coraz więcej | 0 (tylko finał) | 5 | 5 |
 | `Grabber` | mimik z długimi rękami (Łapacz) | 45 | 15 | 12 | 10 | 4 | 4 |
 | `Hermit` | mimik z nogami i szczypcami (Pustelnik) | 70 | 11 | 14 | 8 | 5 | 5 |
 | `Wojownik` | szkielet wojownik | 45 | 20 | 12 | 0 (wyłączony, było 15) | 4 | 4 |
@@ -56,7 +57,8 @@ Statystyki są w `Moby.RODZAJE`, exp i złoto w `EXP` i `GOLD` w `BalanceConfig`
 
 - **Ile ich przychodzi** (`MobSpawner`, zasady z Megabonka 1.0.69): co sekundę przybywa punktów, na początku 1, a z każdą minutą o 0,5 więcej. Co 2 sekundy wszystkie punkty idą na grupę mobów. Slime kosztuje 1, szkielet 1,25, pająk 1,25, mumia i duch 1,5, Łapacz i wojownik 2, Pustelnik 2,5 (`koszt`). Jest też liczba mobów, które powinny żyć: 5 na początku i równo coraz więcej, do 205 w 10. minucie. Gdy tyle żyje, przybywa tylko 25% punktów. Kto szybko zabija, ma więc ciągle nowych, a kto nie zabija, nie jest zalany.
 - **Nowy rodzaj** przez pierwsze 30 sekund przychodzi sam, bez innych.
-- **Roje:** w 4:00 same slime'y, w 7:00 same mumie, 30 sekund, 5,5 moba na sekundę. **Golem** przychodzi w 3:00 (losowy: zwykły albo z mchem) i w 8:00 (zawsze ten drugi), a przez 20 sekund jest wtedy tylko 25% innych mobów. Po 10 minutach pory liczą się od nowa.
+- **Roje:** w 4:00 same slime'y, w 7:00 same mumie, 30 sekund, 5,5 moba na sekundę. **Golem** przychodzi w 3:00 (losowy: zwykły albo z mchem) i w 8:00 (zawsze ten drugi), a przez 20 sekund jest wtedy tylko 25% innych mobów. Po 10 minutach pory liczyłyby się od nowa, ale wtedy trwa już finał (niżej).
+- **Odliczanie i finał** (`WAVES.finale`, `MobSpawner.finale` i `growth`): zegar na górze ekranu odlicza od 10:00 do 0:00, przez ostatnie 30 sekund jest czerwony, a potem pokazuje, ile gracz już wytrzymał (`+0:12`). Od 10:00 przychodzą tylko mocne zjawy (`FinalGhost`): 3 na sekundę i co minutę o 40% początkowej liczby więcej, najwyżej 100 żywych naraz, ponad te moby, które już były. Co minutę mają o 30% więcej HP (oprócz zwykłego wzrostu), o 25% większe obrażenia i o 6% większą prędkość (najwyżej 1,6 raza), procent składany. Golemy, roje i zwykłe moby już nie przychodzą, golem, który czekał na miejsce, też nie, a stare moby zostają, ale nie przenoszą się bliżej gracza. Przywołajka Króla Kości dalej działa, bo uruchamia ją gracz, a jego atak dalej przyzywa szkielety. Nowy bieg zaczyna odliczanie od nowa. Gra wysyła porę finału graczom w atrybucie `FinaleAt` w Workspace (0 = zegar liczy w górę).
 - **Kilku graczy:** każdy następny to o 50% więcej mobów (`WAVES.perPlayer`), a nowy mob ma o 35% więcej HP (`healthPerPlayer`), golem i Król Kości o 100% (`bossHealthPerPlayer`), bo przychodzi ich tyle samo co przy jednym graczu. Razem wychodzi HP mobów na jednego gracza: 2 graczy 1,01, 3 graczy 1,13, 4 graczy 1,28 tego, co ma sam gracz, a do tego każdy zbiera mniej expa. Liczą się żywi gracze w chwili, gdy mob się pojawia. Dla jednego gracza nic się nie zmienia.
 
 - **Limit:** 250 mobów (`MAX_MOBOW`), w panelu admina 1-500. Pismo trudności i każdy następny gracz (o `perPlayer`) go podnoszą, ale najwyżej do 400 (`WAVES.mostWithDifficulty`).
