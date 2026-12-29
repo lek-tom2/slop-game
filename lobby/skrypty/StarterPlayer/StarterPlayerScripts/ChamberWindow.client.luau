@@ -1,6 +1,7 @@
 --!strict
 -- StarterPlayerScripts.ChamberWindow (place "Lobby"): the window of a chamber: how many players go, who is here, START NOW and LEAVE.
 -- It only shows what SSS.Lobby sends through RS.Chamber and sends clicks back.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -125,7 +126,10 @@ local function seconds()
 end
 local function show()
 	local s = state
-	gui.Enabled = s ~= nil
+	if gui.Enabled ~= (s ~= nil) then
+		gui.Enabled = s ~= nil
+		GuiService.TouchControlsEnabled = s == nil -- on a phone the jump button lies over START NOW, and nobody walks in a chamber
+	end
 	if not s then
 		return
 	end
