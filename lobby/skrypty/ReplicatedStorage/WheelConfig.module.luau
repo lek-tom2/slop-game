@@ -5,7 +5,7 @@
 return {
 	WAIT_SECONDS = 3 * 60 * 60, -- between two spins, counted by the server also when the player is away
 	STUDIO_WAIT_SECONDS = 20, -- in Studio, for tests
-	REACH = 24, -- studs from the wheel in which a player can spin it
+	REACH = 24, -- studs from the wheel; a window opened at the wheel closes when the player goes farther
 
 	-- in the order on the wheel, clockwise; chances in percent, together 100. gems = silver, on average 49.7.
 	PRIZES = {

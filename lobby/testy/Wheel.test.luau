@@ -318,7 +318,7 @@ test("the wheel stops with the won prize under the pointer", function()
 		end
 	end
 end)
-test("the server script: too far, a spin, too early, bad messages", function()
+test("the server script: a spin from far away, too early, bad messages", function()
 	local s = server()
 	local fromClient, received = signal(), {}
 	R.implementProperty("RemoteEvent", "OnServerEvent", function()
@@ -361,25 +361,22 @@ test("the server script: too far, a spin, too early, bad messages", function()
 		return root
 	end }
 	eq(p.attributes.Gems, 0)
-	fromClient:Fire(p, "spin")
-	eq(received[1].text, "COME CLOSER")
-	root.Position = R.Vector3.new(0, 3, 10)
 	fromClient:Fire(p, { "spin" })
 	fromClient:Fire(p, nil)
-	eq(#received, 1)
+	eq(#received, 0)
 	broken.delay = 0.05
 	for _ = 1, 20 do
 		fromClient:Fire(p, "spin") -- clicked many times
 	end
 	task.wait(0.3)
-	eq(#received, 2)
-	local gems = config.PRIZES[received[2].prize].gems
+	eq(#received, 1)
+	local gems = config.PRIZES[received[1].prize].gems
 	eq(p.attributes.Gems, gems)
 	eq(saved.User_5.gems, gems)
 	eq(p.attributes.NextSpin, clock + HOURS)
 	fromClient:Fire(p, "spin")
 	task.wait(0.2)
-	eq(received[3].text, "COME BACK LATER")
+	eq(received[2].text, "COME BACK LATER")
 	eq(saved.User_5.gems, gems)
 end)
 print(`{tests - failed} of {tests} wheel tests passed`)

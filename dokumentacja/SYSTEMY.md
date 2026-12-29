@@ -400,8 +400,8 @@ Stoi w lobby na niewidzialnym Parcie `workspace.Lobby.WheelSpot` (środek na poz
 | --- | --- |
 | `RS.WheelConfig` | Nagrody, szanse, 3 godziny czekania (w Studio 20 s), czas kręcenia. |
 | `RS.WheelMotion` | Obliczenia: losowanie, na jakim kącie koło staje, które pole jest pod wskaźnikiem. |
-| `SSS.Wheel` | Sprawdza odległość i czas, losuje i zapisuje nagrodę, dopiero potem mówi graczowi, co wygrał. |
-| `StarterPlayerScripts.WheelWindow` | Okno z szansami, kręcenie koła (każdy widzi tylko swoje) i licznik srebra. |
+| `SSS.Wheel` | Sprawdza czas (nie miejsce, bo koło otwiera też pasek u góry), losuje i zapisuje nagrodę, dopiero potem mówi graczowi, co wygrał. |
+| `StarterPlayerScripts.WheelWindow` | Okno z szansami, kręcenie koła (każdy widzi tylko swoje) i licznik srebra. Otwiera się przy kole albo gdy `Window` zmieni się na `Wheel`; otwarte przy kole zamyka się, gdy gracz odejdzie. |
 
 RemoteEvent `Wheel`: od gracza `"spin"`, do gracza numer nagrody albo nil i tekst. Ikonkę srebra rysuje `RS.SilverIcon`, wspólna dla lobby i gry. Atrybuty gracza `Gems` (srebro) i `NextSpin` są tylko do pokazywania. Kręcenie jest darmowe. Gdyby koło albo srebro wydawane na losowanie były za Robuxy, dochodzą zasady Robloxa o płatnych losowych przedmiotach.
 
