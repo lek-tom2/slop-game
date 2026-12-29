@@ -1,4 +1,4 @@
--- Builds the place file of the lobby: lune run lobby/zbuduj.luau [output.rbxl] [look of the wheel: fair, crystal or bone]   (lune 0.11, github.com/lune-org/lune)
+-- Builds the place file of the lobby: lune run lobby/zbuduj.luau [output.rbxl]   (lune 0.11, github.com/lune-org/lune)
 -- Open the file in Roblox Studio. The map is made by lobby/budowanie/LobbyMap.luau and the scripts come from lobby/skrypty. Piksele and
 -- Profile are taken from the scripts of the game, so both places have the same ones.
 local fs = require("@lune/fs")
@@ -21,7 +21,7 @@ map.Parent = workspace
 local wheel = luau.load(fs.readFile(HERE .. "lobby/budowanie/WheelModel.luau"), { debugName = "WheelModel" })()
 local spot = map:FindFirstChild("WheelSpot")
 local prizes = luau.load(fs.readFile(HERE .. "lobby/skrypty/ReplicatedStorage/WheelConfig.module.luau"), { debugName = "WheelConfig" })().PRIZES
-wheel.build(R, if spot then spot.CFrame else R.CFrame.new(0, 0, 21), process.args[2] or "crystal", prizes).Parent = workspace
+wheel.build(R, if spot then spot.CFrame else R.CFrame.new(0, 0, 21), prizes).Parent = workspace
 workspace.StreamingEnabled = false -- the lobby is small and SSS.Lobby and the players need all of it
 workspace.FallenPartsDestroyHeight = -120
 

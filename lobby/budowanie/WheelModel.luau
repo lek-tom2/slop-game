@@ -1,11 +1,12 @@
 -- lobby/budowanie/WheelModel: builds workspace.Wheel, the wheel of fortune, run by lobby/zbuduj.luau.
--- build(R, frame, look, prizes): frame = middle of the floor under the wheel, its LookVector points at the players.
+-- The owner chose this wooden one from three looks (29.12.2026).
+-- build(R, frame, prizes): frame = middle of the floor under the wheel, its LookVector points at the players.
 -- What the scripts need: Rotor with Hub (WheelWindow turns the Rotor around its Hub), Sign.Screen.Status and Hub.Prompt.
-local LOOKS = {}
+local wood -- the frame and the colors, below
 local RADIUS, HEIGHT = 6, 9.4 -- of the colored fields and of the hub over the floor
 local WIDTH = 16
 
-local function build(R, frame, look, prizes)
+local function build(R, frame, prizes)
 	local V, CF, RGB = R.Vector3.new, R.CFrame.new, R.Color3.fromRGB
 	local Angles, Instance, Enum = R.CFrame.Angles, R.Instance, R.Enum
 	local MATERIAL = {
@@ -62,7 +63,7 @@ local function build(R, frame, look, prizes)
 		l.Parent = part
 	end
 	local tools = { V = V, CF = CF, RGB = RGB, Angles = Angles, box = box, light = light, frame = frame, hub = frame * CF(0, HEIGHT, 0), R = RADIUS }
-	local style = LOOKS[look](tools)
+	local style = wood(tools)
 
 	-- everything that turns
 	local rotor = Instance.new("Model")
@@ -115,7 +116,7 @@ local function build(R, frame, look, prizes)
 	return model
 end
 
-LOOKS.fair = function(t)
+function wood(t)
 	local V, CF, RGB, box, f, hub = t.V, t.CF, t.RGB, t.box, t.frame, t.hub
 	local WOOD, GOLD = RGB(205, 160, 115), RGB(255, 225, 150)
 	box("Base", "wood", WOOD, V(WIDTH, 1, 5), f * CF(0, 0.5, 0))
@@ -145,64 +146,4 @@ LOOKS.fair = function(t)
 	}
 end
 
-LOOKS.crystal = function(t)
-	local V, CF, RGB, box, f, hub = t.V, t.CF, t.RGB, t.box, t.frame, t.hub
-	local STONE = RGB(215, 218, 240)
-	box("Base", "stone", STONE, V(14, 1, 6), f * CF(0, 0.5, 0))
-	box("Base", "stone", RGB(190, 192, 220), V(10, 1.2, 4.4), f * CF(0, 1.4, 0.4))
-	for i, c in { RGB(70, 200, 255), RGB(190, 105, 255) } do
-		local s = i * 2 - 3
-		for k, v in { { 7.2, 6, 1.7, 13, 0.1 }, { 8.3, 3, 1.2, 7, 0.28 }, { 5.7, 2.4, 1.1, 5, -0.12 } } do
-			local crystal = box("Crystal", "neon", c:Lerp(RGB(255, 255, 255), (k - 1) * 0.2), V(v[3], v[4], v[3]), f * CF(s * v[1], v[2], 1.4) * t.Angles(0, 0.78, -s * v[5]), { see = 0.12 })
-			if k == 1 then
-				t.light(crystal, c, 20, 1.4)
-			end
-		end
-	end
-	-- a ring of crystals behind the wheel, like rays
-	for i = 0, 15 do
-		local long = i % 2 == 0
-		box("Ray", "neon", if long then RGB(120, 220, 255) else RGB(215, 150, 255), V(0.8, if long then 3 else 1.9, 0.5), hub * t.Angles(0, 0, i * math.pi / 8) * CF(0, if long then 7.6 else 7.1, 0.9), { ghost = true, see = 0.1 })
-	end
-	box("Back", "stone", RGB(70, 66, 120), V(2, 8, 1), f * CF(0, 5.5, 1.6))
-	box("Pointer", "neon", RGB(255, 255, 255), V(1.3, 1.3, 0.7), hub * CF(0, 7.2, -0.6) * t.Angles(0, 0, 0.785), { ghost = true })
-	return {
-		material = "plain", hub = { "neon", RGB(235, 240, 255) }, rim = { "stone", STONE }, peg = { "neon", RGB(150, 230, 255) },
-		fields = { RGB(52, 60, 130), RGB(105, 70, 170), RGB(45, 105, 165), RGB(130, 62, 145) },
-		best = RGB(255, 205, 70), text = RGB(255, 255, 255), bestText = RGB(40, 30, 70),
-	}
-end
-
-LOOKS.bone = function(t)
-	local V, CF, RGB, box, f, hub = t.V, t.CF, t.RGB, t.box, t.frame, t.hub
-	local BONE, DARK = RGB(232, 224, 200), RGB(105, 102, 120)
-	box("Base", "stone", DARK, V(WIDTH, 1.2, 6), f * CF(0, 0.6, 0))
-	box("Base", "stone", RGB(85, 82, 100), V(12, 1, 4.4), f * CF(0, 1.6, 0.6))
-	for _, s in { -1, 1 } do
-		-- ribs that hold the wheel from both sides
-		for i, v in { { 7.6, 5, 0.12 }, { 8, 9.4, -0.1 }, { 7.1, 13.4, -0.45 }, { 4.9, 16.4, -1 } } do
-			box("Rib", "plain", BONE:Lerp(RGB(150, 140, 120), (i % 2) * 0.12), V(1.3 - i * 0.1, 4.8, 1.3 - i * 0.1), f * CF(s * v[1], v[2], 1) * t.Angles(0, 0, -s * v[3]))
-		end
-		box("Knuckle", "plain", BONE, V(1.9, 1.3, 1.9), f * CF(s * 7.4, 2.4, 1))
-		box("Brazier", "stone", DARK, V(1.8, 1.4, 1.8), f * CF(s * 7, 1.9, -2))
-		local flame = box("Flame", "neon", RGB(70, 230, 120), V(1.1, 1.5, 1.1), f * CF(s * 7, 3.2, -2), { ghost = true })
-		box("Flame", "neon", RGB(190, 255, 190), V(0.55, 1.1, 0.55), f * CF(s * 7, 4.3, -2), { ghost = true })
-		t.light(flame, RGB(70, 230, 120), 18, 1.6)
-	end
-	box("Back", "stone", DARK, V(2.4, 9, 1), f * CF(0, 5.5, 1.6))
-	-- the skull over the wheel; its tooth is the pointer
-	local skull = hub * CF(0, 8.7, -0.1)
-	box("Skull", "plain", BONE, V(3.4, 2.4, 2.4), skull * CF(0, 0.5, 0))
-	box("Jaw", "plain", RGB(215, 206, 182), V(2.2, 0.9, 1.9), skull * CF(0, -0.95, -0.1))
-	for _, s in { -1, 1 } do
-		box("Eye", "plain", RGB(25, 22, 35), V(0.9, 0.9, 0.2), skull * CF(s * 0.8, 0.3, -1.2), { ghost = true })
-		box("Pupil", "neon", RGB(70, 230, 120), V(0.4, 0.4, 0.2), skull * CF(s * 0.8, 0.25, -1.28), { ghost = true })
-	end
-	box("Pointer", "plain", RGB(255, 250, 235), V(0.9, 0.9, 0.7), hub * CF(0, 7.1, -0.7) * t.Angles(0, 0, 0.785), { ghost = true })
-	return {
-		material = "plain", hub = { "plain", BONE }, rim = { "plain", BONE }, peg = { "stone", RGB(150, 146, 165) },
-		fields = { RGB(58, 52, 78), RGB(128, 38, 46) }, best = RGB(60, 190, 100), text = RGB(240, 232, 210), bestText = RGB(20, 30, 25),
-	}
-end
-
-return { build = build, LOOKS = LOOKS }
+return { build = build }

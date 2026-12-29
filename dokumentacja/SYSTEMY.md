@@ -380,7 +380,7 @@ Testy, z głównego folderu: `lune run lobby/testy/Parties.test.luau` i `lune ru
 
 ### Koło fortuny
 
-Stoi w lobby na niewidzialnym Parcie `workspace.Lobby.WheelSpot` (środek na poziomie podłogi, przód do graczy). Bez niego staje w stałym miejscu z `zbuduj.luau`. Model buduje `lobby/budowanie/WheelModel.luau`, wygląd to drugi argument `zbuduj.luau`: `fair`, `crystal` albo `bone`.
+Stoi w lobby na niewidzialnym Parcie `workspace.Lobby.WheelSpot` (środek na poziomie podłogi, przód do graczy). Bez niego staje w stałym miejscu z `zbuduj.luau`. Model buduje `lobby/budowanie/WheelModel.luau`.
 
 | Skrypt | Rola |
 | --- | --- |
