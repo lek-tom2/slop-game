@@ -185,6 +185,8 @@ local function look()
 		camera.CFrame = rest * CFrame.new(aside + Vector3.new(0, 0, -far)) * CFrame.Angles(0, math.pi, 0)
 	end
 end
+-- One window at a time: the attribute Window of the player (only on this client) is the name of the open one. All windows of the lobby
+-- and its top bar use it.
 local function close()
 	if gui.Enabled then
 		gui.Enabled = false
@@ -192,12 +194,16 @@ local function close()
 		if camera then
 			camera.CameraType = Enum.CameraType.Custom
 		end
-		GuiService.TouchControlsEnabled = true
+		if player:GetAttribute("Window") == "Wheel" then
+			player:SetAttribute("Window", nil)
+			GuiService.TouchControlsEnabled = true
+		end
 		look()
 	end
 end
 local function open()
 	gui.Enabled = true
+	player:SetAttribute("Window", "Wheel")
 	GuiService.TouchControlsEnabled = false -- on a phone the jump button lies over CLOSE
 	note, won = nil, nil
 	look()
@@ -224,6 +230,14 @@ remote.OnClientEvent:Connect(function(prize: number?, text: string?)
 		note = text
 	end
 	show()
+end)
+player:GetAttributeChangedSignal("Window"):Connect(function()
+	local window = player:GetAttribute("Window")
+	if window == nil then
+		GuiService.TouchControlsEnabled = not gui.Enabled
+	elseif window ~= "Wheel" then
+		close() -- the other window may have hidden the touch controls for itself, so they come back when it closes
+	end
 end)
 player:GetAttributeChangedSignal("Gems"):Connect(show)
 player:GetAttributeChangedSignal("NextSpin"):Connect(show)
