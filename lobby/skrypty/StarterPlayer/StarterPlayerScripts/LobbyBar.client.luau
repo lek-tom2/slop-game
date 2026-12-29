@@ -38,17 +38,32 @@ local function add(name: string, color: Color3, size: Vector2, click: () -> ()):
 	left += size.X + GAP
 	return ribbon
 end
+local arrange: { (compact: boolean) -> () } = {}
 local function addWindow(name: string, color: Color3, works: boolean)
 	local ribbon = add(name, color, SQUARE, function()
 		player:SetAttribute("Window", name)
 	end)
 	ribbon.set(works)
-	BarIcons.draw(ribbon.gui, name, UDim2.fromOffset((SQUARE.X - ICON) / 2, 10), ICON)
-	Ui.shadowed(ribbon.gui, "Label", string.upper(name), 18, UDim2.fromOffset(0, 74), UDim2.new(1, 0, 0, 18))
+	local icon = BarIcons.draw(ribbon.gui, name, UDim2.new(), ICON)
+	local text, shadow = Ui.shadowed(ribbon.gui, "Label", string.upper(name), 18, UDim2.fromOffset(0, 74), UDim2.new(1, 0, 0, 18))
+	local tag: TextLabel? = nil
 	if not works then -- a piece of paper that hangs at the end of the ribbon
-		local tag = Ui.label(ribbon.gui, "Soon", "SOON", 18, Ui.INK, UDim2.fromOffset((SQUARE.X - 60) / 2, SQUARE.Y - Ui.TAIL + 2), UDim2.fromOffset(60, 22))
-		tag.BackgroundColor3, tag.BackgroundTransparency, tag.BorderSizePixel, tag.ZIndex = Ui.PAPER, 0, 0, 4
+		local paper = Ui.label(ribbon.gui, "Soon", "SOON", 18, Ui.INK, UDim2.new(), UDim2.new())
+		paper.BackgroundColor3, paper.BackgroundTransparency, paper.BorderSizePixel, paper.ZIndex = Ui.PAPER, 0, 0, 4
+		tag = paper
 	end
+	table.insert(arrange, function(compact) -- on a phone the name would be too small to read, so the picture takes its place
+		local size = if compact then 82 else ICON
+		icon.Size = UDim2.fromOffset(size, size)
+		icon.Position = UDim2.fromOffset((SQUARE.X - size) / 2, if compact then 8 else 10)
+		text.Visible, shadow.Visible = not compact, not compact
+		if tag then
+			local wide = if compact then 90 else 60
+			tag.TextSize = if compact then 30 else 18
+			tag.Size = UDim2.fromOffset(wide, if compact then 34 else 22)
+			tag.Position = UDim2.fromOffset((SQUARE.X - wide) / 2, SQUARE.Y - Ui.TAIL + 2)
+		end
+	end)
 end
 addWindow("Equipped", Ui.BLUE, open)
 addWindow("Upgrades", Ui.GREEN, open)
@@ -72,12 +87,15 @@ local function fit()
 	local side = math.min(middle - from, to - 210 * small - middle) - 10 -- the same on both sides, or PLAY would not be in the middle
 	local size = math.clamp(screen.Y / 720, 0.55, 1.25)
 	local beside = math.min(size, 2 * side / WIDTH)
-	if beside >= 0.42 then
+	if beside >= 0.36 then
 		scale.Scale = beside
 		bar.Position = UDim2.fromScale(0.5, 0)
 	else -- a narrow screen: below the buttons of Roblox and the counter
 		scale.Scale = math.min(size, (screen.X - 16) / WIDTH)
 		bar.Position = UDim2.new(0.5, 0, 0, math.round(GuiService:GetGuiInset().Y + 30 + 54 * small))
+	end
+	for _, f in arrange do
+		f(scale.Scale < 0.7)
 	end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
