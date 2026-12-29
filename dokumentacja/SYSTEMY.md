@@ -392,6 +392,42 @@ W miejscu gry jest `SSS.LobbyGate`: kto wejdzie na publiczny serwer gry, trafia 
 
 Testy, z głównego folderu: `lune run lobby/testy/Parties.test.luau`, `lune run lobby/testy/Lobby.test.luau` i `lune run lobby/testy/Walls.test.luau`.
 
+### Koło fortuny
+
+Stoi w lobby na niewidzialnym Parcie `workspace.Lobby.WheelSpot` (środek na poziomie podłogi, przód do graczy). Bez niego staje w stałym miejscu z `zbuduj.luau`. Model buduje `lobby/budowanie/WheelModel.luau`. Ma ok. 130 części, 18 studsów szerokości i 20 wysokości. Pola, liczby i monety to jeden SurfaceGui na `Rotor.Disc` (`Screen.Prize1`, `Prize2` itd.). Przyciski dotykowe wyłączone na czas okna wracają, gdy atrybut `Window` jest znowu pusty.
+
+| Skrypt | Rola |
+| --- | --- |
+| `RS.WheelConfig` | Nagrody, szanse, 3 godziny czekania (w Studio 20 s), czas kręcenia. |
+| `RS.WheelMotion` | Obliczenia: losowanie, na jakim kącie koło staje, które pole jest pod wskaźnikiem. |
+| `SSS.Wheel` | Sprawdza odległość i czas, losuje i zapisuje nagrodę, dopiero potem mówi graczowi, co wygrał. |
+| `StarterPlayerScripts.WheelWindow` | Okno z szansami, kręcenie koła (każdy widzi tylko swoje) i licznik srebra. |
+
+RemoteEvent `Wheel`: od gracza `"spin"`, do gracza numer nagrody albo nil i tekst. Ikonkę srebra rysuje `RS.SilverIcon`, wspólna dla lobby i gry. Atrybuty gracza `Gems` (srebro) i `NextSpin` są tylko do pokazywania. Kręcenie jest darmowe. Gdyby koło albo srebro wydawane na losowanie były za Robuxy, dochodzą zasady Robloxa o płatnych losowych przedmiotach.
+
+Test: `lune run lobby/testy/Wheel.test.luau`.
+
+## Zapis gracza (`SSS.Profile`)
+
+Jeden moduł dla lobby i gry (`zbuduj.luau` kopiuje go do lobby). Trzyma srebro (waluta premium, w grze SILVER, w kodzie i w zapisie nadal `gems`) i to, co gracz ma na stałe. Opis funkcji jest na początku pliku. DataStore `Profiles` (w Studio `ProfilesTest`), klucz `User_<id>`:
+
+```lua
+{
+	version = 1,
+	gems = 120,
+	spunAt = 1798507800, -- czas ostatniego kręcenia
+	owned = { weapon = { Katana = true }, skin = { ScytheGold = true }, class = { Knight = true } },
+	upgrades = { MaxHP = 3 }, -- poziomy
+	equipped = { class = "Knight", skin = { Scythe = "ScytheGold" } },
+	done = { ... }, -- numery ostatnich zmian, żeby powtórzona nie policzyła się dwa razy
+}
+```
+
+- Rzeczy startowych nie ma w zapisie: o nich decyduje konfiguracja sklepu, broni i klas.
+- Nieznane pola i id zostają nietknięte. Zapisu z inną `version` ta wersja gry nie czyta i nie rusza.
+- Każda zmiana to jedno `UpdateAsync`, które sprawdza i zmienia to, co jest zapisane w tej chwili. Dlatego nie ma blokady sesji: serwer nigdy nie zapisuje tego, co pamięta.
+- Gdy zapis się nie wczytał, `Profile.get` daje nil: wtedy nic nie sprzedawaj i dawaj tylko rzeczy startowe.
+
 ## Czego nie ma w repozytorium
 
 Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:
