@@ -99,8 +99,10 @@ return function(R)
 		text(s, "Status", "WALK IN", RGB(150, 235, 160), 0.71, 0.22)
 		into = root
 	end
+	-- players appear anywhere on the SpawnLocation, so it is small and at the back: from there the whole title can be seen
 	local function start(frame)
-		local p = box("Start", "stone", WHITE, V(14, 1, 14), frame, { class = "SpawnLocation" })
+		box("StartFloor", "stone", WHITE, V(14, 1, 14), frame)
+		local p = box("Start", "stone", WHITE, V(4, 1, 4), frame * CF(0, 0.02, 3), { class = "SpawnLocation" })
 		p.Neutral, p.Duration = true, 0
 		return p
 	end
@@ -415,7 +417,7 @@ return function(R)
 	end
 
 	local sky = { top = RGB(64, 140, 228), bottom = RGB(255, 226, 190), ambient = RGB(172, 166, 176), clock = 16, sun = RGB(255, 226, 180), far = 900 }
-	local PLASTER = { RGB(250, 236, 205), RGB(244, 216, 190), RGB(232, 236, 242), RGB(252, 228, 180) }
+	local PLASTER = { RGB(226, 208, 172), RGB(222, 190, 160), RGB(204, 208, 216), RGB(228, 198, 146) }
 	local BEAM = RGB(205, 145, 105)
 	local PETALS = { RGB(255, 95, 120), RGB(255, 215, 80), WHITE, RGB(190, 130, 255) }
 	local GLASS = RGB(255, 214, 120)
@@ -488,9 +490,9 @@ return function(R)
 		bit("Crown", "gold", RGB(255, 240, 170), V(0.55, 1.4, 0.55), Angles(0, i * pi / 2, 0) * CF(0, 17.4, 1))
 	end
 
-	start(CF(0, 0, 64))
+	start(CF(0, 0, 74))
 	for i = 0, 3 do -- a frame around the start
-		bit("StartEdge", "gold", RGB(255, 226, 150), V(15, 0.5, 0.8), CF(0, 0.32, 64) * Angles(0, i * pi / 2, 0) * CF(0, 0, 7.2))
+		bit("StartEdge", "gold", RGB(255, 226, 150), V(15, 0.5, 0.8), CF(0, 0.32, 74) * Angles(0, i * pi / 2, 0) * CF(0, 0, 7.2))
 	end
 	wheel(at(-84, 60))
 	shop(at(84, 60), COLORS[2])
@@ -857,17 +859,17 @@ return function(R)
 		end
 	end
 	do -- an arch over the way from the start; the clock and the houses can be seen under it
-		local f = CF(0, 0, 47)
+		local f = CF(0, 0, 44)
 		for _, s in { -1, 1 } do
-			box("Post", "wood", BEAM, V(1.4, 27, 1.4), f * CF(s * 18, 13.5, 0))
+			box("Post", "wood", BEAM, V(1.4, 24, 1.4), f * CF(s * 18, 12, 0))
 			box("Foot", "stone", RGB(236, 234, 244), V(3.4, 1.8, 3.4), f * CF(s * 18, 0.9, 0))
-			bit("Brace", "wood", BEAM, V(0.8, 5.4, 0.8), f * CF(s * 16.3, 19.8, 0) * Angles(0, 0, s * -0.8))
-			bit("Top", "gold", RGB(255, 226, 150), V(1.8, 1.8, 1.8), f * CF(s * 18, 28, 0) * Angles(0, 0.78, 0))
+			bit("Brace", "wood", BEAM, V(0.8, 5.4, 0.8), f * CF(s * 16.3, 16.9, 0) * Angles(0, 0, s * -0.8))
+			bit("Top", "gold", RGB(255, 226, 150), V(1.8, 1.8, 1.8), f * CF(s * 18, 25, 0) * Angles(0, 0.78, 0))
 		end
-		box("Beam", "wood", BEAM, V(39, 1, 1), f * CF(0, 21.4, 0))
-		box("Beam", "wood", BEAM, V(39, 1, 1), f * CF(0, 27, 0))
-		bit("Frame", "gold", RGB(255, 226, 150), V(33, 5.4, 0.9), f * CF(0, 24.2, 0))
-		local board = bit("Title", "plain", RGB(28, 32, 62), V(32, 4.6, 1.2), f * CF(0, 24.2, 0))
+		box("Beam", "wood", BEAM, V(39, 1, 1), f * CF(0, 18.5, 0))
+		box("Beam", "wood", BEAM, V(39, 1, 1), f * CF(0, 24.1, 0))
+		bit("Frame", "gold", RGB(255, 226, 150), V(33, 5.4, 0.9), f * CF(0, 21.3, 0))
+		local board = bit("Title", "plain", RGB(28, 32, 62), V(32, 4.6, 1.2), f * CF(0, 21.3, 0))
 		for _, face in { "Back", "Front" } do
 			local s = screen(board, face)
 			text(s, "Name", "CHOOSE A CHAMBER", RGB(255, 205, 50), 0.08, 0.5)
@@ -875,7 +877,7 @@ return function(R)
 		end
 	end
 	do -- a signpost at the start
-		local f = CF(-24, 0, 52)
+		local f = CF(-10, 0, 56)
 		box("Post", "wood", BEAM, V(0.9, 11, 0.9), f * CF(0, 5.5, 0))
 		round_("Foot", "stone", RGB(236, 234, 244), 1.8, 0.8, f * CF(0, 0.4, 0), 3)
 		bit("Top", "gold", RGB(255, 226, 150), V(1.3, 1.3, 1.3), f * CF(0, 11.3, 0) * Angles(0, 0.78, 0))
