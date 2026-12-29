@@ -49,6 +49,7 @@ Sprawdzone najwyżej w edytorze. Nie zakładaj, że działają:
 - [ ] liście drzew i krzaki bez kolizji: przechodzenie gracza i mobów, omijanie samych pni
 - [ ] kolorowe obwódki graczy (`PlayerColors`): przydzielanie kolorów sprawdzone w testach `Ataki`. Niesprawdzone: Play, wygląd, telefon (na najniższej jakości grafiki Roblox może ich nie rysować)
 - [ ] trudność zależna od liczby graczy: sprawdzone wzory w testach `MobSpawner`. Niesprawdzone: Play, czy 2, 3 i 4 graczy ma w sam raz, i płynność na telefonie przy 400 mobach
+- [ ] sumowanie trudności z pism wszystkich graczy: niesprawdzone w Play
 - [ ] gra z kilkoma graczami naraz: przy dwóch i więcej level i skrzynka jednego nie zatrzymują pozostałych, a kto wybiera, jest przez chwilę bezpieczny. Testy `Ataki` przeszły na udawanym świecie. Niesprawdzone: Play z dwoma graczami
 - [ ] przyciski SPAWN MOB w panelu admina
 - [ ] przycisk HITBOXES w panelu admina: w edytorze, na symulacji serwera i gracza, kształty zgadzają się z tym, co liczy serwer (trafienie bronią, dotyk, uderzenia golema, lecące żebro, mob wychodzący z ziemi), a przy 400 mobach liczba FPS się nie zmienia. Niesprawdzone: Play, telefon i kilku graczy
