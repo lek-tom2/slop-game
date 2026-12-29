@@ -360,7 +360,14 @@ Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `Shield
 
 ## Lobby (osobne miejsce)
 
-Folder `lobby/` to drugie miejsce tej samej gry na Robloksie. Plik miejsca robi `lune run lobby/zbuduj.luau Lobby.rbxl` (lune 0.11): mapa, tekstury, światło i skrypty, a `Piksele` bierze z gry. Mapę zmieniaj w `lobby/budowanie/LobbyMap.luau`. Niewidzialne `WheelSpot`, `ShopSpot` i `ClassSpot` w `workspace.Lobby` wskazują miejsca na koło fortuny, sklep i klasy (poziom podłogi, przód do graczy). Mapa ma około 9 tysięcy części; drobne szczegóły robi `bit` (bez kolizji i cienia). Na tych miejscach stoją modele zastępcze; wyłącza je `PLACEHOLDER` na górze `LobbyMap`. Góry dookoła robi `lobby/budowanie/Mountains.luau` kodem gry (`SSS.Mapa.Gory`), pomniejszone do 53%, więc zmiana gór w grze zmieni je też w lobby. Niewidzialna ściana (`InvisibleWall` w `LobbyMap`, wysoka na 220 studsów) zamyka cały rynek; po zmianie mapy uruchom `lune run lobby/testy/Walls.test.luau`, bo szuka w niej dziur.
+Folder `lobby/` to drugie miejsce tej samej gry na Robloksie: dziedziniec zamku. Start jest na schodach głównego budynku (południe). Naprzeciwko stoi brama z dwiema wieżami, a po jej bokach po 4 teleporty (w kodzie `Chamber1`-`Chamber8`). Na zachodzie są sklep i koło fortuny, na wschodzie trawnik na klasy postaci. Niewidzialne `WheelSpot`, `ShopSpot` i `ClassSpot` w `workspace.Lobby` wskazują te trzy miejsca (poziom podłogi, przód do graczy).
+
+Mapę robi `lobby/budowanie/LobbyMap.luau` z modeli gry: drzewa, krzaki, skały, trawa, mury, kwadratowe wieże, łuki, bronie, wazy i szkielet. Tych modeli nie ma w repozytorium, więc budowa ma dwa kroki:
+
+1. `lune run lobby/zbuduj.luau Lobby.rbxl` (lune 0.11) robi plik miejsca: tekstury, światło (`Light.luau`), góry, skrypty i mapę. `Piksele` bierze z gry. W miejscach modeli są tylko niewidzialne znaczniki z atrybutami `Model` i `Scale`.
+2. W Studio skopiuj z miejsca gry `Wzory`, `WeaponMeshes`, `VaseMeshes` i `Moby` do `ServerStorage.GameModels` i uruchom `lobby/budowanie/Studio.luau` (opis na górze pliku). Zbuduje mapę jeszcze raz, z modelami. Przed publikacją usuń `GameModels`.
+
+Własne kształty (okrągłe wieże, dachy, schody, stragan, chorągwie, światło w teleportach) są tylko tam, gdzie gra nie ma nic podobnego. Góry dookoła robi `lobby/budowanie/Mountains.luau` kodem gry (`SSS.Mapa.Gory`), pomniejszone do 40%, więc zmiana gór w grze zmieni je też w lobby. Niewidzialna ściana (`InvisibleWall` w `LobbyMap`, wysoka na 220 studsów) zamyka cały dziedziniec. Po zmianie mapy uruchom `lune run lobby/testy/Walls.test.luau`, bo szuka w niej dziur.
 
 | Skrypt | Rola |
 | --- | --- |
@@ -368,15 +375,16 @@ Folder `lobby/` to drugie miejsce tej samej gry na Robloksie. Plik miejsca robi 
 | `SSS.Parties` | Zasady komór: kto jest w środku, kto wybiera, kiedy komora rusza. Nie zna mapy ani sieci. |
 | `SSS.Lobby` | Wpuszcza gracza, który podejdzie do drzwi, przenosi go do środka, zmienia tablice i kolory, sprawdza wiadomości od graczy. |
 | `SSS.PartyTeleport` | Wysyła grupę razem na nowy zarezerwowany serwer (`ReservedServerId`). Ponawia z tym samym numerem, więc spóźniony trafia do swoich. |
-| `StarterPlayerScripts.ChamberWindow` | Okno komory: 1-4, gracze, odliczanie, START NOW i LEAVE. |
+| `StarterPlayerScripts.ChamberWindow` | Okno komory: 1-4, gracze, odliczanie, START NOW i LEAVE. Kto jest w środku, nie widzi światła w drzwiach. |
+| `StarterPlayerScripts.LobbyMotion` | Kręci światłem w teleportach (`Swirl`) i macha chorągwiami (`Flag`), tylko u gracza. |
 
-Kto wszedł do komory, wychodzi z niej tylko przez LEAVE, śmierć, koniec czasu na wybór albo teleport. Każdy gracz dostaje w `TeleportData` tabelę `{ partySize = 1..4 }`. Gra jej teraz nie czyta.
+Komora to w grze teleport: na tablicy i w oknie jest napis TELEPORT i jego numer. Kto wszedł do komory, wychodzi z niej tylko przez LEAVE, śmierć, koniec czasu na wybór albo teleport. Każdy gracz dostaje w `TeleportData` tabelę `{ partySize = 1..4 }`. Gra jej teraz nie czyta.
 
 W miejscu gry jest `SSS.LobbyGate`: kto wejdzie na publiczny serwer gry, trafia do lobby. Grupy z lobby są na serwerach zarezerwowanych, więc zostają. Potrzebuje numeru lobby w `LOBBY_PLACE`.
 
 **Podłączenie:** wgraj plik jako nowe miejsce w tej samej grze (File > Publish As, Add as a new place), wpisz numer lobby w `LobbyGate`, a numer gry w `LobbyConfig`, i opublikuj oba miejsca. Limit graczy miejsca gry ustaw na 4.
 
-Testy, z głównego folderu: `lune run lobby/testy/Parties.test.luau` i `lune run lobby/testy/Lobby.test.luau`.
+Testy, z głównego folderu: `lune run lobby/testy/Parties.test.luau`, `lune run lobby/testy/Lobby.test.luau` i `lune run lobby/testy/Walls.test.luau`.
 
 ## Czego nie ma w repozytorium
 
