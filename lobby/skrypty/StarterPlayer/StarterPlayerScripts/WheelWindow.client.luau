@@ -175,10 +175,10 @@ local function look()
 	counter.Position = if below then UDim2.new(0, 20, 1, -20) else UDim2.new(1, -20, 0, 20)
 	counterScale.Scale = math.clamp(math.min(size.X, size.Y) / 720, 0.6, 1)
 	if gui.Enabled then
-		-- the wheel has 19 studs with its frame; it fills the part of the screen that the window leaves
+		-- the wheel has 19 studs with its frame and 22 with the coin and the sign; it fills the part of the screen that the window leaves
 		local tall, wide = 2 * math.tan(math.rad(camera.FieldOfView) / 2), 0
 		wide = tall * size.X / size.Y
-		local far = if upright then math.max(19 / wide, 19 / (tall * 0.46)) else math.max(19 / tall, 19 / (wide * 0.52))
+		local far = if upright then math.max(19 / wide, 19 / (tall * 0.46)) else math.max(22 / tall, 19 / (wide * 0.52))
 		-- the hub is 9.4 studs over the floor, and the camera has to stay over it too
 		local aside = if upright then Vector3.new(0, math.max(-tall * far * 0.24, -8), 0) else Vector3.new(-wide * far * 0.22, 0, 0)
 		camera.CameraType = Enum.CameraType.Scriptable

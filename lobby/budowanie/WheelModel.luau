@@ -17,7 +17,7 @@ local function build(R, frame, prizes, silver)
 		gold = { "Metal", "ZlotoPixel", WHITE }, iron = { "Metal", "ZelazoPixel", RGB(205, 210, 228) },
 		brick = { "Brick", "RuinyPixel", RGB(235, 232, 236) }, brick2 = { "Brick", "RuinyPixel", RGB(200, 198, 206) },
 		nail = { "SmoothPlastic", "", RGB(240, 205, 110) }, red = { "SmoothPlastic", "", RGB(178, 42, 50) }, board = { "SmoothPlastic", "", RGB(28, 32, 62) },
-		fire = { "Neon", "", RGB(255, 196, 96) }, none = { "SmoothPlastic", "", WHITE },
+		fire = { "Neon", "", RGB(255, 140, 50) }, none = { "SmoothPlastic", "", WHITE },
 	}
 	local SMALL = { nail = true, iron = true, fire = true, none = true } -- without a shadow and collisions
 	local model = Instance.new("Model")
