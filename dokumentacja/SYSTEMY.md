@@ -393,6 +393,22 @@ RemoteEvent `Wheel`: od gracza `"spin"`, do gracza numer nagrody albo nil i teks
 
 Test: `lune run lobby/testy/Wheel.test.luau`.
 
+### Sklep
+
+Działa przy niewidzialnym Parcie `workspace.Lobby.ShopSpot`; stragan jest częścią mapy (`LobbyMap`).
+
+| Skrypt | Rola |
+| --- | --- |
+| `RS.ShopConfig` | Jedyne miejsce z listą towarów i cenami, wspólne dla lobby i gry. Cena 0: każdy to ma od startu. Usunięta linia: nie ma tego w sklepie i nic tego nie blokuje. `OPEN = false`: poza Studio nic nie można kupić. |
+| `SSS.Shop` | Sprawdza odległość, cenę i to, czy gracz może kupić; kupuje przez `Profile`. Stawia przycisk przy sklepie. |
+| `StarterPlayerScripts.ShopWindow` | Okno z zakładkami WEAPONS, UPGRADES i SKINS. Pusta lista w konfiguracji to brak zakładki. |
+
+RemoteEvent `Shop`: od gracza `"buy"` (`weapon` albo `skin` i id, `upgrade`, id i poziom) i `"equip"` (broń i skin albo nil), do gracza `"state"` z tym, co ma, i `"answer"` z nil albo powodem odmowy.
+
+**Gra jeszcze z tego nie korzysta:** żadna broń nie jest zablokowana, a ulepszenia i skiny nic nie dają w biegu. Zanim `OPEN` będzie `true`, gra musi pytać `ShopConfig.hasWeapon` przy losowaniu kart, dodawać ulepszenia w `PlayerStats` i kolorować bronie w `WeaponsView`.
+
+Test: `lune run lobby/testy/Shop.test.luau`.
+
 ## Zapis gracza (`SSS.Profile`)
 
 Jeden moduł dla lobby i gry (`zbuduj.luau` kopiuje go do lobby). Trzyma srebro (waluta premium, w grze SILVER, w kodzie i w zapisie nadal `gems`) i to, co gracz ma na stałe. Opis funkcji jest na początku pliku. DataStore `Profiles` (w Studio `ProfilesTest`), klucz `User_<id>`:

@@ -1,6 +1,6 @@
 -- Builds the place file of the lobby: lune run lobby/zbuduj.luau [output.rbxl]   (lune 0.11, github.com/lune-org/lune)
 -- Open the file in Roblox Studio. The map is made by lobby/budowanie/LobbyMap.luau and the scripts come from lobby/skrypty. Piksele,
--- SilverIcon and Profile are taken from the scripts of the game, so both places have the same ones.
+-- SilverIcon, GameIcons, ShopConfig and Profile are taken from the scripts of the game, so both places have the same ones.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -77,8 +77,9 @@ for folder, parent in {
 		script(HERE .. "lobby/skrypty/" .. folder .. "/" .. file, parent)
 	end
 end
-script(HERE .. "skrypty/ReplicatedStorage/Piksele.module.luau", service("ReplicatedStorage"))
-script(HERE .. "skrypty/ReplicatedStorage/SilverIcon.module.luau", service("ReplicatedStorage"))
+for _, name in { "Piksele", "SilverIcon", "GameIcons", "ShopConfig" } do
+	script(HERE .. "skrypty/ReplicatedStorage/" .. name .. ".module.luau", service("ReplicatedStorage"))
+end
 script(HERE .. "skrypty/ServerScriptService/Profile.module.luau", service("ServerScriptService"))
 
 fs.writeFile(output, R.serializePlace(game))
