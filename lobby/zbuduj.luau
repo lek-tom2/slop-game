@@ -1,6 +1,7 @@
 -- Builds the place file of the lobby: lune run lobby/zbuduj.luau [output.rbxl]   (lune 0.11, github.com/lune-org/lune)
--- Open the file in Roblox Studio. The map is made by lobby/budowanie/LobbyMap.luau and the scripts come from lobby/skrypty. Piksele is
--- taken from the scripts of the game, so both places have the same one.
+-- The map is made by lobby/budowanie/LobbyMap.luau and the scripts come from lobby/skrypty. Piksele is taken from the scripts of the
+-- game, so both places have the same one. The models of the game are not in the repository, so their places in this file are empty: open
+-- it in Roblox Studio and build the map again there with lobby/budowanie/Studio.luau.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -15,10 +16,15 @@ local function service(name)
 end
 local workspace = service("Workspace")
 local build = luau.load(fs.readFile(HERE .. "lobby/budowanie/LobbyMap.luau"), { debugName = "LobbyMap" })()
-local map, sky = build(R)
+local map = build(R)
 map.Parent = workspace
-local mountains, scale = luau.load(fs.readFile(HERE .. "lobby/budowanie/Mountains.luau"), { debugName = "Mountains" })()(
-	R, luau, fs.readFile(HERE .. "skrypty/ServerScriptService/Mapa/Gory.module.luau"))
+local gory = luau.load(fs.readFile(HERE .. "skrypty/ServerScriptService/Mapa/Gory.module.luau"), {
+	debugName = "Gory", environment = {
+		Instance = R.Instance, Vector3 = R.Vector3, CFrame = R.CFrame, Color3 = R.Color3, Enum = R.Enum, PhysicalProperties = R.PhysicalProperties,
+		math = math, table = table,
+	},
+})()
+local mountains, scale = luau.load(fs.readFile(HERE .. "lobby/budowanie/Mountains.luau"), { debugName = "Mountains" })()(R, gory)
 mountains.Parent = workspace
 workspace.StreamingEnabled = false -- the lobby is small and SSS.Lobby and the players need all of it
 workspace.FallenPartsDestroyHeight = -120
@@ -26,7 +32,8 @@ workspace.FallenPartsDestroyHeight = -120
 -- the same pixel textures as in the game (table in dokumentacja/SYSTEMY.md)
 for name, v in {
 	TrawaPixel = { "Grass", 108136778369740, 24 }, KamienPixel = { "Rock", 110222288632304, 24 }, SkalaPixel = { "Rock", 110222288632304, 9 },
-	DrewnoPixel = { "Wood", 138317124032494, 8 }, ZlotoPixel = { "Metal", 124744493643389, 8 },
+	DrewnoPixel = { "Wood", 138317124032494, 8 }, ZlotoPixel = { "Metal", 124744493643389, 8 }, ZelazoPixel = { "Metal", 88048461927597, 8 },
+	PedyPixel = { "LeafyGrass", 102784071057168, 8 },
 	KoraPixel = { "Wood", 110222288632304, 9 }, LisciePixel = { "LeafyGrass", 117946388884755, 14 }, RuinyPixel = { "Brick", 96261790282079, 8 },
 	GoryPixel = { "Cobblestone", 88048461927597, 64 * scale },
 } do
@@ -38,21 +45,7 @@ for name, v in {
 	m.Parent = service("MaterialService")
 end
 
-local lighting = service("Lighting")
-lighting.ClockTime = sky.clock
-lighting.Ambient = sky.ambient
-lighting.OutdoorAmbient = sky.ambient
-lighting.Technology = R.Enum.Technology.ShadowMap -- with the default, Studio converts an old light and changes the numbers below
-lighting.LightingStyle = R.Enum.LightingStyle.Soft
-lighting.Brightness = 1.8
-lighting.ExposureCompensation = 0
-lighting.GlobalShadows = true
-local air = R.Instance.new("Atmosphere")
-air.Density = 0.26
-air.Color = sky.bottom
-air.Decay = sky.top
-air.Haze = 1
-air.Parent = lighting
+luau.load(fs.readFile(HERE .. "lobby/budowanie/Light.luau"), { debugName = "Light" })()(R, service("Lighting"))
 
 local CLASS = { server = "Script", client = "LocalScript", module = "ModuleScript" }
 local function script(path, parent)
