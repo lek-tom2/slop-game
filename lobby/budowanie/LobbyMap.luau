@@ -78,7 +78,7 @@ return function(R)
 		model.Parent = chambers
 		into = model
 		build()
-		local door = box("Door", "neon", color, V(w, h, 0.4), f * CF(0, h / 2, 0), { see = 0.45, ghost = true })
+		local door = box("Door", "neon", color, V(w, h, 0.4), f * CF(0, h / 2, 0), { see = 0.7, ghost = true })
 		door.CanCollide = true
 		door:SetAttribute("Glow", true)
 		light(door, color, 18, 1.4)
@@ -138,7 +138,7 @@ return function(R)
 	end
 
 	-- islands in the clouds, a crystal chamber on each
-	local sky = { top = RGB(74, 66, 160), bottom = RGB(250, 170, 160), ambient = RGB(140, 128, 160), clock = 17.6 }
+	local sky = { top = RGB(74, 66, 160), bottom = RGB(250, 170, 160), ambient = RGB(172, 160, 188), clock = 16.3 }
 	local function island(x, y, z, r)
 		round_("Grass", "grass", RGB(255, 250, 235), r, 3, CF(x, y - 1.5, z), 3)
 		round_("Earth", "rock", WHITE, r * 0.92, 5, CF(x, y - 5.5, z), 3)

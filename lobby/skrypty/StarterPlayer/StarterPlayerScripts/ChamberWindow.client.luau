@@ -22,8 +22,6 @@ gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
-panel.AnchorPoint = Vector2.new(0.5, 1)
-panel.Position = UDim2.new(0.5, 0, 1, -20)
 panel.Size = UDim2.fromOffset(WIDTH, HEIGHT)
 panel.BorderSizePixel = 0
 panel.BackgroundColor3 = Piksele.PANEL
@@ -159,7 +157,11 @@ local function fit()
 	local camera = workspace.CurrentCamera
 	if camera then
 		local screen = camera.ViewportSize
-		scale.Scale = math.min(1, screen.Y * 0.6 / HEIGHT, (screen.X - 24) / WIDTH)
+		-- at the right side, so that the player in the middle can be seen; on an upright phone at the bottom
+		local upright = screen.X < screen.Y
+		panel.AnchorPoint = if upright then Vector2.new(0.5, 1) else Vector2.new(1, 0.5)
+		panel.Position = if upright then UDim2.new(0.5, 0, 1, -20) else UDim2.new(1, -20, 0.5, 0)
+		scale.Scale = math.min(1, screen.Y * 0.6 / HEIGHT, (if upright then screen.X - 24 else screen.X * 0.45) / WIDTH)
 	end
 end
 local function watch()
