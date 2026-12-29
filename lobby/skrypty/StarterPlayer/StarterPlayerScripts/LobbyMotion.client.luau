@@ -2,6 +2,9 @@
 -- StarterPlayerScripts.LobbyMotion (place "Lobby"): turns the light in the teleports and waves the flags. Only for the eyes: every client
 -- moves its own copies of these parts, the server knows nothing about it.
 local RunService = game:GetService("RunService")
+if not game:IsLoaded() then
+	game.Loaded:Wait() -- the parts below have to be here already
+end
 local lobby = workspace:WaitForChild("Lobby")
 local TURN, WAVE = 0.9, 3 -- radians per second
 

@@ -418,7 +418,8 @@ return function(R, models)
 	box("Hall", "brick", LIGHT, V(43.4, 1.4, 29.4), K * CF(0, 16.4, -14))
 	box("Hall", "brick", LIGHT, V(44, 1.6, 30), K * CF(0, 32.6, -14))
 	for _, s in { -1, 1 } do
-		box("Roof", "brick", ROOF, V(44, 19, 16), K * CF(0, 42.6, -14 + s * 8) * yaw(if s > 0 then 180 else 0), { class = "WedgePart" })
+		-- so steep that the sun behind the keep does not shine white on the side that the yard sees
+		box("Roof", "brick", ROOF, V(44, 23, 12), K * CF(0, 44.6, -14 + s * 6) * yaw(if s > 0 then 180 else 0), { class = "WedgePart" })
 		tower(K * CF(s * 25, -5, -3), 8, 44, { roof = 20, flag = 200, slits = { { s * 20, 15 }, { -s * 20, 29 }, { s * 20, 38 } } })
 		for _, x in { 7, 15 } do
 			window(K * CF(s * x, 24.6, 0.1), 3.4, 7)
@@ -509,7 +510,7 @@ return function(R, models)
 		local counter = 3.85
 		prop("Moby", "Szkielet", 1.15, shop * CF(0, 1.6, -4), V(3.7, 6.5, 3.6))
 		for _, x in { -13, 0, 13 } do
-			bit("Chain", "iron", IRON, V(0.2, 2.4, 0.2), shop * CF(x, 10.4, -6))
+			bit("Chain", "iron", IRON, V(0.2, 4.5, 0.2), shop * CF(x, 11.55, -6))
 			light(bit("Lamp", "neon", RGB(255, 168, 80), V(1, 1.2, 1), shop * CF(x, 8.8, -6)), FIRE, 16, 1.1)
 		end
 		prop("WeaponMeshes", "Scythe", 0.75, shop * CF(-15.6, 1.4, -11.4), V(11.8, 15.7, 1.5))
@@ -526,7 +527,7 @@ return function(R, models)
 		end
 		prop("WeaponMeshes", "Boulder", 1, shop * CF(17.6, 0.2, 4.4), V(4.1, 3.8, 4))
 	end
-	local wheel = CF(-97.7, 0, -37.1) * yaw(72.7)
+	local wheel = CF(-97.1, 0, -36.9) * yaw(72.7)
 	pave(wheel * CF(0, 0.02, 8), 6, 5, 3.6)
 	into = root
 	spot("Shop", shop * CF(0, 0.5, -0.6))
