@@ -13,6 +13,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - **Sklep ma dwie części: za srebro i za Robuxy** (właściciel, 29.12.2026). Za Robuxy mają być skiny i paczki srebra, ale na razie to tylko projekt: ceny właściciel ustali sam, a nic z tej części nie wchodzi do gry ani na Robloksa.
 - **Okno EQUIPPED** (właściciel, 29.12.2026): gracz wybiera, co ma założone. Że broń zdjęta nie wypada na kartach, a co najmniej 4 zostają, to odczytanie AI. Klasy dojdą, gdy będzie ich lista.
 - `SSS.Profile` nie ma blokady sesji, choć zasady zespołu jej wymagają (AI, 29.12.2026): każda zmiana sprawdza i zmienia aktualny zapis w jednym `UpdateAsync`, więc drugi serwer niczego nie nadpisze. Właściciel zgodził się na format zapisu 29.12.2026.
+- W lobby gracz biega szybciej niż w grze, a kamery nie da się daleko oddalić (właściciel, 29.12.2026). Liczby dobrało AI: 32 studsy na sekundę (w grze 16,7) i najwyżej 30 studsów od gracza.
 - Wokół lobby stoją takie same góry jak w grze, a niewidzialna ściana nie pozwala z niego wyjść (właściciel, 29.12.2026).
 - W komorze jest najwyżej 4 graczy, bo właściciel podał cztery kolory graczy. Resztę dobrało AI, można to zmieniać w `LobbyConfig`: 8 komór (to w `LobbyMap`), liczbę wybiera ten, kto wszedł pierwszy, 45 s na wybór, 20 s czekania na brakujących (potem jadą ci, którzy są), 3 s odliczania przy komplecie i przycisk START NOW.
 - **Jakość działania przed ozdobami**, chyba że prośba dotyczy wyglądu.

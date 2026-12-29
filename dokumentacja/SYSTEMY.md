@@ -371,7 +371,7 @@ Własne kształty (okrągłe wieże, dachy, schody, stragan, chorągwie, świat�
 
 | Skrypt | Rola |
 | --- | --- |
-| `RS.LobbyConfig` | Wszystkie liczby i `GAME_PLACE`, numer miejsca gry. Przy 0 komory działają, ale nikogo nie wysyłają. |
+| `RS.LobbyConfig` | Wszystkie liczby i `GAME_PLACE`, numer miejsca gry. Przy 0 komory działają, ale nikogo nie wysyłają. `WALK_SPEED` i `CAMERA_DISTANCE` (najdalsze oddalenie kamery) wpisuje do `StarterPlayer` dopiero `zbuduj.luau`. |
 | `SSS.Parties` | Zasady komór: kto jest w środku, kto wybiera, kiedy komora rusza. Nie zna mapy ani sieci. |
 | `SSS.Lobby` | Wpuszcza gracza, który podejdzie do drzwi, przenosi go do środka, zmienia tablice i kolory, sprawdza wiadomości od graczy. |
 | `SSS.PartyTeleport` | Wysyła grupę razem na nowy zarezerwowany serwer (`ReservedServerId`). Ponawia z tym samym numerem, więc spóźniony trafia do swoich. |
@@ -388,7 +388,7 @@ Testy, z głównego folderu: `lune run lobby/testy/Parties.test.luau`, `lune run
 
 ### Koło fortuny
 
-Stoi w lobby na niewidzialnym Parcie `workspace.Lobby.WheelSpot` (środek na poziomie podłogi, przód do graczy). Bez niego staje w stałym miejscu z `zbuduj.luau`. Model buduje `lobby/budowanie/WheelModel.luau`. Ma ok. 130 części, 18 studsów szerokości i 20 wysokości. Pola, liczby i monety to jeden SurfaceGui na `Rotor.Disc` (`Screen.Prize1`, `Prize2` itd.).
+Stoi w lobby na niewidzialnym Parcie `workspace.Lobby.WheelSpot` (środek na poziomie podłogi, przód do graczy). Bez niego staje w stałym miejscu z `zbuduj.luau`. Model buduje `lobby/budowanie/WheelModel.luau`. Ma ok. 130 części, 18 studsów szerokości i 20 wysokości. Pola, liczby i monety to jeden SurfaceGui na `Rotor.Disc` (`Screen.Prize1`, `Prize2` itd.). Okna lobby nie nachodzą na siebie: otwarte wpisuje swoją nazwę w lokalny atrybut gracza `Window` (koło: `Wheel`), przy zamknięciu ustawia `nil`, a zamyka się, gdy pojawi się inna nazwa.
 
 | Skrypt | Rola |
 | --- | --- |
