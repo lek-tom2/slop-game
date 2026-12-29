@@ -7,7 +7,7 @@ local R = require("@lune/roblox")
 local root = luau.load(fs.readFile("lobby/budowanie/LobbyMap.luau"), { debugName = "LobbyMap" })()(R)
 
 local HALF, TOP = 135, 60 -- studs; above the roofs the wall is the same up to its top
-local LIMIT = 112 -- behind the wall
+local LIMIT = 114 -- behind the wall
 local BODY = 0.6 -- the parts are this much thicker: a player is 1 stud thick, so does not fit in narrower holes
 local W = 2 * HALF + 1
 local solid = buffer.create(W * W * (TOP + 1))
@@ -40,7 +40,7 @@ for _, p in root:GetDescendants() do
 end
 
 local start = root:FindFirstChild("Start", true).CFrame.Position
-local queue = { index(math.round(start.X), 5, math.round(start.Z)) }
+local queue = { index(math.round(start.X), math.round(start.Y) + 4, math.round(start.Z)) }
 assert(buffer.readu8(solid, queue[1]) == 0, "the start is inside a part")
 buffer.writeu8(solid, queue[1], 2)
 local farthest, where = 0, ""

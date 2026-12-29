@@ -292,10 +292,12 @@ test("the wheel stops with the won prize under the pointer", function()
 		local rotor = wheel.Rotor
 		local rest = rotor.Hub.CFrame
 		local plates = {}
-		for _, part in rotor:GetChildren() do
-			if part.Name == "Prize" then
-				table.insert(plates, { gems = part.Screen.Silver.Text, at = rest:ToObjectSpace(part.CFrame) })
-			end
+		local disc = rotor.Disc
+		local ppu = disc.Screen.PixelsPerStud
+		for i = 1, #config.PRIZES do
+			local plate = disc.Screen["Prize" .. i] -- on the front of the disc: right is -X, down is -Y
+			local x, y = plate.Position.X.Offset / ppu - disc.Size.X / 2, disc.Size.Y / 2 - plate.Position.Y.Offset / ppu
+			table.insert(plates, { gems = plate.Silver.Text, at = rest:ToObjectSpace(disc.CFrame * R.CFrame.new(-x, y, 0)) })
 		end
 		eq(#plates, #config.PRIZES)
 		local angle = 0
