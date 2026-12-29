@@ -386,11 +386,11 @@ Kto wszedł pierwszy, wybiera też, kto może dojść. PUBLIC (na początku) to 
 
 W lobby otwarte jest najwyżej jedno okno. Jego nazwę trzyma atrybut `Window` gracza, ustawiany tylko u niego na komputerze: `Play`, `Wheel`, `Shop`, `Equipped`, `Upgrades` albo brak. Okno otwiera się na swoją nazwę, zamyka na inną, a przy własnym zamknięciu usuwa atrybut. Dopóki atrybut jest, pasek u góry się chowa.
 
-W miejscu gry jest `SSS.LobbyGate`: kto wejdzie na publiczny serwer gry, trafia do lobby. Grupy z lobby są na serwerach zarezerwowanych, więc zostają. Potrzebuje numeru lobby w `LOBBY_PLACE`.
+W miejscu gry jest `SSS.LobbyGate`: kto wejdzie na publiczny serwer gry, trafia do lobby. Grupy z lobby są na serwerach zarezerwowanych, więc zostają. Lobby znajduje sam: to drugie miejsce tej gry, które ma w nazwie „lobby”. Można też wpisać jego numer w `LOBBY_PLACE`, a `ON = false` wyłącza przenoszenie. Gdy lobby nie ma albo teleport trzy razy się nie uda, gracz zostaje w grze.
 
-**Podłączenie:** wgraj plik jako nowe miejsce w tej samej grze (File > Publish As, Add as a new place), wpisz numer lobby w `LobbyGate`, a numer gry w `LobbyConfig`, i opublikuj oba miejsca. Limit graczy miejsca gry ustaw na 4.
+**Podłączenie:** wgraj plik jako nowe miejsce „Lobby” w tej samej grze (File > Publish As, Add as a new place), wpisz numer gry w `LobbyConfig` i opublikuj oba miejsca.
 
-Testy, z głównego folderu: `lune run lobby/testy/Parties.test.luau`, `lune run lobby/testy/Lobby.test.luau` i `lune run lobby/testy/Walls.test.luau`.
+Testy, z głównego folderu: `lune run lobby/testy/Parties.test.luau`, `Lobby.test.luau`, `Walls.test.luau` i `Gate.test.luau` (`LobbyGate`).
 
 ## Czego nie ma w repozytorium
 
