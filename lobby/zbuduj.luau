@@ -65,6 +65,8 @@ local function script(path, parent)
 	s.Parent = parent
 end
 local PLAYER = service("StarterPlayer")
+local config = luau.load(fs.readFile(HERE .. "lobby/skrypty/ReplicatedStorage/LobbyConfig.module.luau"), { debugName = "LobbyConfig" })()
+PLAYER.CharacterWalkSpeed, PLAYER.CameraMaxZoomDistance = config.WALK_SPEED, config.CAMERA_DISTANCE
 local scripts = R.Instance.new("StarterPlayerScripts")
 scripts.Parent = PLAYER
 for folder, parent in {
