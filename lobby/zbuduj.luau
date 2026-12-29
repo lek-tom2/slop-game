@@ -25,6 +25,9 @@ local silver = luau.load(fs.readFile(HERE .. "skrypty/ReplicatedStorage/SilverIc
 local spot = map:FindFirstChild("WheelSpot")
 local prizes = luau.load(fs.readFile(HERE .. "lobby/skrypty/ReplicatedStorage/WheelConfig.module.luau"), { debugName = "WheelConfig" })().PRIZES
 wheel.build(R, if spot then spot.CFrame else R.CFrame.new(0, 0, 21), prizes, silver).Parent = workspace
+local mountains, scale = luau.load(fs.readFile(HERE .. "lobby/budowanie/Mountains.luau"), { debugName = "Mountains" })()(
+	R, luau, fs.readFile(HERE .. "skrypty/ServerScriptService/Mapa/Gory.module.luau"))
+mountains.Parent = workspace
 workspace.StreamingEnabled = false -- the lobby is small and SSS.Lobby and the players need all of it
 workspace.FallenPartsDestroyHeight = -120
 
@@ -33,6 +36,7 @@ for name, v in {
 	TrawaPixel = { "Grass", 108136778369740, 24 }, KamienPixel = { "Rock", 110222288632304, 24 }, SkalaPixel = { "Rock", 110222288632304, 9 },
 	DrewnoPixel = { "Wood", 138317124032494, 8 }, ZlotoPixel = { "Metal", 124744493643389, 8 },
 	KoraPixel = { "Wood", 110222288632304, 9 }, LisciePixel = { "LeafyGrass", 117946388884755, 14 }, RuinyPixel = { "Brick", 96261790282079, 8 },
+	GoryPixel = { "Cobblestone", 88048461927597, 64 * scale },
 } do
 	local m = R.Instance.new("MaterialVariant")
 	m.Name = name
@@ -82,4 +86,4 @@ script(HERE .. "skrypty/ReplicatedStorage/SilverIcon.module.luau", service("Repl
 script(HERE .. "skrypty/ServerScriptService/Profile.module.luau", service("ServerScriptService"))
 
 fs.writeFile(output, R.serializePlace(game))
-print(output, #map:GetDescendants() .. " objects")
+print(output, #map:GetDescendants() .. " objects", #mountains:GetDescendants() .. " in the mountains")
