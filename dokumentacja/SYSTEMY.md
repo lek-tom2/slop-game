@@ -360,7 +360,7 @@ Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `Shield
 
 ## Lobby (osobne miejsce)
 
-Folder `lobby/` to drugie miejsce tej samej gry na Robloksie. Plik miejsca robi `lune run lobby/zbuduj.luau Lobby.rbxl` (lune 0.11): mapa, tekstury, światło i skrypty, a `Piksele` bierze z gry. Mapę zmieniaj w `lobby/budowanie/LobbyMap.luau`. Niewidzialne `WheelSpot`, `ShopSpot` i `ClassSpot` w `workspace.Lobby` wskazują miejsca na koło fortuny, sklep i klasy (poziom podłogi, przód do graczy). Stoją tam modele zastępcze; wyłącza je `PLACEHOLDER` na górze `LobbyMap`.
+Folder `lobby/` to drugie miejsce tej samej gry na Robloksie. Plik miejsca robi `lune run lobby/zbuduj.luau Lobby.rbxl` (lune 0.11): mapa, tekstury, światło i skrypty, a `Piksele` bierze z gry. Mapę zmieniaj w `lobby/budowanie/LobbyMap.luau`. Niewidzialne `WheelSpot`, `ShopSpot` i `ClassSpot` w `workspace.Lobby` wskazują miejsca na koło fortuny, sklep i klasy (poziom podłogi, przód do graczy). Mapa ma około 9 tysięcy części; drobne szczegóły robi `bit` (bez kolizji i cienia). Na tych miejscach stoją modele zastępcze; wyłącza je `PLACEHOLDER` na górze `LobbyMap`.
 
 | Skrypt | Rola |
 | --- | --- |
