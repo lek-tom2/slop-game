@@ -63,7 +63,7 @@ local game_ = { GetService = function(_, name)
 end }
 local config = luau.load(fs.readFile("lobby/skrypty/ReplicatedStorage/LobbyConfig.module.luau"))()
 config.GAME_PLACE, config.CHOOSE_SECONDS, config.WAIT_SECONDS, config.FULL_SECONDS = 123, 1.2, 1, 0.6
-config.LEAVE_SECONDS, config.REENTER_SECONDS = 0.6, 0.3
+config.LEAVE_SECONDS, config.REENTER_SECONDS, config.FRIEND_SECONDS, config.TELL_SECONDS = 0.6, 0.3, 0.3, 0.3
 local env
 local loaded = { LobbyConfig = config }
 local fakeInstance = { new = function(class)
@@ -104,12 +104,17 @@ local cfg = R.Instance.new("ModuleScript")
 cfg.Name = "LobbyConfig"
 cfg.Parent = place:GetService("ReplicatedStorage")
 
+local friends = {} -- "1 2" = the players with these ids are friends
 local function player(name)
 	local root = { CFrame = R.CFrame.new(0, 4, 6), Name = "HumanoidRootPart" }
 	setmetatable(root, { __index = function(_, k)
 		return if k == "Position" then rawget(root, "CFrame").Position else nil
 	end })
 	local p = { DisplayName = name, UserId = #name, Parent = players, CharacterRemoving = signal() }
+	function p:IsFriendsWithAsync(id)
+		task.wait(0.05)
+		return friends[self.UserId .. " " .. id] or friends[id .. " " .. self.UserId] or false
+	end
 	p.Character = { FindFirstChild = function()
 		return root
 	end, PivotTo = function(_, cf)
@@ -134,7 +139,7 @@ local function last(p)
 	return nil
 end
 
-do
+local ok, problem = xpcall(function()
 	build(R).Parent = workspace
 	task.spawn(luau.load(fs.readFile(SSS .. "Lobby.server.luau"), { debugName = "Lobby", environment = env, injectGlobals = true }))
 	task.wait(0.2)
@@ -176,6 +181,54 @@ do
 	task.wait(0.6)
 	assert(select(2, last(b)) == "TELEPORT FAILED, TRY AGAIN" and screen.Count.Text == "0/4" and screen.Status.Text == "WALK IN")
 
+	-- PLAY: into the first free chamber, then the host chooses who may join
+	local d, e = player("Dddd"), player("Eeeee")
+	friends["2 3"] = true
+	fromClient:Fire(b, "play")
+	task.wait(0.05)
+	assert(inside(b, 1) and last(b).host and last(b).access == "Public")
+	fromClient:Fire(b, "play") -- does nothing for somebody who is in a chamber already
+	fromClient:Fire(d, "play")
+	task.wait(0.05)
+	assert(inside(b, 1) and inside(d, 2))
+	fromClient:Fire(d, "leave")
+	task.wait(0.4)
+	walk(d, 1) -- a stranger is inside before the choice
+	assert(inside(d, 1))
+	fromClient:Fire(b, "access", "Friends")
+	task.wait(0.15)
+	assert(not inside(d, 1) and last(d) == nil and select(2, last(d)) == "ONLY FRIENDS OF THE HOST CAN JOIN" and last(b).access == "Friends")
+	fromClient:Fire(b, "size", 3)
+	task.wait(0.05)
+	assert(string.find(chambers.Chamber1.Sign.Screen.Status.Text, "FRIENDS"))
+	walk(e, 1)
+	assert(not inside(e, 1) and select(2, last(e)) == "ONLY FRIENDS OF THE HOST CAN JOIN")
+	walk(c, 1)
+	assert(inside(c, 1) and #last(b).names == 2) -- a friend
+	fromClient:Fire(b, "access", "Private") -- the friend stays and they go at once
+	task.wait(0.15)
+	assert(inside(c, 1) and last(b).size == 2)
+	walk(e, 1)
+	assert(not inside(e, 1) and select(2, last(e)) == "THIS TELEPORT IS PRIVATE")
+	e.root.CFrame, d.root.CFrame = R.CFrame.new(0, 4, 6), R.CFrame.new(3, 4, 6)
+	task.wait(0.5)
+	assert(#teleports == 3 and #teleports[3].who == 2)
+	task.wait(0.8)
+	c.root.CFrame = R.CFrame.new(-3, 4, 6)
+	local many = {}
+	for i = 1, 9 do
+		many[i] = player("Player " .. i)
+		fromClient:Fire(many[i], "play")
+	end
+	task.wait(0.1)
+	for i = 1, 8 do
+		assert(inside(many[i], i), "PLAY " .. i)
+	end
+	assert(last(many[9]) == nil and select(2, last(many[9])) == "ALL TELEPORTS ARE BUSY")
+	for _, p in many do
+		gone(p)
+	end
+
 	teleportWorks = false
 	walk(c, 3)
 	fromClient:Fire(c, "size", 1)
@@ -193,5 +246,8 @@ do
 	task.wait(1.6)
 	assert(last(c) == nil and select(2, last(c)) == "TIME IS UP")
 	print("lobby test passed")
+end, debug.traceback)
+if not ok then
+	print(problem)
 end
-process.exit(0)
+process.exit(if ok then 0 else 1) -- the loop of the server never ends

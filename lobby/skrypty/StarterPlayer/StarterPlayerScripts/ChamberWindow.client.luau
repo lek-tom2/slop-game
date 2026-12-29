@@ -1,103 +1,61 @@
 --!strict
--- StarterPlayerScripts.ChamberWindow (place "Lobby"): the window of a chamber: how many players go, who is here, START NOW and LEAVE.
--- It only shows what SSS.Lobby sends through RS.Chamber and sends clicks back.
+-- StarterPlayerScripts.ChamberWindow (place "Lobby"): the window of a chamber: how many players go, who may join, who is here, START NOW
+-- and LEAVE. It only shows what SSS.Lobby sends through RS.Chamber and sends clicks back.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Piksele = require(RS:WaitForChild("Piksele")) :: any
+local Ui = require(RS:WaitForChild("LobbyUi")) :: any
 local remote = RS:WaitForChild("Chamber") :: RemoteEvent
+local player = Players.LocalPlayer
 
-type State = { chamber: number, names: { string }, host: boolean, size: number?, max: number, deadline: number?, leaving: boolean }
+type State = {
+	chamber: number, names: { string }, host: boolean, size: number?, max: number, access: string, deadline: number?, leaving: boolean,
+}
 
-local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 50), Color3.fromRGB(72, 168, 74), Color3.fromRGB(190, 54, 50)
-local BLUE, GREY, WHITE = Color3.fromRGB(62, 74, 140), Color3.fromRGB(58, 60, 78), Color3.new(1, 1, 1)
-local WIDTH, HEIGHT = 520, 316
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "ChamberWindow"
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+local WIDTH, HEIGHT = 520, 410
+local gui = Ui.screen("ChamberWindow", 11) -- over the counter of silver
 gui.Enabled = false
-gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+local panel, scale, title = Ui.panel(gui, "Panel", WIDTH, HEIGHT)
 
-local panel = Instance.new("Frame")
-panel.Name = "Panel"
-panel.Size = UDim2.fromOffset(WIDTH, HEIGHT)
-panel.BorderSizePixel = 0
-panel.BackgroundColor3 = Piksele.PANEL
-panel.Parent = gui
-Piksele.obrys(panel, Piksele.CIEMNY, 4)
-Piksele.wypuklosc(panel, 4)
-local scale = Instance.new("UIScale")
-scale.Parent = panel
-
-local function label(parent: Instance, name: string, size: number, color: Color3, position: UDim2, box: UDim2): TextLabel
-	local t = Instance.new("TextLabel")
-	t.Name = name
-	t.BackgroundTransparency = 1
-	t.FontFace = Piksele.CZCIONKA
-	t.Text = ""
-	t.TextSize = size
-	t.TextColor3 = color
-	t.Position = position
-	t.Size = box
-	t.ZIndex = 3
-	t.Parent = parent
-	return t
-end
-local function button(name: string, position: UDim2, size: UDim2, letters: number, click: () -> ()): (TextButton, TextLabel)
-	local b = Instance.new("TextButton")
-	b.Name = name
-	b.Text = ""
-	b.AutoButtonColor = true
-	b.BorderSizePixel = 0
-	b.Position = position
-	b.Size = size
-	b.ZIndex = 2
-	b.Parent = panel
-	Piksele.obrys(b, Piksele.CIEMNY, 4)
-	Piksele.wypuklosc(b, 4)
-	b.Activated:Connect(click)
-	return b, label(b, "Label", letters, WHITE, UDim2.new(), UDim2.fromScale(1, 1))
-end
-
-local title = label(panel, "Title", 32, GOLD, UDim2.fromOffset(0, 14), UDim2.new(1, 0, 0, 32))
-local question = label(panel, "Question", 24, WHITE, UDim2.fromOffset(0, 52), UDim2.new(1, 0, 0, 24))
-
-local sizes: { TextButton } = {}
-local GAP, SIDE = 16, 72
+local question = Ui.label(panel, "Question", "", 20, Ui.TEXT, UDim2.fromOffset(0, 74), UDim2.new(1, 0, 0, 20))
+local sizes: { any } = {}
+local GAP, SIDE = 16, 60
 local function makeSizes(max: number)
 	local from = (WIDTH - max * SIDE - (max - 1) * GAP) / 2
 	for n = #sizes + 1, max do
-		local b, text = button("Size" .. n, UDim2.fromOffset(from + (n - 1) * (SIDE + GAP), 86), UDim2.fromOffset(SIDE, SIDE), 40, function()
+		sizes[n] = Ui.button(panel, "Size" .. n, tostring(n), 32, UDim2.fromOffset(from + (n - 1) * (SIDE + GAP), 102), UDim2.fromOffset(SIDE, SIDE), function()
 			remote:FireServer("size", n)
 		end)
-		text.Text = tostring(n)
-		sizes[n] = b
 	end
 end
-local names = label(panel, "Names", 20, WHITE, UDim2.fromOffset(10, 168), UDim2.new(1, -20, 0, 44))
-local status = label(panel, "Status", 24, GOLD, UDim2.fromOffset(0, 216), UDim2.new(1, 0, 0, 24))
-local leave, leaveText = button("Leave", UDim2.fromOffset(20, 248), UDim2.fromOffset(230, 52), 24, function()
+Ui.label(panel, "Who", "WHO CAN JOIN?", 20, Ui.TEXT, UDim2.fromOffset(0, 178), UDim2.new(1, 0, 0, 20))
+local access: { [string]: any } = {}
+for i, name in { "Friends", "Private", "Public" } do
+	access[name] = Ui.button(panel, name, string.upper(name), 24, UDim2.fromOffset(20 + (i - 1) * 165, 206), UDim2.fromOffset(150, 48), function()
+		remote:FireServer("access", name)
+	end)
+end
+local names = Ui.label(panel, "Names", "", 20, Ui.SOFT, UDim2.fromOffset(10, 266), UDim2.new(1, -20, 0, 40))
+local status = Ui.label(panel, "Status", "", 24, Ui.TITLE, UDim2.fromOffset(0, 312), UDim2.new(1, 0, 0, 24))
+local BOTTOM = 344
+local leave = Ui.button(panel, "Leave", "LEAVE", 24, UDim2.fromOffset(20, BOTTOM), UDim2.fromOffset(232, 50), function()
 	remote:FireServer("leave")
 end)
-local start, startText = button("Start", UDim2.fromOffset(270, 248), UDim2.fromOffset(230, 52), 24, function()
+local start = Ui.button(panel, "Start", "START NOW", 24, UDim2.fromOffset(268, BOTTOM), UDim2.fromOffset(232, 50), function()
 	remote:FireServer("start")
 end)
-leave.BackgroundColor3, start.BackgroundColor3 = RED, GREEN
-leaveText.Text, startText.Text = "LEAVE", "START NOW"
+leave.set("danger")
+start.set("main")
 
 -- a short text in the middle, also when the window is closed ("TIME IS UP")
-local noteGui = Instance.new("ScreenGui")
-noteGui.Name = "ChamberNote"
-noteGui.ResetOnSpawn = false
-noteGui.Parent = gui.Parent
-local note = label(noteGui, "Note", 24, GOLD, UDim2.fromScale(0, 0.25), UDim2.new(1, 0, 0, 24))
+local note = Ui.label(Ui.screen("ChamberNote", 12), "Note", "", 24, Ui.TITLE, UDim2.fromScale(0.05, 0.25), UDim2.new(0.9, 0, 0, 80))
+note.TextWrapped = true
+note.TextYAlignment = Enum.TextYAlignment.Top
 note.Visible = false
 local edge = Instance.new("UIStroke")
 edge.Thickness = 3
-edge.Color = Piksele.CIEMNY
+edge.Color = Color3.fromRGB(12, 12, 20)
 edge.Parent = note
 local notes = 0
 local function say(text: string)
@@ -173,6 +131,11 @@ local function show()
 	if gui.Enabled ~= (s ~= nil) then
 		gui.Enabled = s ~= nil
 		GuiService.TouchControlsEnabled = s == nil -- on a phone the jump button lies over START NOW, and nobody walks in a chamber
+		if s then
+			player:SetAttribute("Window", "Play") -- closes the other windows and hides the top bar, see LobbyBar
+		elseif player:GetAttribute("Window") == "Play" then
+			player:SetAttribute("Window", nil)
+		end
 	end
 	look(if s then s.chamber else nil)
 	if not s then
@@ -181,16 +144,17 @@ local function show()
 	makeSizes(s.max)
 	title.Text = "TELEPORT " .. s.chamber
 	question.Text = if s.host then "HOW MANY PLAYERS?" else `{s.names[1]} IS THE HOST`
+	local mine = s.host and not s.leaving
 	for n, b in sizes do
-		local can = s.host and not s.leaving and n >= #s.names
-		b.Active, b.Interactable = can, can
-		b.BackgroundColor3 = if n == s.size then GOLD elseif can then BLUE else GREY;
-		(b :: any).Label.TextColor3 = if n == s.size then Piksele.CIEMNY elseif can then WHITE else Color3.fromRGB(130, 132, 150)
+		b.set(if n == s.size then "chosen" elseif mine and n >= #s.names and s.access ~= "Private" then "choice" else "off")
+	end
+	for name, b in access do
+		b.set(if name == s.access then "chosen" elseif mine then "choice" else "off")
 	end
 	names.Text = table.concat(s.names, ", ", 1, math.min(2, #s.names)) .. (if #s.names > 2 then ",\n" .. table.concat(s.names, ", ", 3) else "")
-	start.Visible = s.host and s.size ~= nil and #s.names < s.size and not s.leaving
-	leave.Visible = not s.leaving
-	leave.Position = UDim2.fromOffset(if start.Visible then 20 else (WIDTH - 230) / 2, 248)
+	start.gui.Visible = mine and s.size ~= nil and #s.names < s.size
+	leave.gui.Visible = not s.leaving
+	leave.gui.Position = UDim2.fromOffset(if start.gui.Visible then 20 else (WIDTH - 232) / 2, BOTTOM)
 	seconds()
 end
 remote.OnClientEvent:Connect(function(new: State?, text: string?)
@@ -201,7 +165,7 @@ remote.OnClientEvent:Connect(function(new: State?, text: string?)
 	end
 end)
 
--- never bigger than the screen; on a phone it takes at most 72% of the height, so the chamber can be seen
+-- never bigger than the screen, and the chamber can still be seen beside it
 local function fit()
 	local camera = workspace.CurrentCamera
 	if camera then
@@ -210,7 +174,9 @@ local function fit()
 		local upright = screen.X < screen.Y
 		panel.AnchorPoint = if upright then Vector2.new(0.5, 1) else Vector2.new(1, 0.5)
 		panel.Position = if upright then UDim2.new(0.5, 0, 1, -20) else UDim2.new(1, -20, 0.5, 0)
-		scale.Scale = math.min(1, screen.Y * 0.72 / HEIGHT, (if upright then screen.X - 24 else screen.X * 0.5) / WIDTH)
+		local free = screen.Y - GuiService:GetGuiInset().Y -- under the bar of Roblox
+		scale.Scale = math.min(1, (if upright then free * 0.6 else free - 20) / HEIGHT, (if upright then screen.X - 24 else screen.X * 0.5) / WIDTH)
+		note.TextSize = if math.min(screen.X, screen.Y) < 600 then 16 else 24
 		aim()
 	end
 end

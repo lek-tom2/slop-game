@@ -372,13 +372,19 @@ Własne kształty (okrągłe wieże, dachy, schody, stragan, chorągwie, świat�
 | Skrypt | Rola |
 | --- | --- |
 | `RS.LobbyConfig` | Wszystkie liczby i `GAME_PLACE`, numer miejsca gry. Przy 0 komory działają, ale nikogo nie wysyłają. `WALK_SPEED` i `CAMERA_DISTANCE` (najdalsze oddalenie kamery) wpisuje do `StarterPlayer` dopiero `zbuduj.luau`. |
-| `SSS.Parties` | Zasady komór: kto jest w środku, kto wybiera, kiedy komora rusza. Nie zna mapy ani sieci. |
+| `RS.LobbyUi` | Wygląd okien i przycisków lobby w jednym miejscu: `panel`, `button`, `label`. Przycisk dostaje znaczenie (`main`, `danger`, `choice`, `chosen`, `off`), a kolory i ramki są tylko tutaj. |
+| `SSS.Parties` | Zasady komór: kto jest w środku, kto wybiera, kto może dojść, kiedy komora rusza. Nie zna mapy ani sieci. |
 | `SSS.Lobby` | Wpuszcza gracza, który podejdzie do drzwi, przenosi go do środka, zmienia tablice i kolory, sprawdza wiadomości od graczy. |
 | `SSS.PartyTeleport` | Wysyła grupę razem na nowy zarezerwowany serwer (`ReservedServerId`). Ponawia z tym samym numerem, więc spóźniony trafia do swoich. |
-| `StarterPlayerScripts.ChamberWindow` | Okno komory: 1-4, gracze, odliczanie, START NOW i LEAVE. Kto jest w środku, nie widzi światła w drzwiach. |
+| `StarterPlayerScripts.ChamberWindow` | Okno komory: 1-4, FRIENDS, PRIVATE, PUBLIC, gracze, odliczanie, START NOW i LEAVE. Kto jest w środku, nie widzi światła w drzwiach. |
+| `StarterPlayerScripts.LobbyBar` | Pasek u góry ekranu: EQUIPPED, PLAY, SHOP, UPGRADES. PLAY prosi `SSS.Lobby` o pierwszą wolną komorę. Pozostałe są szare z napisem SOON, dopóki sklep jest zamknięty (`ShopConfig.OPEN`; w Studio działają od razu, gdy `ShopConfig` jest w miejscu). |
 | `StarterPlayerScripts.LobbyMotion` | Kręci światłem w teleportach (`Swirl`) i macha chorągwiami (`Flag`), tylko u gracza. |
 
 Komora to w grze teleport: na tablicy i w oknie jest napis TELEPORT i jego numer. Kto wszedł do komory, wychodzi z niej tylko przez LEAVE, śmierć, koniec czasu na wybór albo teleport. Każdy gracz dostaje w `TeleportData` tabelę `{ partySize = 1..4 }`. Gra jej teraz nie czyta.
+
+Kto wszedł pierwszy, wybiera też, kto może dojść. PUBLIC (na początku) to każdy, FRIENDS to tylko znajomi tego gracza z Robloksa, a PRIVATE to nikt więcej: komora rusza od razu z tymi, którzy są w środku. Po wyborze FRIENDS albo PRIVATE obcy, którzy już weszli, są wypuszczani. Gdy ten gracz wyjdzie z prywatnej komory, następny wybiera od nowa, a wchodzić mogą tylko jego znajomi. Znajomych sprawdza serwer (`Player:IsFriendsWithAsync`).
+
+W lobby otwarte jest najwyżej jedno okno. Jego nazwę trzyma atrybut `Window` gracza, ustawiany tylko u niego na komputerze: `Play`, `Wheel`, `Shop`, `Equipped`, `Upgrades` albo brak. Okno otwiera się na swoją nazwę, zamyka na inną, a przy własnym zamknięciu usuwa atrybut. Dopóki atrybut jest, pasek u góry się chowa.
 
 W miejscu gry jest `SSS.LobbyGate`: kto wejdzie na publiczny serwer gry, trafia do lobby. Grupy z lobby są na serwerach zarezerwowanych, więc zostają. Potrzebuje numeru lobby w `LOBBY_PLACE`.
 
