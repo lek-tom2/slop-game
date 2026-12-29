@@ -44,7 +44,7 @@ KONIEC
 if [ "$1" = Ataki ]; then
 	tr -d '\r' < testy/swiat.luau
 	for name in GolemConfig BoneKingConfig MovementConfig MobyWychodzenie GoldCoinsConfig TotemMotion BossSummonMotion; do module $name $RS/$name.module.luau; done
-	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Vases BossTotems BossSummonConfig BossSummon Balance; do module $name $SSS/$name.module.luau; done
+	for name in BalanceConfig PlayerStats PlayerShield Loot LootOdds PurchaseConfig Vases BossTotems BossSummonConfig BossSummon Balance PlayerColors; do module $name $SSS/$name.module.luau; done
 	module Ataki $SSS/Ataki.server.luau
 fi | sed 's/workspace:GetServerTimeNow()/os.clock()/' # the made-up workspace is a folder and has no clock
 if [ "$1" = MobSpawner ]; then

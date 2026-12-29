@@ -24,6 +24,7 @@ local BossTotems = require(script.Parent:WaitForChild("BossTotems"))
 local BossSummon = require(script.Parent:WaitForChild("BossSummon"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 local PurchaseConfig = require(script.Parent:WaitForChild("PurchaseConfig"))
+require(script.Parent:WaitForChild("PlayerColors")).start() -- colored outlines around the players
 
 -- liczby gracza, leveli, kart, przedmiotów i skrzyń; czytane na bieżąco, bo panel balansu (SSS.Balance) zmienia je w trakcie gry
 local BalanceConfig = require(script.Parent:WaitForChild("BalanceConfig"))
