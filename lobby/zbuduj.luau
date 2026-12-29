@@ -24,7 +24,7 @@ workspace.FallenPartsDestroyHeight = -120
 for name, v in {
 	TrawaPixel = { "Grass", 108136778369740, 24 }, KamienPixel = { "Rock", 110222288632304, 24 }, SkalaPixel = { "Rock", 110222288632304, 9 },
 	DrewnoPixel = { "Wood", 138317124032494, 8 }, ZlotoPixel = { "Metal", 124744493643389, 8 },
-	KoraPixel = { "Wood", 110222288632304, 9 }, PedyPixel = { "LeafyGrass", 102784071057168, 8 },
+	KoraPixel = { "Wood", 110222288632304, 9 }, LisciePixel = { "LeafyGrass", 117946388884755, 14 }, RuinyPixel = { "Brick", 96261790282079, 8 },
 } do
 	local m = R.Instance.new("MaterialVariant")
 	m.Name = name
