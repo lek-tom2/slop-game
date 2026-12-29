@@ -166,10 +166,10 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Wszystkie liczby walki dobrało AI i można je zmieniać (`FIGHT` w `BoneKingConfig`): 600 HP (trzy golemy), rosnące z czasem jak u innych, dotyk 10, cięcie mieczem 35 w łuku 130° do 35 studsów, uderzenie dłonią 40 w kole 15 studsów, przyzwanie 5 szkieletów najwyżej co 20 s, 2-3 s przerwy między atakami, 75 expa i 75 złota.
 - AI dobrało też: przed ciosem widać czerwone pole, uderzenie dłonią da się przeskoczyć, a cięcia nie. Król wstaje 5,2 s i w tym czasie nie atakuje, ale można go już bić. Zostawia darmową skrzynkę.
 - Gdy ktoś stoi za bossem, boss wiruje z mieczem wokół siebie. Boss ma pasek zdrowia mniej więcej na środku ekranu (właściciel, 29.12.2026). Pasek stoi na środku w poziomie, pod górnym paskiem, żeby nie zasłaniać walki.
-- Dźwięki bossa mają być gotowymi, prawdziwymi nagraniami, nie robione przez nas (właściciel, 29.12.2026). Do wyboru numerów miejsca na dźwięki są puste (`BoneKingSounds`).
+- Dźwięki bossa mają być gotowymi, prawdziwymi nagraniami, nie robione przez nas (właściciel, 29.12.2026). Wybrane tego samego dnia: ryk przy wyjściu z ziemi 9113980319, pełzanie 9113845661, miecz 9125959352, uderzenie 9114221264, przyzwanie 9114228524, trafienie 9120490790, śmierć 9120928067 (biblioteka Robloxa, ProSoundEffects). Nowe ataki używają tych samych nagrań, a głośność dobrało AI.
 - Liczby wirowania dobrało AI: ktoś żywy stoi 0,3 s dalej niż 100° od przodu i do 28 studsów, potem 0,8 s ostrzeżenia, 3 obroty po 0,65 s, 15 obrażeń najwyżej raz na obrót, skok nie ratuje, następne najwcześniej 8 s po końcu.
 - Z pokazanych pomysłów na nowe ataki bossa wchodzą dwa: fala kości i atak spod ziemi (właściciel, 29.12.2026).
-- Liczby nowych ataków dobrało AI. Fala kości: 35 obrażeń, pas 13 × 45 studsów od 22 studsów przed bossem, 1,2 s ostrzeżenia, potem biegnie 55 studsów na sekundę, zaczyna się przy graczu oddalonym o 24-62 studsy. Atak spod ziemi: 40 obrażeń, koło o promieniu 12, 1,05 s ostrzeżenia, przy 35-110 studsach. Skok nie ratuje przed żadnym, trzeba zejść z czerwonego pola.
+- Liczby nowych ataków dobrało AI. Fala kości: 35 obrażeń, pas 13 × 45 studsów od 22 studsów przed bossem, 1,2 s ostrzeżenia, potem biegnie 55 studsów na sekundę, zaczyna się przy graczu oddalonym o 24-62 studsy. Atak spod ziemi: 40 obrażeń, koło o promieniu 12, 1,05 s ostrzeżenia, przy 32-110 studsach. Skok nie ratuje przed żadnym, trzeba zejść z czerwonego pola.
 
 ## Przywołajka bossa
 

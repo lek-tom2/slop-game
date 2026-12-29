@@ -34,6 +34,7 @@ local folder = Instance.new("Folder")
 folder.Name = "BoneKings"
 folder.Parent = workspace
 Spikes.load(folder)
+task.spawn(Sounds.load)
 
 type Move = { clip: string, start: number, rate: number, place: Vector3? }
 type King = {
@@ -314,7 +315,6 @@ moves.OnClientEvent:Connect(function(id: number, clip: string, start: number, ra
 		king.dead = true
 		byId[id] = nil
 		king.flash.Enabled = false
-		Sounds.play("Death", king.view.parts[1])
 		change(king, clip, workspace:GetServerTimeNow() - C.VIEW_DELAY, 1, true)
 	else
 		table.insert(king.waiting, { clip = clip, start = start, rate = rate, place = place })
@@ -346,7 +346,6 @@ local function draw(king: King, now: number, dt: number)
 		end
 		if passed(king, t, DIVE.hit - 0.1) then
 			Spikes.burst(king.ground.Position, 9 * king.scale)
-			Sounds.play("DiveOut", king.view.parts[1])
 		end
 	end
 	if king.clip == "Slam" and passed(king, t, SLAM.hit) then
@@ -358,14 +357,9 @@ local function draw(king: King, now: number, dt: number)
 			Sounds.play("Crawl", king.view.parts[1])
 		end
 	end
-	local sound = Sounds.SOUNDS[king.clip]
-	if sound and sound.at and passed(king, t, sound.at) then
-		Sounds.play(king.clip, king.view.parts[1])
-	elseif king.clip == "Spin" then
-		for i = 0, Config.SPIN.turns - 1 do
-			if passed(king, t, Config.SPIN.from + i * Config.SPIN.turn) then
-				Sounds.play("Spin", king.view.parts[1])
-			end
+	for _, name in Sounds.CLIPS[king.clip] or {} do
+		if passed(king, t, Sounds.SOUNDS[name].at :: number) then
+			Sounds.play(name, king.view.parts[1])
 		end
 	end
 	king.seen = t

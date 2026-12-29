@@ -84,7 +84,7 @@ return {
 			-- can hit him, he touches nobody, and he goes through rocks and walls; at `arrive` he is there. At `lock` the place is chosen, and it does not change any more.
 			-- Not chosen when there is no free flat place next to the player.
 			{
-				name = "UNDERGROUND ATTACK", clip = "Dive", damage = 40, from = 35, to = 110,
+				name = "UNDERGROUND ATTACK", clip = "Dive", damage = 40, from = 32, to = 110,
 				radius = 12, over = 14, -- a jump does not save
 				dive = 1.3, arrive = 2.55, rise = 2.95,
 				show = 1.9, lock = 1.9, hit = 2.95, finish = 4.4, rest = { 2, 3 },
