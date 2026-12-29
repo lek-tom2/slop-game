@@ -57,14 +57,22 @@ test("when the time is up, those who came go", function(p)
 	run(p, 0.7)
 	assert(#trips[1].members == 2)
 end)
-test("START NOW: only the host and only after the choice", function(p)
+test("START: only the host, and it does not wait for more players", function(p)
 	p:enter("a", 1)
 	p:enter("b", 1)
-	assert(not p:startNow("a"))
 	p:choose("a", 4)
 	assert(not p:startNow("b") and p:startNow("a"))
 	run(p, 3.2)
 	assert(#trips == 1)
+end)
+test("START without a chosen number: those who are inside go", function(p)
+	p:enter("a", 1)
+	p:enter("b", 1)
+	assert(not p:startNow("b") and p:startNow("a") and p.chambers[1].size == 2)
+	assert(not p:enter("c", 1)) -- full now
+	run(p, 3.2)
+	assert(#trips == 1 and #trips[1].members == 2)
+	assert(not p:startNow("a")) -- leaving already
 end)
 test("bad sizes from a client", function(p)
 	p:enter("a", 1)
@@ -123,6 +131,75 @@ end)
 test("one player in one chamber, wrong numbers of chambers", function(p)
 	assert(p:enter("a", 1) and not p:enter("a", 2) and not p:enter("b", 9))
 end)
+test("FRIENDS: only friends of the host come in", function(p)
+	p:enter("a", 1)
+	assert(p.chambers[1].access == "Public" and p:setAccess("a", "Friends"))
+	assert(not p:enter("b", 1) and not p:enter("b", 1, false) and p:enter("b", 1, true))
+	p:choose("a", 3)
+	assert(p:leave("a") and p.chambers[1].access == "Friends" and p.chambers[1].size == 3) -- b is the host now
+	assert(not p:enter("c", 1) and p:enter("c", 1, true))
+	p:leave("b")
+	p:leave("c")
+	assert(p.chambers[1].access == "Public" and p:enter("d", 1))
+end)
+test("PRIVATE: closed for everybody and goes at once", function(p)
+	p:enter("a", 1)
+	assert(p:setAccess("a", "Private") and p:isFull(p.chambers[1]))
+	assert(not p:enter("b", 1) and not p:enter("b", 1, true) and not p:choose("a", 4))
+	run(p, 3.2)
+	assert(#trips == 1 and #trips[1].members == 1)
+	assert(not p:setAccess("a", "Public")) -- too late
+end)
+test("PRIVATE with friends inside: all of them go, and it does not wait for somebody who leaves", function(p)
+	p:enter("a", 1)
+	p:choose("a", 4)
+	p:enter("b", 1)
+	p:enter("c", 1)
+	p:setAccess("a", "Private")
+	run(p, 1)
+	assert(p.chambers[1].size == 3 and p:leave("c") and p.chambers[1].size == 2)
+	run(p, 3.2)
+	assert(#trips == 1 and #trips[1].members == 2)
+end)
+test("back from PRIVATE: the host chooses again with the whole time", function(p)
+	p:enter("a", 1)
+	p:setAccess("a", "Private")
+	run(p, 2)
+	assert(p:setAccess("a", "Public") and not p.chambers[1].size)
+	run(p, 40)
+	assert(#trips == 0 and p:enter("b", 1) and p:choose("a", 2))
+	run(p, 3.2)
+	assert(#trips == 1)
+end)
+test("the host of a private chamber leaves: the next one chooses, strangers stay outside", function(p)
+	p:enter("a", 1)
+	p:enter("b", 1)
+	p:setAccess("a", "Private")
+	p:leave("a")
+	local c = p.chambers[1]
+	assert(c.access == "Friends" and not c.size and not p:enter("c", 1))
+	run(p, 40)
+	assert(#trips == 0 and p:setAccess("b", "Private"))
+end)
+test("failed teleport of a private chamber: strangers stay outside", function(p)
+	p:enter("a", 1)
+	p:setAccess("a", "Private")
+	run(p, 3.2)
+	p:fail(p.chambers[1])
+	assert(p.chambers[1].access == "Friends" and not p.chambers[1].size and not p:enter("b", 1))
+	run(p, 2)
+	assert(#trips == 1 and p:setAccess("a", "Private"))
+	run(p, 3.2)
+	assert(#trips == 2)
+end)
+test("bad choices of who may join", function(p)
+	p:enter("a", 1)
+	p:enter("b", 1)
+	for _, bad in { 0, 1, true, "public", "", {}, 0 / 0, "Public" } do
+		assert(not p:setAccess("a", bad), tostring(bad))
+	end
+	assert(not p:setAccess("a", nil) and not p:setAccess("b", "Friends") and not p:setAccess("nobody", "Friends"))
+end)
 test("20 000 random actions keep the rules", function(p)
 	local random = 5
 	local function r(n)
@@ -131,17 +208,23 @@ test("20 000 random actions keep the rules", function(p)
 	end
 	local people = { "a", "b", "c", "d", "e", "f", "g", "h", "i" }
 	for _ = 1, 20000 do
-		local who, what = people[r(9)], r(8)
-		if what <= 3 then
-			p:enter(who, r(3))
-		elseif what == 4 then
-			p:choose(who, r(6) - 1)
+		local who, what = people[r(9)], r(10)
+		if what <= 4 then
+			local chamber, friend = p.chambers[r(3)], r(2) == 1
+			local access, inside = chamber.access, #chamber.members
+			if p:enter(who, chamber.id, friend) then
+				assert(inside == 0 or access == "Public" or access == "Friends" and friend)
+			end
 		elseif what == 5 then
-			p:startNow(who)
+			p:choose(who, r(6) - 1)
 		elseif what == 6 then
-			p:leave(who, r(2) == 1)
+			p:startNow(who)
 		elseif what == 7 then
+			p:leave(who, r(2) == 1)
+		elseif what == 8 then
 			p:fail(p.chambers[r(3)])
+		elseif what == 9 then
+			p:setAccess(who, ({ "Public", "Friends", "Private" })[r(3)])
 		end
 		time += 0.5
 		p:step()
@@ -149,7 +232,8 @@ test("20 000 random actions keep the rules", function(p)
 		for _, c in p.chambers do
 			seen += #c.members
 			assert(#c.members <= (c.size or 4))
-			assert(#c.members > 0 or not c.size and not c.deadline and not c.leaving)
+			assert(#c.members > 0 or not c.size and not c.deadline and not c.leaving and c.access == "Public")
+			assert(c.access ~= "Private" or c.leaving or c.size == #c.members)
 			assert(#c.members == 0 or c.leaving or c.deadline)
 			for _, m in c.members do
 				assert(p.of[m] == c)

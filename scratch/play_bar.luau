@@ -18,13 +18,24 @@ local function describe(name, box)
 	for _, b in g[box]:GetChildren() do
 		if b:IsA("TextButton") and b.Visible then
 			local at = b.AbsolutePosition + b.AbsoluteSize / 2
-			table.insert(out, string.format("  %-9s %s, color %s, middle at %d, %d of the gui, %d x %d", b.Name, if b.Interactable then "works" else "off", b.BackgroundColor3:ToHex(), at.X, at.Y, b.AbsoluteSize.X, b.AbsoluteSize.Y))
+			table.insert(out, string.format("  %-9s %s, kind %s, middle at %.1f, %.1f of the gui, %d x %d", b.Name, if b.Interactable then "works" else "off", tostring(b:GetAttribute("Kind")), at.X, at.Y, b.AbsoluteSize.X, b.AbsoluteSize.Y))
 		elseif b:IsA("TextLabel") and b.Text ~= "" then
 			table.insert(out, "  text " .. b.Name .. ": " .. b.Text)
 		end
 	end
 end
 describe("LobbyBar", "Bar")
+do -- the bar against the edges of the screen, the buttons of Roblox and the counter of silver
+	local bar, free = gui:FindFirstChild("LobbyBar"), game:GetService("GuiService").TopbarInset
+	local counter = gui:FindFirstChild("Silver") and gui.Silver:FindFirstChild("Counter")
+	if bar then
+		local b = bar.Bar
+		table.insert(out, string.format("  screen %d x %d from %d, %d; middle %.1f; bar %d to %d, scale %.3f, top %d; free of Roblox %d to %d, down to %d; counter from %s",
+			bar.AbsoluteSize.X, bar.AbsoluteSize.Y, bar.AbsolutePosition.X, bar.AbsolutePosition.Y, bar.AbsolutePosition.X + bar.AbsoluteSize.X / 2,
+			b.AbsolutePosition.X, b.AbsolutePosition.X + b.AbsoluteSize.X, b.UIScale.Scale, b.AbsolutePosition.Y, free.Min.X, free.Max.X, free.Max.Y,
+			if counter then tostring(counter.AbsolutePosition) else "none"))
+	end
+end
 describe("ChamberWindow", "Panel")
 local note = gui:FindFirstChild("ChamberNote")
 if note and note.Note.Visible then
