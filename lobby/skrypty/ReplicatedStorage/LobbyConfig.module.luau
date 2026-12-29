@@ -16,4 +16,6 @@ return {
 
 	DOOR_DEPTH = 2.5, -- studs in front of the door in which a player goes in
 	REENTER_SECONDS = 1.5, -- after coming out, so that nobody falls back in at once
+	FRIEND_SECONDS = 5, -- how long the answer "is this a friend of the host" is kept for somebody standing at the door
+	TELL_SECONDS = 4, -- between two texts like "THIS TELEPORT IS PRIVATE" for one player
 }
