@@ -1,12 +1,13 @@
 --!strict
 -- ServerScriptService.BoneKingBrain: what the boss Bone King does. He pulls himself to the nearest player with his left hand, cuts
 -- with the sword (a part of a circle in front of him), slams the ground (a circle under the hand) and calls skeletons. When somebody stands behind him, he
--- spins with the sword around himself.
--- He can be hit all the time, also while he comes out of the ground. SSS.Moby calls step() every frame for every king near a player
+-- spins with the sword around himself. To players who stay away he sends a wave of spikes, or he goes to them under the ground.
+-- He can be hit all the time, also while he comes out of the ground, but not while he goes under it (d.king.under; SSS.Moby reads it). SSS.Moby calls step() every frame for every king near a player
 -- (not in a pause), moves his body and sends its position. Only the server decides who is hurt; the numbers are in
 -- RS.BoneKingConfig (FIGHT). SSS.BoneKing.spawn makes one.
 -- BoneKingMoves (enemy id, animation of RS.BoneKingMotion, server time of its start, how many times faster) tells the players what to
--- draw (StarterPlayerScripts.BoneKings). It goes out only when the animation changes.
+-- draw (StarterPlayerScripts.BoneKings). It goes out only when the animation changes, and once more with the place (fifth) when it is
+-- known where he jumps out of the ground.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS:WaitForChild("BoneKingConfig")) :: any
 local Motion = require(RS:WaitForChild("BoneKingMotion")) :: any
@@ -32,8 +33,8 @@ end
 
 -- a new animation: he and the players start it together
 local function play(g: any, id: number, clip: string, rate: number)
-	g.clip, g.rate, g.time = clip, rate, 0
-	moves:FireAllClients(id, clip, workspace:GetServerTimeNow(), rate)
+	g.clip, g.rate, g.time, g.began = clip, rate, 0, workspace:GetServerTimeNow()
+	moves:FireAllClients(id, clip, g.began, rate)
 end
 
 -- where the circle or the part of a circle has its middle
@@ -46,6 +47,7 @@ local SPIN: any = nil
 for _, a in C.ATTACKS do
 	SPIN = if a.behind then a else SPIN
 end
+local WAVE_BACK = 2 -- studs: the wave also hurts whoever stands this far behind the newest spikes
 local ROUND = 2 * math.pi
 local BLADE = 0.2 -- radians: the sword hurts this far behind itself
 
@@ -89,6 +91,23 @@ local function sweep(d: any, r: any, a: any, g: any, before: number, now: number
 	end
 end
 
+-- the wave has come from `before` to `now` (studs from its first spikes): who stands there. Each player at most once
+local function roll(d: any, r: any, a: any, g: any, forward: Vector3, before: number, now: number, players: { any }, world: any)
+	local level, start = world.ground(d.x, d.z), a.ahead * r.skala
+	for _, target in players do
+		local p = target.hrp.Position
+		local way = Vector3.new(p.X - d.x, 0, p.Z - d.z)
+		local far = way:Dot(forward)
+		local ground = world.ground(p.X, p.Z)
+		if not g.cuts[target.gracz] and far > start + math.max(0, before - WAVE_BACK) and far <= start + now
+			and math.abs(way.X * forward.Z - way.Z * forward.X) <= a.wide * r.skala / 2
+			and math.abs(ground - level) <= C.LEVEL and p.Y - FEET - ground <= a.over then
+			g.cuts[target.gracz] = true
+			world.hurt(target, a.damage, Vector3.new(d.x, d.dol, d.z), true)
+		end
+	end
+end
+
 local function minions(g: any, world: any): number
 	for i = #g.minions, 1, -1 do
 		if not world.alive(g.minions[i]) then
@@ -116,6 +135,18 @@ local function choose(d: any, r: any, g: any, target: any, distance: number, for
 		end
 		if a.kind then
 			if g.calm <= 0 and a.count > 0 and minions(g, world) <= a.most then
+				table.insert(fits, a)
+			end
+		elseif a.dive then
+			if world.exit(d, p.X, p.Z) then
+				table.insert(fits, a)
+			end
+		elseif a.long then -- the ground between him and the player
+			local flat = sameLevel
+			for far = a.ahead * r.skala, distance, 6 do
+				flat = flat and math.abs(world.ground(d.x + forward.X * far, d.z + forward.Z * far) - level) <= C.FLAT
+			end
+			if flat then
 				table.insert(fits, a)
 			end
 		elseif sameLevel then
@@ -171,8 +202,34 @@ local function summon(d: any, r: any, a: any, g: any, forward: Vector3, world: a
 	g.calm = a.pause
 end
 
+-- under the ground: to the player, and from a.lock on to the place where he jumps out. t = second of the animation
+local function dig(d: any, r: any, a: any, g: any, id: number, t: number, target: any, dt: number, world: any): (Vector3, number)
+	if t >= a.lock and not g.out then
+		local p = target.hrp.Position
+		g.out = world.exit(d, p.X, p.Z) or g.spare
+		moves:FireAllClients(id, a.clip, g.began, g.rate, g.out)
+	end
+	local was = g.under
+	g.under = t >= a.dive and t < a.rise
+	if not g.under then
+		return Vector3.zero, 0
+	end
+	if not was then
+		g.level = d.dol
+	end
+	local goal = g.out or target.hrp.Position
+	local way = Vector3.new(goal.X - d.x, 0, goal.Z - d.z)
+	local part = math.clamp(dt * g.rate / math.max(a.arrive - t, 1e-3), 0, 1) -- of what is left
+	g.level += (world.ground(goal.X, goal.Z) - g.level) * part
+	if way.Magnitude < 1e-3 or dt <= 0 then
+		return Vector3.zero, 0
+	end
+	return way.Unit, way.Magnitude * part / dt
+end
+
 -- d = the enemy in SSS.Moby (his own state is in d.king), r = his kind in Moby.RODZAJE, toPlayer = flat direction to the nearest one.
--- world = { ground(x, z), hurt(target, damage, from, always), summon(kind, x, z) -> enemy or nil, alive(enemy) }
+-- world = { ground(x, z), hurt(target, damage, from, always), summon(kind, x, z) -> enemy or nil, alive(enemy),
+-- exit(d, x, z) -> a free flat place on the ground for him at x, z or close to it, or nil }
 -- Returns the direction and speed of the step and where he faces.
 function Brain.step(d: any, r: any, id: number, target: any, distance: number, toPlayer: Vector3, dt: number, players: { any }, world: any): (Vector3, number, Vector3)
 	local g = d.king
@@ -200,6 +257,13 @@ function Brain.step(d: any, r: any, id: number, target: any, distance: number, t
 				g.spun = now
 			end
 			g.hit = now >= Config.SPIN.turns * ROUND - 1e-6
+		elseif a.long then
+			local now = math.min(((g.time - C.VIEW_DELAY) * g.rate - a.hit) * a.speed, a.long) * r.skala
+			if now > 0 and not g.hit then
+				roll(d, r, a, g, forward, g.spun, now, players, world)
+				g.spun = now
+				g.hit = now >= a.long * r.skala
+			end
 		elseif not g.hit and g.time >= a.hit / g.rate + C.VIEW_DELAY then
 			g.hit = true
 			if a.kind then
@@ -214,6 +278,10 @@ function Brain.step(d: any, r: any, id: number, target: any, distance: number, t
 				g.spin = a.pause
 			end
 			g.rest = a.rest[1] + math.random() * math.max(0, a.rest[2] - a.rest[1])
+		end
+		if a.dive and g.attack then
+			local direction, speed = dig(d, r, a, g, id, t, target, dt, world)
+			return direction, speed, forward
 		end
 		return Vector3.zero, 0, forward
 	end
@@ -235,6 +303,10 @@ function Brain.step(d: any, r: any, id: number, target: any, distance: number, t
 		a = choose(d, r, g, target, distance, forward, world)
 		if a then
 			g.attack, g.last, g.hit = a, a, false
+			g.spun, g.cuts, g.out = 0, {}, nil
+			if a.dive then
+				g.spare = world.exit(d, target.hrp.Position.X, target.hrp.Position.Z) -- if there is no place later
+			end
 			play(g, id, a.clip, C.ATTACK_SPEED)
 			return Vector3.zero, 0, forward
 		end

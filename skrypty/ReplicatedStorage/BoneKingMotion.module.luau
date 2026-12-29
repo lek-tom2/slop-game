@@ -137,6 +137,9 @@ function Motion.spun(t: number): (number, number)
 	return SPIN_ALL, 0
 end
 
+-- the dive: second in which he jumps out of the ground
+local OUT = 2.95
+
 local CLIPS: { [string]: Clip } = {
 	Emerge = {
 		length = 5.2,
@@ -250,6 +253,56 @@ local CLIPS: { [string]: Clip } = {
 			o.up, o.side = UP:Lerp(vec(s, SPIN_TILT, c).Unit, mix), SIDE:Lerp(vec(c, 0, -s), mix)
 			local turn, speed = Motion.spun(t)
 			o.turn, o.whirl = (turn + math.pi) % (2 * math.pi) - math.pi, speed
+		end,
+	},
+	Wave = {
+		length = 4.2,
+		stands = true,
+		tracks = {
+			sword = {
+				{ 0, WRIST_R }, { 0.8, vec(-2, 8.3, 0.4) }, { 1.3, vec(-1.9, 8.4, 0.2) }, { 1.5, vec(-1.3, 2.1, 4.6), "in" },
+				{ 2.5, vec(-1.3, 2.1, 4.6) }, { 3.5, WRIST_R },
+			},
+			up = {
+				{ 0, UP }, { 0.8, vec(0.1, 0.75, -1) }, { 1.3, vec(0.1, 0.6, -1) }, { 1.4, vec(0.08, 1, 0.5), "line" },
+				{ 1.5, vec(0.06, -0.2, 1), "line" }, { 2.5, vec(0.06, -0.2, 1) }, { 3, vec(-0.2, 0.7, 0.7) }, { 3.5, UP },
+			},
+			side = {
+				{ 0, SIDE }, { 0.8, vec(0, 1, 0.7) }, { 1.3, vec(0, 1, 0.7) }, { 1.4, vec(0, -0.3, 1), "line" },
+				{ 1.5, vec(0, -1, -0.2), "line" }, { 2.6, vec(0, -1, -0.2) }, { 3.4, SIDE },
+			},
+			bodyX = { { 0, 0 }, { 0.8, -0.2 }, { 1.3, -0.24 }, { 1.5, 0.42, "in" }, { 2.5, 0.38 }, { 3.4, 0 } },
+			bodyY = { { 0, 0 }, { 0.8, -0.1 }, { 1.5, 0.18, "in" }, { 2.5, 0.18 }, { 3.4, 0 } },
+			headX = { { 0, 0 }, { 0.8, 0.1 }, { 1.5, -0.2 }, { 2.6, -0.2 }, { 3.4, 0 } },
+			jaw = { { 0.7, 0.05 }, { 1.25, 0.55 }, { 2.2, 0.4 }, { 3, 0.05 } },
+			eyes = { { 0.3, 1 }, { 0.9, 1.6 }, { 2.2, 1 } },
+		},
+	},
+	-- while he is under the ground his place moves: SSS.BoneKingBrain takes him to the player
+	Dive = {
+		length = 5.4,
+		stands = true,
+		tracks = {
+			lift = { { 0.35, 0 }, { 0.6, 0.5 }, { 1.3, -14, "in" }, { OUT - 0.32, -14 }, { OUT, 1.6, "out" }, { OUT + 0.35, 0, "in" } },
+			bodyX = { { 0, 0 }, { 0.5, 0.1 }, { 1.2, 0.2 }, { OUT - 0.3, -0.1 }, { OUT, -0.3 }, { OUT + 0.5, 0.12 }, { OUT + 1.1, 0 } },
+			bodyY = { { 0.5, 0 }, { 1.3, 1.2 }, { 2, 0 } },
+			hand = {
+				{ 0, WRIST_L }, { 0.35, WRIST_L }, { 0.6, vec(3.8, 3.2, 2.2) }, { 1.3, vec(3.7, -6, 2) }, { OUT - 0.32, vec(3.7, -6, 2) },
+				{ OUT, vec(4.6, 7.6, 1.2), "out" }, { OUT + 0.35, vec(4.2, 4.5, 2.2) }, { OUT + 0.55, WRIST_L, "in" },
+			},
+			fingers = { { 0.4, 0 }, { 0.6, -0.4 }, { OUT, -0.4 }, { OUT + 0.55, 0.05 } },
+			sword = {
+				{ 0, WRIST_R }, { 0.6, vec(-3.6, 7.6, 1) }, { 1.3, vec(-3.4, -7, 1) }, { OUT - 0.32, vec(-3.2, -6.5, 1) },
+				{ OUT, vec(-3.4, 8.8, 1), "out" }, { OUT + 0.5, vec(-3.6, 7.2, 1.2) }, { OUT + 1.2, WRIST_R },
+			},
+			up = { { 0, UP }, { 0.6, vec(0.05, 1, 0) }, { OUT + 0.4, vec(0.05, 1, 0) }, { OUT + 1.2, UP } },
+			headX = { { 0, 0 }, { 0.5, 0.2 }, { OUT - 0.2, 0.3 }, { OUT, -0.5 }, { OUT + 0.8, -0.3 }, { OUT + 1.4, 0 } },
+			jaw = { { OUT - 0.2, 0.1 }, { OUT, 0.7, "out" }, { OUT + 0.8, 0.5 }, { OUT + 1.4, 0.05 } },
+			eyes = { { 0.3, 1 }, { 1.25, 1.2 }, { 1.3, 0 }, { OUT - 0.2, 0 }, { OUT - 0.1, 1.2 }, { OUT + 1.4, 1 } },
+			rocks = { { 0.8, 1 }, { 1.5, 0 }, { OUT - 0.12, 0 }, { OUT + 0.12, 1, "back" } },
+		},
+		after = function(o, t)
+			o.loose = if t > 0.7 and t < OUT - 0.05 then 1 else 0
 		end,
 	},
 	Crawl = { length = CYCLE, tracks = {}, after = crawl },

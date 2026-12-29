@@ -166,11 +166,14 @@ local ATTACK = {
 	{ "pause", "NOT AGAIN FOR", "S", 0, 600 },
 	{ "behind", "WHEN SOMEBODY IS TO THE BACK BY", "DEG", 0, 180 },
 	{ "stay", "AND STAYS THERE FOR", "S", 0, 60 },
+	{ "ahead", "BEGINS IN FRONT OF HIM BY", "STUDS", 0, 200 },
+	{ "long", "LENGTH OF THE STRIP", "STUDS", 5, 200 },
+	{ "wide", "WIDTH OF THE STRIP", "STUDS", 1, 100 },
 }
 -- ATTACK SPEED moves all of these together with the animation; rest has its own two rows
 local ATTACK_SKIP = {
 	lock = "animation", hit = "animation", finish = "animation", stop = "animation", takeoff = "animation", landing = "animation", rest = true,
-	follow = "animation", throw = "animation", again = "animation", lanes = "shape", turns = "shape",
+	follow = "animation", throw = "animation", dive = "animation", arrive = "animation", rise = "animation", again = "animation", lanes = "shape", turns = "shape",
 }
 -- numbers of the golem that the game reads from RS.GolemConfig too
 local GOLEM = {
@@ -194,7 +197,7 @@ local function describeKing(all: { [string]: Stat })
 			damage.times = { all.damage }
 			table.insert(all.damage.multiplies, damage)
 		end
-		for _, key in { "radius", "forward", "side", "angle" } do -- StarterPlayerScripts.BoneKings draws the red places with them
+		for _, key in { "radius", "forward", "side", "angle", "ahead", "long", "wide", "speed" } do -- StarterPlayerScripts.BoneKings draws the red places with them
 			if attack[key] then
 				byId[`{id}/{key}`].shared = `BoneKingConfig/FIGHT/ATTACKS/{i}/{key}`
 			end
