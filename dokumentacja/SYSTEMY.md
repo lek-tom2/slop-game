@@ -358,6 +358,26 @@ Bieg to 1,2 × `SPEED` × `MoveSpeed`, czyli 16,7 studsa/s bez ulepszeń. Niżej
 
 Atrybuty gracza: `Exp`, `ExpMax`, `Level`, `Zabite`, `Zloto`, `Pancerz`, `Shield`, `MaxShield`, `Difficulty`, `MoveSpeed`, `ExtraJumps`, `Choosing`, `KosztSkrzynki`, `Loadout`. Atrybuty `workspace`: `SurvCzas`, `SurvMoby`, `MobyPauza`. Atrybuty `Admin_*` należą do panelu admina. `ReplicatedStorage.BalanceShared` (Configuration, tworzona przy starcie gry) ma po jednym atrybucie na każdą zmienioną liczbę, którą czytają też skrypty graczy.
 
+## Lobby (osobne miejsce)
+
+Folder `lobby/` to drugie miejsce tej samej gry na Robloksie. Plik miejsca robi `lune run lobby/zbuduj.luau Lobby.rbxl` (lune 0.11): mapa, tekstury, światło i skrypty, a `Piksele` bierze z gry. Mapę zmieniaj w `lobby/budowanie/LobbyMap.luau`.
+
+| Skrypt | Rola |
+| --- | --- |
+| `RS.LobbyConfig` | Wszystkie liczby i `GAME_PLACE`, numer miejsca gry. Przy 0 komory działają, ale nikogo nie wysyłają. |
+| `SSS.Parties` | Zasady komór: kto jest w środku, kto wybiera, kiedy komora rusza. Nie zna mapy ani sieci. |
+| `SSS.Lobby` | Wpuszcza gracza, który podejdzie do drzwi, przenosi go do środka, zmienia tablice i kolory, sprawdza wiadomości od graczy. |
+| `SSS.PartyTeleport` | Wysyła grupę razem na nowy zarezerwowany serwer (`ReservedServerId`). Ponawia z tym samym numerem, więc spóźniony trafia do swoich. |
+| `StarterPlayerScripts.ChamberWindow` | Okno komory: 1-4, gracze, odliczanie, START NOW i LEAVE. |
+
+Kto wszedł do komory, wychodzi z niej tylko przez LEAVE, śmierć, koniec czasu na wybór albo teleport. Każdy gracz dostaje w `TeleportData` tabelę `{ partySize = 1..4 }`. Gra jej teraz nie czyta.
+
+W miejscu gry jest `SSS.LobbyGate`: kto wejdzie na publiczny serwer gry, trafia do lobby. Grupy z lobby są na serwerach zarezerwowanych, więc zostają. Potrzebuje numeru lobby w `LOBBY_PLACE`.
+
+**Podłączenie:** wgraj plik jako nowe miejsce w tej samej grze (File > Publish As, Add as a new place), wpisz numer lobby w `LobbyGate`, a numer gry w `LobbyConfig`, i opublikuj oba miejsca. Limit graczy miejsca gry ustaw na 4.
+
+Testy, z głównego folderu: `lune run lobby/testy/Parties.test.luau` i `lune run lobby/testy/Lobby.test.luau`.
+
 ## Czego nie ma w repozytorium
 
 Te rzeczy są tylko w miejscu na Robloksie i skrypty na nie czekają:

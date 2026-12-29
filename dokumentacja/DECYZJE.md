@@ -6,7 +6,9 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 
 - **Roguelike.** Śmierć ma docelowo oznaczać zupełnie nową grę, razem z mapą. Tę część odłożono (patrz STAN.md).
 - **8-bit i angielskie napisy** w całej grze.
-- **Gra startuje od razu na mapie z mobami.** Lobby z portalami, wyborem trudności i teleportem usunięto w całości. Nie buduj go ponownie bez prośby.
+- **Lobby jest osobną planszą** (właściciel, 29.12.2026, zmienia wcześniejszą decyzję o usunięciu lobby). Gracz wchodzi do komory, wybiera, ilu ma być graczy, i razem z nimi trafia do gry. Sama gra dalej startuje od razu na mapie z mobami.
+- Wygląd lobby: latające wyspy z kryształowymi komorami w różnych kolorach (właściciel wybrał z trzech propozycji, 29.12.2026; odrzucone: ruiny i krypta).
+- W komorze jest najwyżej 4 graczy, bo właściciel podał cztery kolory graczy. Resztę dobrało AI, można to zmieniać w `LobbyConfig`: 6 komór, liczbę wybiera ten, kto wszedł pierwszy, 45 s na wybór, 20 s czekania na brakujących (potem jadą ci, którzy są), 3 s odliczania przy komplecie i przycisk START NOW.
 - **Jakość działania przed ozdobami**, chyba że prośba dotyczy wyglądu.
 - **Gdy wygląd się podoba, nie przeprojektowuj go** przy dodawaniu funkcji. Raz tak się stało ze szkieletami i trzeba było wracać do starego wyglądu.
 - **Własne grafiki i nazwy.** Można wzorować się na stylu innych gier, ale nie kopiować ich postaci, map ani obrazków.

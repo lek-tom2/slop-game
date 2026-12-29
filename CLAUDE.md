@@ -21,7 +21,7 @@ Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, 
 5. **Jeden mob zostawia jeden kryształek** z całym swoim expem. Więcej daje tylko pismo expa.
 6. **Ruiny stoją tylko w grupach**, nigdy samotny filar ani mur.
 7. **Pociski nie przechodzą przez ziemię.**
-8. **Gra startuje od razu na mapie.** Lobby z teleportem zostało usunięte i nie ma wracać.
+8. **Lobby to osobne miejsce** (folder `lobby/`), a miejsce gry dalej startuje od razu na mapie. W skryptach gry nie buduj lobby.
 9. **Nie zmieniaj wyglądu, który już się podoba**, przy okazji innej zmiany.
 
 ## Zanim coś zmienisz
@@ -36,6 +36,7 @@ Nad grą pracuje kilka osób i kilka AI naraz. Przeczytaj ten plik w całości, 
 
 - `skrypty/`: aktualny kod gry. Folder odpowiada miejscu w Studio, np. `skrypty/ServerScriptService/Mapa/Gory.module.luau` to `ServerScriptService.Mapa.Gory`.
 - `.server.luau` to Script, `.client.luau` to LocalScript, `.module.luau` to ModuleScript.
+- `lobby/`: osobne miejsce z lobby: skrypty, mapa, testy i `zbuduj.luau`, który robi z nich plik miejsca.
 - `budowanie/`: skrypty uruchamiane ręcznie w edytorze, budują modele. Część jest stara, patrz SYSTEMY.md.
 - `tekstury/`: obrazki, modele `.glb` i programy, które je tworzą.
 - `testy/`: testy broni, ich rysowania i skryptu `Ataki` na udawanym świecie, a także pojawiania się mobów. Skleja je `testy/studio.sh`, uruchamia się je w Studio.

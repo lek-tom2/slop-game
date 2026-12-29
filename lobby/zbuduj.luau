@@ -1,0 +1,72 @@
+-- Builds the place file of the lobby: lune run lobby/zbuduj.luau [output.rbxl]   (lune 0.11, github.com/lune-org/lune)
+-- Open the file in Roblox Studio. The map is made by lobby/budowanie/LobbyMap.luau and the scripts come from lobby/skrypty. Piksele is
+-- taken from the scripts of the game, so both places have the same one.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local R = require("@lune/roblox")
+
+local output = process.args[1] or "Lobby.rbxl"
+local HERE = if fs.isDir("lobby/skrypty") then "" else "../"
+
+local game = R.Instance.new("DataModel")
+local function service(name)
+	return game:GetService(name)
+end
+local workspace = service("Workspace")
+local build = luau.load(fs.readFile(HERE .. "lobby/budowanie/LobbyMap.luau"), { debugName = "LobbyMap" })()
+local map, sky = build(R)
+map.Parent = workspace
+workspace.StreamingEnabled = false -- the lobby is small and SSS.Lobby and the players need all of it
+workspace.FallenPartsDestroyHeight = -120
+
+-- the same pixel textures as in the game (table in dokumentacja/SYSTEMY.md)
+for name, v in {
+	TrawaPixel = { "Grass", 108136778369740, 24 }, KamienPixel = { "Rock", 110222288632304, 24 }, SkalaPixel = { "Rock", 110222288632304, 9 },
+	DrewnoPixel = { "Wood", 138317124032494, 8 }, ZlotoPixel = { "Metal", 124744493643389, 8 },
+	KoraPixel = { "Wood", 110222288632304, 9 }, PedyPixel = { "LeafyGrass", 102784071057168, 8 },
+} do
+	local m = R.Instance.new("MaterialVariant")
+	m.Name = name
+	m.BaseMaterial = R.Enum.Material[v[1]]
+	m.ColorMap = "rbxassetid://" .. string.format("%d", v[2])
+	m.StudsPerTile = v[3]
+	m.Parent = service("MaterialService")
+end
+
+local lighting = service("Lighting")
+lighting.ClockTime = sky.clock
+lighting.Ambient = sky.ambient
+lighting.OutdoorAmbient = sky.ambient
+lighting.Brightness = 2.4
+lighting.GlobalShadows = true
+local air = R.Instance.new("Atmosphere")
+air.Density = 0.26
+air.Color = sky.bottom
+air.Decay = sky.top
+air.Haze = 1
+air.Parent = lighting
+
+local CLASS = { server = "Script", client = "LocalScript", module = "ModuleScript" }
+local function script(path, parent)
+	local name, kind = string.match(path, "([^/]+)%.(%l+)%.luau$")
+	local s = R.Instance.new(CLASS[kind])
+	s.Name = name
+	s.Source = fs.readFile(path)
+	s.Parent = parent
+end
+local PLAYER = service("StarterPlayer")
+local scripts = R.Instance.new("StarterPlayerScripts")
+scripts.Parent = PLAYER
+for folder, parent in {
+	["ReplicatedStorage"] = service("ReplicatedStorage"), ["ServerScriptService"] = service("ServerScriptService"),
+	["StarterPlayer/StarterPlayerScripts"] = scripts,
+} do
+	for _, file in fs.readDir(HERE .. "lobby/skrypty/" .. folder) do
+		script(HERE .. "lobby/skrypty/" .. folder .. "/" .. file, parent)
+	end
+end
+script(HERE .. "skrypty/ReplicatedStorage/Piksele.module.luau", service("ReplicatedStorage"))
+
+fs.writeFile(output, R.serializePlace(game))
+print(output, #map:GetDescendants() .. " objects")
