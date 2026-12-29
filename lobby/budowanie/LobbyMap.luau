@@ -17,7 +17,7 @@ return function(R, models)
 	local WHITE = RGB(255, 255, 255)
 	local STONE, LIGHT, DARK = RGB(206, 206, 210), RGB(236, 236, 236), RGB(97, 97, 107) -- like in the walls of the game
 	local ROOF, CRIMSON, CREAM, GOLD = RGB(110, 150, 255), RGB(235, 50, 64), RGB(255, 246, 222), RGB(255, 226, 150)
-	local WOOD, IRON, PORTAL, FIRE = RGB(235, 215, 200), RGB(150, 150, 165), RGB(132, 88, 255), RGB(255, 170, 60)
+	local WOOD, IRON, PORTAL, FIRE = RGB(235, 215, 200), RGB(150, 150, 165), RGB(116, 82, 255), RGB(255, 170, 60)
 	local seed = 11
 	local function random(a, b) -- always the same castle
 		seed = (seed * 16807) % 2147483647
@@ -69,25 +69,28 @@ return function(R, models)
 		l.Color, l.Range, l.Brightness, l.Shadows = color, range, brightness, false
 		l.Parent = part
 	end
-	local function text(parent, name, words, color, y, height)
+	-- y = the middle of the line from the top (0 to 1), letter = width of a letter in studs
+	local function text(screen, name, words, color, y, letter)
 		local t = Instance.new("TextLabel")
 		t.Name = name
 		t.BackgroundTransparency = 1
 		t.FontFace = R.Font.new("rbxasset://fonts/families/PressStart2P.json") -- Enum.Font.Arcade
 		t.Text = words
 		t.TextColor3 = color
-		t.TextScaled = true
-		t.Size = R.UDim2.fromScale(0.94, height)
-		t.Position = R.UDim2.fromScale(0.03, y)
-		t.Parent = parent
+		t.TextSize = math.min(100, math.floor(letter * screen.PixelsPerStud / 0.55 + 0.5)) -- measured: a letter of this font is 0.55 TextSize wide
+		t.Size = R.UDim2.new(1, 0, 0, t.TextSize)
+		t.AnchorPoint = R.Vector2.new(0, 0.5)
+		t.Position = R.UDim2.new(0, 0, y, -math.floor(t.TextSize * 0.06)) -- and stands a little too low in its line
+		t.Parent = screen
 	end
-	local function board(name, size, frame) -- a dark board in a golden frame; returns the SurfaceGui on its front
+	-- a dark board in a golden frame; returns the SurfaceGui on its front. pixels = per stud, so many that no TextSize is over 100
+	local function board(name, size, frame, pixels)
 		bit("Frame", "gold", GOLD, V(size.X + 0.8, size.Y + 0.8, size.Z * 0.8), frame).CastShadow = true
 		local s = Instance.new("SurfaceGui")
 		s.Name = "Screen"
 		s.Face = Enum.NormalId.Back -- +Z
 		s.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		s.PixelsPerStud = 40
+		s.PixelsPerStud = pixels
 		s.LightInfluence = 0
 		s.Parent = bit(name, "plain", RGB(28, 30, 54), size, frame * CF(0, 0, 0.1))
 		return s
@@ -188,7 +191,7 @@ return function(R, models)
 		bit("Pole", "wood", WOOD, V(0.5, 11, 0.5), frame * CF(0, 5.5, 0))
 		bit("Knob", "gold", GOLD, V(1, 1, 1), frame * CF(0, 11.2, 0))
 		for i, h in { 3.6, 2.7, 1.7 } do
-			bit("Flag", "cloth", color, V(2.4, h, 0.25), frame * CF(-0.2 + i * 2.2, 8.8, 0)):SetAttribute("Order", i) -- LobbyMotion waves it
+			bit("Flag", "cloth", color, V(2.4, h, 0.25), frame * CF(i * 2.2 - 0.9, 8.8, 0)):SetAttribute("Order", i) -- LobbyMotion waves it
 		end
 	end
 	local function banner(frame, width, height, color) -- hangs down from frame
@@ -206,9 +209,9 @@ return function(R, models)
 		bit("Holder", "iron", IRON, V(0.7, 0.7, 1.4), frame * CF(0, 0, 0.5))
 		bit("Holder", "iron", IRON, V(1.3, 0.8, 1.3), frame * CF(0, 0.7, 1.1))
 		bit("Stick", "wood", WOOD, V(0.6, 2.4, 0.6), frame * CF(0, -0.2, 1.1))
-		bit("Flame", "neon", RGB(255, 140, 40), V(1.05, 1.1, 1.05), frame * CF(0, 1.6, 1.1))
-		local flame = bit("Flame", "neon", RGB(255, 214, 110), V(0.6, 1, 0.6), frame * CF(0.1, 2.5, 1.1))
-		light(flame, FIRE, 16, 1.2)
+		bit("Flame", "neon", RGB(255, 104, 28), V(1.05, 1.1, 1.05), frame * CF(0, 1.6, 1.1))
+		local flame = bit("Flame", "neon", RGB(255, 168, 80), V(0.6, 1, 0.6), frame * CF(0.1, 2.5, 1.1))
+		light(flame, FIRE, 12, 0.5)
 	end
 	local function slit(frame) -- a narrow dark window
 		bit("Window", "brick", DARK, V(1.1, 4, 0.3), frame)
@@ -222,7 +225,7 @@ return function(R, models)
 			top.Shape = Enum.PartType.Cylinder
 		end
 		pane("brick", LIGHT, width + 1.4, height + 0.8, 0.7)
-		pane("neon", RGB(236, 164, 74), width, height, 1)
+		pane("neon", RGB(238, 142, 70), width, height, 1)
 		bit("Bar", "wood", WOOD, V(0.35, height + width / 2, 1.2), frame * CF(0, width / 4, 0))
 		for i = 0, 2 do
 			bit("Bar", "wood", WOOD, V(width, 0.35, 1.2), frame * CF(0, height * (i / 3 - 0.18), 0))
@@ -239,8 +242,8 @@ return function(R, models)
 		for i = 0, 11 do
 			local side = frame * yaw(i * 30)
 			box("Bracket", "brick", LIGHT, V(1.4, 1.8, 1.8), side * CF(0, h - 1.1, r + 0.6))
-			box("Battlement", "brick", STONE, V((r + 1.7) * SIDE * 0.56, 2.6, 1.6), side * CF(0, h + 4.4, r + 0.9))
-			box("Battlement", "brick", LIGHT, V((r + 1.7) * SIDE * 0.56 + 0.5, 0.6, 2), side * CF(0, h + 5.8, r + 0.9))
+			box("Battlement", "brick", STONE, V((r + 1.7) * SIDE * 0.56, 2.6, 1.6), side * CF(0, h + 4.2, r + 0.9))
+			box("Battlement", "brick", LIGHT, V((r + 1.7) * SIDE * 0.56 + 0.5, 0.6, 2), side * CF(0, h + 5.7, r + 0.9))
 		end
 		ring("Tower", "brick", STONE, r + 1.7, 3.2, frame * CF(0, h - 0.2, 0))
 		for _, s in o.slits or {} do
@@ -269,6 +272,7 @@ return function(R, models)
 			local p = a:Lerp(b, (i - 0.5) / n)
 			put("MurObronny1", V(long / n / 13, 2, 2), R.CFrame.lookAt(p, p + out))
 		end
+		bit("Dark", "brick", DARK, V(0.4, 7, long), R.CFrame.lookAt(middle, b) * CF(0, 10, 0)) -- or the sky shines through the loopholes
 	end
 	local function spot(name, frame) -- frame looks at the players along +Z
 		bit(name .. "Spot", "plain", WHITE, V(2, 1, 2), frame * yaw(180), 1)
@@ -311,9 +315,9 @@ return function(R, models)
 	end
 	box("GateHouse", "brick", STONE, V(16, 14, 20), CF(0, 27, -82))
 	do
-		local s = board("Title", V(17.4, 6.4, 0.6), CF(0, 29.4, -62.8))
-		text(s, "Name", "TELEPORTS", RGB(255, 205, 50), 0.12, 0.42)
-		text(s, "Players", "1-4 PLAYERS", WHITE, 0.62, 0.24)
+		local s = board("Title", V(17.4, 6.4, 0.6), CF(0, 29.4, -62.8), 28)
+		text(s, "Name", "TELEPORTS", RGB(255, 205, 50), 0.33, 1.8)
+		text(s, "Players", "1-4 PLAYERS", WHITE, 0.73, 1.3)
 	end
 	for i = -3, 3 do -- the portcullis is down
 		bit("Portcullis", "iron", IRON, V(0.8, 18, 0.8), CF(i * 2.1, 9, -73)).CastShadow = true
@@ -340,7 +344,7 @@ return function(R, models)
 		local door = box("Door", "neon", PORTAL, V(w, h, 0.4), f * CF(0, h / 2, 0), { see = 0.45, ghost = true })
 		door.CanCollide = true
 		door:SetAttribute("Glow", true)
-		light(door, PORTAL, 18, 1.6)
+		light(door, PORTAL, 12, 0.5)
 		for i = 0, 19 do -- a spiral with two arms in front of it, LobbyMotion turns it
 			local a, r = i % 2 * pi + i * 0.21, 0.5 + i * 0.2
 			local size = 1.35 - i * 0.04
@@ -356,10 +360,10 @@ return function(R, models)
 			barrier("Side", V(1, 15, DEEP + 3), f * CF(s * 6.2, 7.5, -DEEP / 2))
 			barrier("End", V(WIDE, 15, 1), f * CF(0, 7.5, if s < 0 then -DEEP - 0.8 else -0.6))
 		end
-		local s = board("Sign", V(10.4, 4.2, 0.5), f * CF(0, 15.4, 4.3))
-		text(s, "Name", "TELEPORT " .. n, RGB(255, 205, 50), 0.07, 0.24)
-		text(s, "Count", "0/4", WHITE, 0.34, 0.34)
-		text(s, "Status", "WALK IN", RGB(150, 235, 160), 0.72, 0.21)
+		local s = board("Sign", V(10.4, 4.6, 0.5), f * CF(0, 15.5, 4.3), 32)
+		text(s, "Name", "TELEPORT " .. n, RGB(255, 205, 50), 0.18, 0.98)
+		text(s, "Count", "0/4", WHITE, 0.5, 1.6)
+		text(s, "Status", "WALK IN", RGB(150, 235, 160), 0.83, 0.84)
 		into = root
 	end
 	local BEND, LONG = 14, 4 * WIDE
@@ -446,8 +450,8 @@ return function(R, models)
 		box("Block", "brick", STONE, V(3.4, 5.6, 12), K * CF(s * 12.7, -2.6, TZ + 5.4))
 		box("Block", "brick", LIGHT, V(4, 0.7, 12.6), K * CF(s * 12.7, 0.5, TZ + 5.4))
 		box("Bowl", "iron", IRON, V(2.8, 1.2, 2.8), K * CF(s * 12.7, 1.4, TZ + 9.2))
-		bit("Flame", "neon", RGB(255, 140, 40), V(2, 1.6, 2), K * CF(s * 12.7, 2.6, TZ + 9.2))
-		light(bit("Flame", "neon", RGB(255, 214, 110), V(1.1, 1.8, 1.1), K * CF(s * 12.7, 3.7, TZ + 9.2)), FIRE, 22, 1.4)
+		bit("Flame", "neon", RGB(255, 104, 28), V(2, 1.6, 2), K * CF(s * 12.7, 2.6, TZ + 9.2))
+		light(bit("Flame", "neon", RGB(255, 168, 80), V(1.1, 1.8, 1.1), K * CF(s * 12.7, 3.7, TZ + 9.2)), FIRE, 16, 0.5)
 	end
 	local function carpet(frame, long) -- red with golden edges, frame = the middle on the floor
 		bit("Carpet", "cloth", CRIMSON, V(8, 0.3, long), frame)
@@ -495,10 +499,14 @@ return function(R, models)
 		box("Shelf", "wood", WOOD, V(11, 0.5, 2), f * CF(0, 6, -11.2))
 	end
 	do
-		local s = board("ShopSign", V(11, 4, 0.6), shop * CF(0, 14.6, 2))
-		text(s, "Name", "SHOP", RGB(255, 205, 50), 0.16, 0.68)
+		local s = board("ShopSign", V(11, 4, 0.6), shop * CF(0, 14.6, 2), 22)
+		text(s, "Name", "SHOP", RGB(255, 205, 50), 0.5, 2.4)
 		local counter = 3.85
-		prop("Moby", "Szkielet", 1, shop * CF(0, 0.6, -4.4) * yaw(180), V(3.7, 6.5, 3.6))
+		prop("Moby", "Szkielet", 1.15, shop * CF(0, 0.6, -4.2), V(3.7, 6.5, 3.6))
+		for _, x in { -13, 0, 13 } do
+			bit("Chain", "iron", IRON, V(0.2, 2.4, 0.2), shop * CF(x, 10.4, -6))
+			light(bit("Lamp", "neon", RGB(255, 168, 80), V(1, 1.2, 1), shop * CF(x, 8.8, -6)), FIRE, 13, 0.9)
+		end
 		prop("WeaponMeshes", "Scythe", 0.75, shop * CF(-15.6, 1.4, -11.4), V(11.8, 15.7, 1.5))
 		prop("WeaponMeshes", "Spear", 0.75, shop * CF(-9.6, 0.8, -11.4), V(5.1, 17, 2))
 		prop("WeaponMeshes", "Revolver", 0.6, shop * CF(-15.6, counter, -0.6) * yaw(90), V(1.3, 4.7, 6.9))
@@ -526,8 +534,8 @@ return function(R, models)
 		pave(CF(s * 29, 0.02, -69.5) * yaw(-s * BEND) * CF(s * 31, 0, 8), 18, 3, 3.6)
 	end
 	for _, t in {
-		{ 1, 62, 33, 1.25, 40 }, { 4, 84, 40, 1.2, 200 }, { 3, 88, -36, 1.2, 100 }, { 1, 44, 47, 1, 160 },
-		{ 4, -52, 42, 1.25, 20 }, { 1, -76, 46, 1.2, 130 }, { 3, -92, 42, 1.1, 250 },
+		{ 1, 64, 36, 1.25, 40 }, { 4, 86, 42, 1.2, 200 }, { 3, 88, -36, 1.2, 100 }, { 1, 45, 57, 1, 160 },
+		{ 4, -50, 58, 1.1, 20 }, { 1, -74, 52, 1.2, 130 }, { 3, -92, 44, 1.1, 250 },
 	} do
 		put("Drzewo" .. t[1], t[4], CF(t[2], 0, t[3]) * yaw(t[5]))
 	end
@@ -541,10 +549,11 @@ return function(R, models)
 	for _, s in { { 5, 90, 46, 1.4 }, { 1, 98, -28, 1.3 }, { 6, 50, 58, 1.3 }, { 3, -70, 58, 1.3 }, { 8, 101, 14, 1.3 }, { 7, -46, 52, 1.2 } } do
 		put("Skala" .. s[1], s[4], CF(s[2], 0, s[3]) * yaw(s[3] * 5))
 	end
+	local GRASS = { 1, 2, 4, 5, 7, 8, 10 } -- the others are higher than a player
 	for i = -3, 3 do
 		for j = -2, 2 do
-			if math.abs(i) ~= 0 then
-				put("Trawa" .. (i * 3 + j * 7 + 40) % 10 + 1, 1, CF(i * 27, 0, j * 25 - 4) * yaw((i + j) * 90), { flat = true })
+			if i ~= 0 then
+				put("Trawa" .. GRASS[(i * 3 + j * 5 + 40) % #GRASS + 1], 0.85, CF(i * 27, 0, j * 25 - 4) * yaw((i + j) * 90), { flat = true })
 			end
 		end
 	end

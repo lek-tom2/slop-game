@@ -1,8 +1,8 @@
 -- lobby/budowanie/Mountains: the mountains of the game around the lobby, run by lobby/zbuduj.luau.
 -- They are built by the code of the game itself (SSS.Mapa.Gory), so a change there changes them here too. Then they are made
--- smaller: from the middle of the town they look as big as from the middle of the map of the game.
-local TILES, TILE = 16, 64 -- the flat ground they are built around
-local SCALE = 0.53
+-- smaller, so that from the yard of the castle the sky can still be seen over them.
+local TILES, TILE = 21, 64 -- the flat ground they are built around
+local SCALE = 0.404
 local GROUND = -0.4 -- the height of the lawn in LobbyMap
 return function(R, luau, source)
 	local random = { seed = 77 } -- always the same mountains

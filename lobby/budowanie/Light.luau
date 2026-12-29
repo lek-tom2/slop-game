@@ -1,11 +1,11 @@
 -- lobby/budowanie/Light: the light of the game (place "tak") for the lobby, set by lobby/zbuduj.luau and lobby/budowanie/Studio.luau.
--- Only the sun stands elsewhere: behind the players when they start, so the gate, the teleports and the shops are in the sun. The
--- blue air is a mild copy of StarterPlayerScripts.Fog.
+-- The sun stands elsewhere: behind the players when they start, so the gate, the teleports and the shops are in the sun. There is more
+-- light in the shade, because the keep and the walls throw a lot of it. The blue air is a mild copy of StarterPlayerScripts.Fog.
 return function(R, lighting)
 	local RGB, Enum = R.Color3.fromRGB, R.Enum
-	local GREY = RGB(70, 70, 70)
+	local SHADE = RGB(105, 105, 112)
 	for name, value in {
-		ClockTime = 9, GeographicLatitude = 51.5, Brightness = 3, Ambient = GREY, OutdoorAmbient = GREY, ExposureCompensation = 0,
+		ClockTime = 9, GeographicLatitude = 51.5, Brightness = 3, Ambient = SHADE, OutdoorAmbient = SHADE, ExposureCompensation = 0,
 		EnvironmentDiffuseScale = 1, EnvironmentSpecularScale = 1, GlobalShadows = true, ShadowSoftness = 0.2,
 		LightingStyle = Enum.LightingStyle.Soft, PrioritizeLightingQuality = true,
 	} do
@@ -16,7 +16,7 @@ return function(R, lighting)
 	end)
 	local SKY = "rbxassetid://6444884337"
 	for class, values in {
-		Atmosphere = { Density = 0.36, Offset = 0.25, Color = RGB(190, 215, 245), Decay = RGB(130, 150, 185), Glare = 0.2, Haze = 1 },
+		Atmosphere = { Density = 0.3, Offset = 0.25, Color = RGB(205, 220, 240), Decay = RGB(140, 160, 190), Glare = 0, Haze = 0.5 },
 		Sky = {
 			SkyboxBk = SKY, SkyboxFt = SKY, SkyboxLf = SKY, SkyboxRt = SKY, SkyboxDn = "rbxassetid://6444884785", SkyboxUp = "rbxassetid://6412503613",
 			SunTextureId = "rbxassetid://6196665106", MoonTextureId = "rbxassetid://6444320592", SunAngularSize = 11,
