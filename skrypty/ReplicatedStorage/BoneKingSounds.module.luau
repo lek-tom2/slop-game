@@ -5,7 +5,7 @@ local SoundService = game:GetService("SoundService")
 
 local M = {}
 
--- id = number of the sound; at = second of the animation at which it starts (Crawl and Spin: see BoneKings; Hit and Death: at once);
+-- id = number of the sound; at = second of the animation at which it starts (Crawl, Spin and DiveOut: see BoneKings; Hit and Death: at once);
 -- volume; vary = every time higher or lower by up to that part; gap = at least so many seconds between two of them, for all kings
 M.SOUNDS = {
 	Emerge = { id = "", at = 0.4, volume = 0.5, vary = 0, gap = 0.1 }, -- comes out of the ground
@@ -14,6 +14,9 @@ M.SOUNDS = {
 	Slam = { id = "", at = 1.5, volume = 0.6, vary = 0.05, gap = 0.1 }, -- the hand hits the ground
 	Summon = { id = "", at = 0.8, volume = 0.5, vary = 0, gap = 0.1 }, -- the sword is up
 	Spin = { id = "", volume = 0.5, vary = 0.05, gap = 0.1 }, -- once in every turn
+	Wave = { id = "", at = 1.5, volume = 0.6, vary = 0.05, gap = 0.1 }, -- the sword hits the ground and the spikes come out
+	Dive = { id = "", at = 0.6, volume = 0.5, vary = 0, gap = 0.1 }, -- sinks into the ground
+	DiveOut = { id = "", volume = 0.6, vary = 0, gap = 0.1 }, -- jumps out of it
 	Hit = { id = "", volume = 0.25, vary = 0.1, gap = 0.12 }, -- somebody has hit him; the gap matters, weapons hit many times a second
 	Death = { id = "", volume = 0.6, vary = 0, gap = 0.1 },
 } :: { [string]: { id: string, at: number?, volume: number, vary: number, gap: number } }

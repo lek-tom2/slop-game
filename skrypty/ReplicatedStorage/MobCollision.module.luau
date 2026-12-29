@@ -12,8 +12,9 @@ local C = require(script.Parent:WaitForChild("MovementConfig")) :: any
 local MobCollision = {}
 
 -- The table of MobyWidok, [id] = one enemy: p = its point on the ground as the server had it, nr = number of its kind,
--- wychodziOd = it is still coming out of the ground. Only `pushed` is written here: how far it is drawn from p.
-type Mob = { p: Vector3, nr: number, wychodziOd: number?, pushed: Vector3? }
+-- wychodziOd = it is still coming out of the ground, under = it goes under the ground (StarterPlayerScripts.BoneKings writes it).
+-- Only `pushed` is written here: how far it is drawn from p.
+type Mob = { p: Vector3, nr: number, wychodziOd: number?, under: boolean?, pushed: Vector3? }
 MobCollision.mobs = {} :: { [number]: Mob }
 
 local TALL = 5 -- studs from the feet of the player to his head
@@ -68,7 +69,7 @@ function MobCollision.look(feet: Vector3, way: number)
 	local far = widest + C.MOB_GAP + way
 	for _, mob in MobCollision.mobs do -- up to 400 every frame, so the far ones have to go quickly
 		local p = mob.p
-		if math.abs(p.X - x) < far and math.abs(p.Z - z) < far and p.Y < above and not mob.wychodziOd then
+		if math.abs(p.X - x) < far and math.abs(p.Z - z) < far and p.Y < above and not mob.wychodziOd and not mob.under then
 			local kind = kinds[mob.nr] or kindOf(mob.nr)
 			local reach = if kind then kind.radius + C.MOB_GAP + way else 0
 			if kind and math.abs(p.X - x) < reach and math.abs(p.Z - z) < reach then

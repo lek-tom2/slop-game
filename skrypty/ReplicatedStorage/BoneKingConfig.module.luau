@@ -71,6 +71,24 @@ return {
 				pause = 8, -- not again for so many seconds after its end
 				show = 0.1, lock = 0, hit = 0.9, stop = 3.2, finish = 4, rest = { 1, 2 }, -- turns from hit to stop
 			},
+			-- For players who stay away from him. Spikes of bone come out of the ground one after another, straight ahead: the first
+			-- at `ahead`, the last `long` farther. Each player is hurt at most once, at the moment when the spikes come up under him.
+			{
+				name = "BONE WAVE", clip = "Wave", damage = 35, from = 24, to = 62,
+				ahead = 22, long = 45, wide = 13, -- the red strip
+				speed = 55, -- how fast the wave goes
+				over = 10, -- a jump does not save, a step aside does
+				show = 0.3, lock = 0.3, hit = 1.5, finish = 3.5, rest = { 2, 3 },
+			},
+			-- He sinks into the ground, goes under it to the player and jumps out. From `dive` to `rise` he is under the ground: nothing
+			-- can hit him, he touches nobody, and he goes through rocks and walls; at `arrive` he is there. At `lock` the place is chosen, and it does not change any more.
+			-- Not chosen when there is no free flat place next to the player.
+			{
+				name = "UNDERGROUND ATTACK", clip = "Dive", damage = 40, from = 35, to = 110,
+				radius = 12, over = 14, -- a jump does not save
+				dive = 1.3, arrive = 2.55, rise = 2.95,
+				show = 1.9, lock = 1.9, hit = 2.95, finish = 4.4, rest = { 2, 3 },
+			},
 		},
 	},
 

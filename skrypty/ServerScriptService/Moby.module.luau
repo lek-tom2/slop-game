@@ -406,6 +406,9 @@ function M.obrazenia(mob, ile, zabojca, crit, weapon)
 	if not d then
 		return nil
 	end
+	if d.king and d.king.under then
+		return false -- the Bone King goes under the ground: whatever was flying at him misses
+	end
 	if zabojca and zabojca:GetAttribute("Admin_JedenHit") then
 		ile = math.huge -- panel admina: zabijanie na 1 hita
 	end
@@ -454,7 +457,7 @@ function M.wPromieniu(pozycja, promien)
 	local zasieg = promien + SIATKA_ZAPAS
 	if not siatkaMobow or zasieg > 150 then
 		for mob, d in moby do
-			if (mob.Position - pozycja).Magnitude <= promien + M.RODZAJE[d.rodzaj].rozmiar / 2 then
+			if not (d.king and d.king.under) and (mob.Position - pozycja).Magnitude <= promien + M.RODZAJE[d.rodzaj].rozmiar / 2 then
 				table.insert(wynik, mob)
 			end
 		end
@@ -466,7 +469,7 @@ function M.wPromieniu(pozycja, promien)
 			if l then
 				for _, mob in l do
 					local d = moby[mob] -- zabity w tej klatce już go nie ma
-					if d and (mob.Position - pozycja).Magnitude <= promien + M.RODZAJE[d.rodzaj].rozmiar / 2 then
+					if d and not (d.king and d.king.under) and (mob.Position - pozycja).Magnitude <= promien + M.RODZAJE[d.rodzaj].rozmiar / 2 then
 						table.insert(wynik, mob)
 					end
 				end
@@ -1135,6 +1138,49 @@ local KING_WORLD = {
 	alive = function(mob)
 		return moby[mob] ~= nil
 	end,
+	-- where the king `d` can jump out of the ground: at x, z or close to it. Not into another big enemy
+	exit = function(d, x, z)
+		local own = M.RODZAJE[d.rodzaj].rozmiar / 2
+		local margin = own + 1
+		local big = {}
+		for _, o in moby do
+			if o ~= d and M.RODZAJE[o.rodzaj].ciezki then
+				table.insert(big, o)
+			end
+		end
+		local function free(px, pz)
+			if not naMapie(px, pz, margin) or not wolneOdPrzeszkod(px, pz, margin) then
+				return false
+			end
+			local h = Mapa.wysokosc(px, pz)
+			for i = 0, 7 do
+				local angle = i * math.pi / 4
+				if math.abs(Mapa.wysokosc(px + math.cos(angle) * margin, pz + math.sin(angle) * margin) - h) > BoneKingConfig.FIGHT.FLAT then
+					return false
+				end
+			end
+			for _, o in big do
+				local ox, oz = o.x, o.z
+				if o.king and o.king.out then -- another king is on his way there
+					ox, oz = o.king.out.X, o.king.out.Z
+				end
+				if (ox - px) ^ 2 + (oz - pz) ^ 2 < (own + M.RODZAJE[o.rodzaj].rozmiar / 2) ^ 2 then
+					return false
+				end
+			end
+			return true
+		end
+		for _, ring in { 0, 4, 8, 11 } do -- not farther: the player should be in the red circle
+			for i = 1, if ring == 0 then 1 else 12 do
+				local angle = i * math.pi / 6
+				local px, pz = x + math.cos(angle) * ring, z + math.sin(angle) * ring
+				if free(px, pz) then
+					return Vector3.new(px, Mapa.wysokosc(px, pz), pz)
+				end
+			end
+		end
+		return nil
+	end,
 }
 
 ---------------------------------------------------------------- pętla
@@ -1336,6 +1382,10 @@ local function krok(dt)
 				else
 					BoneKingBrain.hold(d, idMoba(d))
 				end
+				e.under = d.king ~= nil and d.king.under == true
+				if e.under then
+					d.lagodnieDo = teraz + 1 -- he comes out among others: they make room for him softly
+				end
 			end
 			local dalej = poz + naprzod * pace * dt
 			e.x, e.z = dalej.X, dalej.Z
@@ -1344,7 +1394,7 @@ local function krok(dt)
 			-- z postacią w poziomie (promień moba + DOTYK.radius) i w pionie. Dotyk musi trwać DOTYK_CZAS, bo gracz
 			-- widzi moby ok. 0,1 s za serwerem (MobyWidok) i inaczej dostawał cios, zanim mob do niego doszedł.
 			local hy = najblizszy.hrp.Position.Y
-			local styka = odl <= r.rozmiar / 2 + DOTYK.radius
+			local styka = not e.under and odl <= r.rozmiar / 2 + DOTYK.radius
 				and d.dol <= hy + DOTYK.above and d.dol + r.wysokosc >= najblizszy.feet - DOTYK.underFeet
 			if not styka then
 				d.dotykOd = nil
@@ -1368,7 +1418,7 @@ local function krok(dt)
 	local bliskie = {}
 	local nb = 0
 	for _, e in lista do
-		if not e.daleko and not e.wychodzi then
+		if not e.daleko and not e.wychodzi and not e.under then
 			local d = e.d
 			e.lagodnie = (d.lagodnieDo or 0) > teraz
 			e.dol = d.dol
@@ -1563,6 +1613,17 @@ local function krok(dt)
 	local czesci, ramki = {}, {}
 	for _, e in lista do
 		local d = e.d
+		if e.under then -- the Bone King under the ground: straight on through everything, his brain knows how high
+			d.x = math.clamp(e.x, MAPA_OD + e.promien, MAPA_DO - e.promien)
+			d.z = math.clamp(e.z, MAPA_OD + e.promien, MAPA_DO - e.promien)
+			d.dol, d.vy, d.pietro, d.podpory, d.wspinaSie, d.wspinaDo, d.bokDo = d.king.level, 0, 1, 0, false, nil, nil
+			d.patrz = e.patrz
+			e.kat = math.atan2(e.patrz.X, e.patrz.Z)
+			local position = Vector3.new(d.x, d.dol, d.z)
+			table.insert(czesci, e.mob)
+			table.insert(ramki, CFrame.lookAt(position, position - e.patrz) * e.r.srodek)
+			continue
+		end
 		if frozen and not e.wychodzi then -- zatrzymany: czy nic go nie ruszyło i nie zabrało mu podpory
 			e.still = math.abs(e.x - d.x) + math.abs(e.z - d.z) < 0.001 and e.patrz == d.patrz and (d.vy or 0) == 0
 				and (e.daleko or e.pietro == 1 or e.podNim > 0)
