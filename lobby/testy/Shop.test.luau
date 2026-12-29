@@ -49,6 +49,9 @@ local function start(saved, open)
 	local s = { saved = saved, writes = 0, delay = 0, broken = 0, clock = 1000, received = {} }
 	local config = read("skrypty/ReplicatedStorage/ShopConfig.module.luau", { Color3 = R.Color3 })()
 	config.OPEN = open ~= false
+	-- as if they were already made on Roblox
+	config.find(config.SKINS, "ScytheInferno").pass = 11
+	config.SILVER[1].product = 21
 	s.config = config
 	local store = {
 		GetAsync = function(_, key)
@@ -71,14 +74,27 @@ local function start(saved, open)
 	local remote = { OnServerEvent = fromClient, FireClient = function(_, player, what, value)
 		table.insert(s.received, { player = player, what = what, value = copy(value) })
 	end }
+	local market = { PromptGamePassPurchaseFinished = signal(), has = {}, UserOwnsGamePassAsync = function(_, id, pass)
+		return s.market.has[id] == pass
+	end }
+	s.market = market
 	local spot = { Position = R.Vector3.new(50, 0, 0) }
 	local players = { list = {}, PlayerAdded = signal(), PlayerRemoving = signal() }
 	function players:GetPlayers()
 		return table.clone(self.list)
 	end
+	function players:GetPlayerByUserId(id)
+		for _, p in self.list do
+			if p.UserId == id then
+				return p
+			end
+		end
+		return nil
+	end
 	local ids = 0
 	local services = {
 		Players = players,
+		MarketplaceService = market,
 		RunService = { IsStudio = function()
 			return false
 		end },
@@ -107,6 +123,7 @@ local function start(saved, open)
 			return if class == "RemoteEvent" then remote else {}
 		end },
 		Vector3 = R.Vector3,
+		Enum = { ProductPurchaseDecision = { PurchaseGranted = "granted", NotProcessedYet = "later" } },
 		warn = function() end,
 		os = { time = os.time, clock = function()
 			return s.clock
@@ -209,6 +226,8 @@ test("messages made up by a cheater change nothing", function()
 		{ "buy" }, { "buy", "weapon" }, { "buy", "weapon", "Nothing" }, { "buy", "class", "Knight" }, { "buy", {}, {} }, { "buy", "skin", 5 },
 		{ "buy", "upgrade", "Damage", 0 }, { "buy", "upgrade", "Damage", -1 }, { "buy", "upgrade", "Damage", 1.5 }, { "buy", "upgrade", "Damage", 0 / 0 },
 		{ "buy", "upgrade", "Damage", math.huge }, { "buy", "upgrade", "Damage", "1" }, { "buy", "upgrade", { "Damage" }, 1 },
+		{ "weapon" }, { "weapon", "Nothing", false }, { "weapon", "Scythe", false }, { "weapon", "Spear", 1 }, { "weapon", "Clock", false },
+		{ "buy", "skin", "ScytheInferno" }, { "buy", "silver", "Silver1" }, { "equip", "Scythe", "ScytheInferno" },
 		{ "equip" }, { "equip", "Nothing", "ScytheGold" }, { "equip", "Scythe", 7 }, { "equip", {}, {} }, { "give", "weapon", "Clock" }, {}, { 5 },
 	} :: { any } do
 		assert(s.ask(p, table.unpack(m, 1, 4)) ~= "ok")
@@ -216,16 +235,64 @@ test("messages made up by a cheater change nothing", function()
 	eq(s.writes, 0)
 	eq(s.saved.User_1.gems, 5000)
 end)
-test("too far away, without a character, too many clicks", function()
+test("weapons are taken off the cards and put back, but a few always stay", function()
 	local s = start(rich(1000))
 	local p = s.join(1)
-	p.root.Position = R.Vector3.new(0, 3, 0)
-	eq(s.ask(p, "buy", "weapon", "Clock"), "COME CLOSER")
-	p.Character = nil
-	eq(s.ask(p, "buy", "weapon", "Clock"), "COME CLOSER")
-	p.Character = { FindFirstChild = function()
-		return { Position = R.Vector3.new(50, 3, 0) }
-	end }
+	eq(s.ask(p, "weapon", "Spear", false), "ok")
+	eq(s.saved.User_1.equipped.off.Spear, true)
+	eq(s.received[1].value.off.Spear, true)
+	eq(s.ask(p, "weapon", "Cards", false), "KEEP AT LEAST 4 WEAPONS")
+	eq(s.ask(p, "buy", "weapon", "Clock"), "ok")
+	eq(s.ask(p, "weapon", "Cards", false), "ok")
+	eq(s.ask(p, "weapon", "Clock", false), "KEEP AT LEAST 4 WEAPONS")
+	eq(s.ask(p, "weapon", "Spear", true), "ok")
+	eq(s.saved.User_1.equipped.off.Spear, nil)
+	local writes = s.writes
+	eq(s.ask(p, "weapon", "Spear", true), "ok")
+	eq(s.writes, writes)
+end)
+test("a skin for Robux: only with its pass, also when the event is made up", function()
+	local s = start(rich(0))
+	local p = s.join(1)
+	s.market.PromptGamePassPurchaseFinished:Fire(p, 11, true)
+	task.wait(0.05)
+	eq(s.ask(p, "equip", "Scythe", "ScytheInferno"), "BUY IT FIRST")
+	s.market.has[1] = 11 -- the answer of Roblox came a moment after the event
+	task.wait(0.05)
+	eq(s.ask(p, "equip", "Scythe", "ScytheInferno"), "ok")
+	eq(s.saved.User_1.equipped.skin.Scythe, "ScytheInferno")
+	eq(s.saved.User_1.owned.skin.ScytheInferno, nil)
+	s = start(rich(0))
+	s.market.has[1] = 11
+	p = s.join(1)
+	eq(s.ask(p, "equip", "Scythe", "ScytheInferno"), "ok")
+end)
+test("silver for Robux: every purchase counts once, also after a failed save and many changes", function()
+	local s = start(rich(0))
+	local p = s.join(1)
+	local function receipt(id, product, who)
+		return s.market.ProcessReceipt({ PlayerId = who or 1, ProductId = product or 21, PurchaseId = id })
+	end
+	eq(receipt("a"), "granted")
+	eq(s.saved.User_1.gems, 500)
+	eq(receipt("a"), "granted")
+	eq(s.saved.User_1.gems, 500)
+	s.broken = 7 -- more than the tries of one change
+	eq(receipt("b"), "granted")
+	eq(s.saved.User_1.gems, 1000)
+	eq(receipt("c", 99), "later")
+	eq(receipt("d", 21, 5), "later")
+	for _ = 1, 15 do
+		eq(s.ask(p, "weapon", "Spear", false), "ok")
+		eq(s.ask(p, "weapon", "Spear", true), "ok")
+	end
+	eq(receipt("a"), "granted")
+	eq(s.saved.User_1.gems, 1000)
+	eq(#s.saved.User_1.done, 22) -- 20 changes and 2 purchases
+end)
+test("too many clicks", function()
+	local s = start(rich(1000))
+	local p = s.join(1)
 	s.delay = 0.05
 	s.clock += 1
 	for _ = 1, 30 do
@@ -297,9 +364,26 @@ test("the config fits the game: ids, stats, icons, prices", function()
 		assert(balance.UPGRADES[u.id] and not balance.UPGRADES[u.id].weapon and icons.has(u.id), u.id)
 	end
 	for _, skin in config.SKINS do
-		check("skin", skin, { skin.price })
+		check("skin", skin, { skin.price or skin.robux })
 		assert(seen["weapon" .. skin.weapon], skin.id)
+		-- exactly one way to buy it; one for Robux only for a weapon that its buyer can use
+		assert((skin.price == nil) == (skin.pass ~= nil), skin.id)
+		assert(not skin.pass or config.hasWeapon(nil, skin.weapon), skin.id)
 	end
+	for _, pack in config.SILVER do
+		check("pack", pack, { pack.silver, pack.robux })
+	end
+	-- nothing is made on Roblox before the owner sets the prices; change this together with ROBUX_OPEN
+	eq(config.ROBUX_OPEN, false)
+	for _, thing in config.SKINS do
+		eq(thing.pass or 0, 0)
+	end
+	for _, pack in config.SILVER do
+		eq(pack.product, 0)
+	end
+	eq(config.START, balance.LEVELS.startWeapon)
+	eq(config.LEAST, balance.LEVELS.slots)
+	assert(config.countOn({}, {}) >= config.LEAST)
 	eq(config.hasWeapon(nil, balance.LEVELS.startWeapon), true) -- a run begins with it
 	eq(config.hasWeapon({}, "Clock"), false)
 	eq(config.hasWeapon({ Clock = true }, "Clock"), true)

@@ -8,7 +8,9 @@
 --   Profile.spin(player, gems, wait)              -- the wheel: adds gems when the last spin was at least wait seconds ago
 --   Profile.buy(player, kind, id, price)          -- kind = "weapon", "skin" or "class"
 --   Profile.upgrade(player, id, level, price)     -- level has to be the next one
---   Profile.equipSkin(player, weapon, skin)       -- skin = nil takes it off
+--   Profile.addSilver(player, gems, purchaseId)   -- bought for Robux; the same purchase counts once
+--   Profile.equipSkin(player, weapon, skin, free) -- skin = nil takes it off; free = true for one he has without buying it here
+--   Profile.useWeapon(player, weapon, on)         -- on = false: he does not want it on his cards
 --   Profile.chooseClass(player, class, free)      -- free = true for a class that everybody has
 -- Prices, ids and levels come from the configs on the server, never from a client.
 --
@@ -24,6 +26,8 @@ local STORE = if RunService:IsStudio() then "ProfilesTest" else "Profiles"
 local VERSION = 1
 local KINDS = { "weapon", "skin", "class" }
 local REMEMBERED = 20 -- ids in done; only a change that is being repeated looks for its id
+local PURCHASE = "R$" -- ids of purchases begin with it: Roblox can repeat one days later, so many more of them stay
+local PURCHASES = 200
 local TRIES = 5 -- of saving one change
 local LONGEST_PAUSE = 10 -- seconds between tries
 local CLOSING = 25 -- a closing server waits so long for changes that are being saved (Roblox gives it 30 s)
@@ -35,7 +39,7 @@ export type Data = {
 	spunAt: number, -- os.time() of the last spin, 0 = never
 	owned: { [string]: { [string]: boolean } }, -- [kind][id] = true
 	upgrades: { [string]: number }, -- [id] = level
-	equipped: { class: string?, skin: { [string]: string } }, -- skin[weapon] = id
+	equipped: { class: string?, skin: { [string]: string }, off: { [string]: boolean } }, -- skin[weapon] = id, off[weapon] = true
 	done: { string },
 }
 type Account = { data: Data?, unreadable: boolean, loading: boolean, busy: boolean }
@@ -92,6 +96,7 @@ local function read(saved: any): Data?
 		new.owned[kind] = new.owned[kind] or {}
 	end
 	new.equipped.skin = new.equipped.skin or {}
+	new.equipped.off = new.equipped.off or {}
 	return new
 end
 
@@ -152,8 +157,19 @@ local function load(player: Player)
 	tell(player)
 end
 
+local function forget(done: { string })
+	local count = { [true] = 0, [false] = 0 }
+	for i = #done, 1, -1 do
+		local bought = string.sub(done[i], 1, #PURCHASE) == PURCHASE
+		count[bought] += 1
+		if count[bought] > (if bought then PURCHASES else REMEMBERED) then
+			table.remove(done, i)
+		end
+	end
+end
+
 -- edit gets a copy of what is saved and changes it, or gives back why not. It can run a few times, so it only touches the copy.
-local function change(player: Player, edit: (Data) -> Answer): Answer
+local function change(player: Player, edit: (Data) -> Answer, purchase: string?): Answer
 	local account = accounts[player]
 	if not account or not account.data then
 		return "failed"
@@ -162,7 +178,7 @@ local function change(player: Player, edit: (Data) -> Answer): Answer
 	end
 	account.busy = true
 	saving += 1
-	local id = HttpService:GenerateGUID(false)
+	local id = if purchase then PURCHASE .. purchase else HttpService:GenerateGUID(false)
 	local answer: Answer = "failed"
 	local result: Data? = nil
 	local pause = 1
@@ -183,9 +199,7 @@ local function change(player: Player, edit: (Data) -> Answer): Answer
 					return nil
 				end
 				table.insert(new.done, id)
-				while #new.done > REMEMBERED do
-					table.remove(new.done, 1)
-				end
+				forget(new.done)
 				return new, { player.UserId }
 			end)
 		end)
@@ -266,9 +280,24 @@ function Profile.upgrade(player: Player, id: string, level: number, price: numbe
 	end)
 end
 
-function Profile.equipSkin(player: Player, weapon: string, skin: string?): Answer
+function Profile.addSilver(player: Player, gems: number, purchaseId: string): Answer
+	checkPrice(gems)
 	return change(player, function(data)
-		if skin and not data.owned.skin[skin] then
+		data.gems += gems
+		return "ok"
+	end, purchaseId)
+end
+
+function Profile.useWeapon(player: Player, weapon: string, on: boolean): Answer
+	return change(player, function(data)
+		data.equipped.off[weapon] = if on then nil else true :: any
+		return "ok"
+	end)
+end
+
+function Profile.equipSkin(player: Player, weapon: string, skin: string?, free: boolean?): Answer
+	return change(player, function(data)
+		if skin and not free and not data.owned.skin[skin] then
 			return "locked"
 		end
 		data.equipped.skin[weapon] = skin :: any

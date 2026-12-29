@@ -1,7 +1,11 @@
 --!strict
--- StarterPlayerScripts.ShopWindow (place "Lobby"): the window of the shop. It shows RS.ShopConfig and what SSS.Shop sends, and sends
--- clicks back; the server decides. The first click on a price only asks "SURE?", the second one buys.
+-- StarterPlayerScripts.ShopWindow (place "Lobby"): the windows SHOP (with a part for silver and a part for Robux) and EQUIPPED. They
+-- show RS.ShopConfig and what SSS.Shop sends, and send clicks back; the server decides. The first click on a price in silver only asks
+-- "SURE?", the second one buys; for Robux it is Roblox that asks.
+-- Opening: the attribute Window of the local player (set only on this client) is the name of the open window: "Shop", "Equipped" or
+-- nil. Whoever sets it (the bar at the top, the prompt at the shop) opens this window, and any other value closes it.
 local GuiService = game:GetService("GuiService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,9 +19,10 @@ local playerGui = player:WaitForChild("PlayerGui")
 local spot = workspace:WaitForChild("Lobby"):WaitForChild("ShopSpot") :: BasePart
 local prompt = spot:WaitForChild("ShopPrompt"):WaitForChild("Prompt") :: ProximityPrompt
 
-type State = { gems: number, weapons: { [string]: boolean }, skins: { [string]: boolean }, upgrades: { [string]: number }, equipped: { [string]: string } }
+type State = { gems: number, weapons: { [string]: boolean }, skins: { [string]: boolean }, upgrades: { [string]: number }, equipped: { [string]: string }, off: { [string]: boolean } }
 
 local OPEN = Config.OPEN or RunService:IsStudio()
+local ROBUX = Config.ROBUX_OPEN or RunService:IsStudio()
 local GOLD, GREEN, RED, BLUE = Color3.fromRGB(255, 205, 50), Color3.fromRGB(42, 150, 84), Color3.fromRGB(190, 54, 50), Color3.fromRGB(47, 110, 210)
 local GREY, WHITE, SOFT = Color3.fromRGB(58, 63, 92), Color3.new(1, 1, 1), Color3.fromRGB(196, 204, 244)
 local OWNED, POOR, CARD, PICTURE = Color3.fromRGB(110, 231, 150), Color3.fromRGB(255, 138, 128), Color3.fromRGB(18, 21, 44), Color3.fromRGB(38, 46, 92)
@@ -107,7 +112,7 @@ Piksele.obrys(panel, Color3.fromRGB(143, 156, 240), 4)
 local scale = Instance.new("UIScale")
 scale.Parent = panel
 
-local title = label(panel, "Title", "SHOP", 32, GOLD, UDim2.fromOffset(EDGE, 2), UDim2.fromOffset(140, 60))
+local title = label(panel, "Title", "SHOP", 32, GOLD, UDim2.fromOffset(EDGE, 2), UDim2.fromOffset(270, 60))
 title.TextXAlignment = Enum.TextXAlignment.Left
 local balance = Instance.new("Frame")
 balance.Name = "Balance"
@@ -138,10 +143,10 @@ local function ask(...: any)
 	end
 end
 
-type Face = { text: string, look: "price" | "poor" | "use" | "plain", color: Color3?, small: boolean?, click: (() -> ())? }
-type Card = { frame: Frame, update: () -> () }
+type Face = { text: string, look: "price" | "poor" | "robux" | "use" | "plain", color: Color3?, small: boolean?, click: (() -> ())? }
+type Card = { frame: Frame, update: () -> (), visible: (() -> boolean)? } -- visible = nil: always
 
-local function card(parent: Instance, key: string, name: string, icon: string, face: () -> Face, more: ((Frame) -> () -> ())?): Card
+local function card(parent: Instance, key: string, name: string, icon: string?, face: () -> Face, more: ((Frame) -> () -> ())?): Card
 	local f = Instance.new("Frame")
 	f.Name = key
 	f.BorderSizePixel = 0
@@ -151,15 +156,17 @@ local function card(parent: Instance, key: string, name: string, icon: string, f
 	Piksele.obrys(f, Color3.fromRGB(74, 86, 160), 4)
 	local picture = Piksele.kostka(f, PICTURE, UDim2.new(), UDim2.new(1, 0, 0, 76)) :: Frame
 	picture.Name = "Picture"
-	local image = Instance.new("ImageLabel")
-	image.Name = "Icon"
-	image.BackgroundTransparency = 1
-	image.AnchorPoint = Vector2.new(0.5, 0.5)
-	image.Position = UDim2.fromScale(0.5, 0.5)
-	image.Size = UDim2.fromOffset(68, 68)
-	image.ZIndex = 3
-	image.Parent = picture
-	GameIcons.apply(image, icon)
+	if icon then
+		local image = Instance.new("ImageLabel")
+		image.Name = "Icon"
+		image.BackgroundTransparency = 1
+		image.AnchorPoint = Vector2.new(0.5, 0.5)
+		image.Position = UDim2.fromScale(0.5, 0.5)
+		image.Size = UDim2.fromOffset(68, 68)
+		image.ZIndex = 3
+		image.Parent = picture
+		GameIcons.apply(image, icon)
+	end
 	label(f, "Title", name, 14, WHITE, UDim2.fromOffset(4, 78), UDim2.new(1, -8, 0, if more then 26 else 54))
 	local refresh = more and more(f)
 
@@ -179,7 +186,7 @@ local function card(parent: Instance, key: string, name: string, icon: string, f
 		local plain = now.look == "plain"
 		b.Active, b.Interactable = not plain, not plain
 		b.BackgroundTransparency = if plain then 1 else 0
-		b.BackgroundColor3 = if now.look == "price" then GREEN elseif now.look == "use" then BLUE else GREY
+		b.BackgroundColor3 = if now.look == "price" or now.look == "robux" then GREEN elseif now.look == "use" then BLUE else GREY
 		for _, piece in shine do
 			piece.Visible = not plain
 		end
@@ -218,6 +225,44 @@ local function priceFace(key: string, price: number, buy: () -> ()): Face
 	end
 	return { text = tostring(price), look = "price", click = function()
 		sure = { key = key, at = os.clock() }
+	end }
+end
+
+-- a price in Robux; every player can have his own one, so this client asks Roblox for it
+local robux: { [number]: number | false } = {} -- [id of a pass or product], false = asked
+local function robuxFace(id: number, kind: Enum.InfoType, proposal: number): Face
+	if id == 0 and RunService:IsStudio() then -- to see the design
+		return { text = `R$ {proposal}`, look = "robux", click = function()
+			note.Text = "ONLY A PROPOSAL, NOT FOR SALE YET"
+			noteAt = os.clock()
+		end }
+	elseif id == 0 or not OPEN then
+		return { text = "SOON", look = "plain", color = SOFT }
+	end
+	if robux[id] == nil then
+		robux[id] = false
+		task.spawn(function()
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfoAsync(id, kind)
+			end)
+			if not ok then
+				task.wait(5)
+				robux[id] = nil
+			elseif info.IsForSale and info.PriceInRobux then
+				robux[id] = info.PriceInRobux
+			end
+		end)
+	end
+	local price = robux[id]
+	if not price or not state then
+		return { text = "...", look = "plain", color = SOFT }
+	end
+	return { text = `R$ {price}`, look = "robux", click = function()
+		if kind == Enum.InfoType.GamePass then
+			MarketplaceService:PromptGamePassPurchase(player, id)
+		else
+			MarketplaceService:PromptProductPurchase(player, id)
+		end
 	end }
 end
 
@@ -283,6 +328,8 @@ local function skinCard(parent: Instance, skin: any): Card
 			end }
 		elseif s and OPEN and not Config.hasWeapon(s.weapons, skin.weapon) then
 			return { text = `UNLOCK {Config.find(Config.WEAPONS, skin.weapon).name} FIRST`, look = "plain", color = SOFT, small = true }
+		elseif skin.pass then
+			return robuxFace(skin.pass, Enum.InfoType.GamePass, skin.robux)
 		end
 		return priceFace(key, skin.price, function()
 			ask("buy", "skin", skin.id)
@@ -292,19 +339,98 @@ local function skinCard(parent: Instance, skin: any): Card
 	return new
 end
 
+local function packCard(parent: Instance, pack: any): Card
+	local new = card(parent, pack.id, `{pack.silver} SILVER`, nil, function(): Face
+		return robuxFace(pack.product, Enum.InfoType.Product, pack.robux)
+	end)
+	local picture = (new.frame :: any).Picture
+	local coins = table.find(Config.SILVER, pack) or 1
+	for i = 1, coins do
+		SilverIcon.draw(picture, 0, 0, 4, 3).Position = UDim2.new(0.5, (i - 1 - coins / 2) * 40 - 4, 0.5, -24)
+	end
+	return new
+end
+
+---------------------------------------------------------------- cards of EQUIPPED: only what he has
+local function usedWeaponCard(parent: Instance, w: any): Card
+	local function on(): boolean
+		return not (state and state.off[w.id])
+	end
+	local new = card(parent, "Use" .. w.id, w.name, w.id, function(): Face
+		if w.id == Config.START then
+			return { text = "ALWAYS ON", look = "plain", color = OWNED }
+		end
+		return { text = if on() then "TAKE OFF" else "EQUIP", look = if on() then "use" else "robux", click = function()
+			ask("weapon", w.id, not on())
+		end }
+	end, function(f)
+		local text = label(f, "Text", "", 10, SOFT, UDim2.fromOffset(4, 105), UDim2.new(1, -8, 0, 40))
+		return function()
+			text.Text = if w.id == Config.START then "YOU START WITH IT" elseif on() then "COMES ON CARDS" else "NOT ON CARDS"
+			text.TextColor3 = if on() then OWNED else SOFT;
+			(f :: any).Picture.Icon.ImageColor3 = if on() then WHITE else Color3.fromRGB(70, 72, 90)
+		end
+	end)
+	new.visible = function()
+		return state ~= nil and Config.hasWeapon(state.weapons, w.id)
+	end
+	return new
+end
+
+-- skin without an id = the usual look of its weapon
+local function usedSkinCard(parent: Instance, skin: any): Card
+	local function has(one: any): boolean
+		return state ~= nil and (one.price == 0 or state.skins[one.id] == true)
+	end
+	local new = card(parent, `Use{skin.id or skin.weapon}`, skin.name, skin.weapon, function(): Face
+		if state and state.equipped[skin.weapon] == skin.id then
+			return { text = "EQUIPPED", look = "plain", color = OWNED }
+		end
+		return { text = "EQUIP", look = "use", click = function()
+			ask("equip", skin.weapon, skin.id)
+		end }
+	end);
+	(new.frame :: any).Picture.Icon.ImageColor3 = skin.tint
+	new.visible = function()
+		if not state or not Config.hasWeapon(state.weapons, skin.weapon) then
+			return false
+		elseif skin.id then
+			return has(skin)
+		end
+		for _, other in Config.SKINS do
+			if other.weapon == skin.weapon and has(other) then
+				return true
+			end
+		end
+		return false
+	end
+	return new
+end
+
 ---------------------------------------------------------------- tabs
-type Tab = { name: string, hint: string, list: { any }, make: (Instance, any) -> Card, button: TextButton, label: TextLabel, page: ScrollingFrame, cards: { Card } }
+type Tab = { section: string, count: number, empty: TextLabel, name: string, hint: string, list: { any }, make: (Instance, any) -> Card, button: TextButton, label: TextLabel, page: ScrollingFrame, cards: { Card } }
 local tabs: { Tab } = {}
 local shown: Tab? = nil
+local section = "silver" -- "silver" or "robux" of the shop, or "equipped"
 local upright = false
+local fit: () -> ()
 
 local function place(tab: Tab)
-	local columns = if upright then 2 elseif #tab.list <= 6 then 3 else 5
+	local cards = {}
+	for _, c in tab.cards do
+		c.frame.Visible = not c.visible or c.visible()
+		if c.frame.Visible then
+			table.insert(cards, c)
+		end
+	end
+	tab.count = #cards
+	tab.empty.Visible = #cards == 0 and state ~= nil
+	local columns = if upright then 2 elseif #cards <= 6 then 3 else 5
 	local left = 4 + math.floor(((if upright then 2 else 5) - columns) * (CARD_WIDTH + GAP) / 2) -- in the middle
-	for i, c in tab.cards do
+	for i, c in cards do
 		c.frame.Position = UDim2.fromOffset(left + (i - 1) % columns * (CARD_WIDTH + GAP), 6 + (i - 1) // columns * (CARD_HEIGHT + GAP))
 	end
-	local rows = math.ceil(#tab.cards / columns)
+	local rows = math.ceil(#cards / columns)
 	-- as a part of its own height, so it is right in every size of the window
 	tab.page.CanvasSize = UDim2.fromScale(0, (rows * (CARD_HEIGHT + GAP) + 6) / tab.page.Size.Y.Offset)
 end
@@ -312,8 +438,13 @@ function show()
 	balanceText.Text = if state then tostring(state.gems) else "..."
 	local tab = shown
 	if tab then
+		local count = 0
 		for _, c in tab.cards do
 			c.update()
+			count += if not c.visible or c.visible() then 1 else 0
+		end
+		if count ~= tab.count then
+			place(tab)
 		end
 		if os.clock() - noteAt > 4 then
 			note.Text = if not OPEN then "THE SHOP OPENS SOON" elseif not state then "LOADING..." else tab.hint
@@ -338,19 +469,39 @@ local function choose(tab: Tab)
 	end
 	show()
 end
+local silverSkins, robuxSkins, looks = {}, {}, {}
+for _, w in Config.WEAPONS do
+	local first = true
+	for _, skin in Config.SKINS do
+		if skin.weapon == w.id then
+			if first then
+				first = false
+				table.insert(looks, { name = "CLASSIC " .. w.name, weapon = w.id, tint = WHITE })
+			end
+			table.insert(looks, skin)
+		end
+	end
+end
+for _, skin in Config.SKINS do
+	table.insert(if skin.pass then robuxSkins else silverSkins, skin)
+end
 for _, v in {
-	{ "WEAPONS", "NEW WEAPONS COME ON CARDS", Config.WEAPONS, weaponCard },
-	{ "UPGRADES", "UPGRADES WORK IN EVERY RUN", Config.UPGRADES, upgradeCard },
-	{ "SKINS", "SKINS CHANGE ONLY THE LOOK", Config.SKINS, skinCard },
+	{ "WEAPONS", "NEW WEAPONS COME ON CARDS", Config.WEAPONS, weaponCard, "silver" },
+	{ "UPGRADES", "UPGRADES WORK IN EVERY RUN", Config.UPGRADES, upgradeCard, "silver" },
+	{ "SKINS", "SKINS CHANGE ONLY THE LOOK", silverSkins, skinCard, "silver" },
+	{ "SKINS", "SKINS CHANGE ONLY THE LOOK", if ROBUX then robuxSkins else {}, skinCard, "robux" },
+	{ "SILVER", "THE WHEEL GIVES IT FOR FREE", if ROBUX then Config.SILVER else {}, packCard, "robux" },
+	{ "WEAPONS", `KEEP AT LEAST {Config.LEAST} WEAPONS`, Config.WEAPONS, usedWeaponCard, "equipped" },
+	{ "SKINS", "ONE SKIN FOR EACH WEAPON", looks, usedSkinCard, "equipped" },
 } :: { any } do
 	if #v[3] > 0 then
 		local tab: Tab
-		local b = button(panel, v[1], UDim2.new(), UDim2.new(), function()
+		local b = button(panel, `{v[5]}_{v[1]}`, UDim2.new(), UDim2.new(), function()
 			choose(tab)
 		end)
 		Piksele.wypuklosc(b, 4)
 		local page = Instance.new("ScrollingFrame")
-		page.Name = v[1] .. "Page"
+		page.Name = `{v[5]}_{v[1]}_Page`
 		page.BackgroundTransparency = 1
 		page.BorderSizePixel = 0
 		page.ScrollBarThickness = 8
@@ -358,13 +509,44 @@ for _, v in {
 		page.ScrollingDirection = Enum.ScrollingDirection.Y
 		page.Visible = false
 		page.Parent = panel
-		tab = { name = v[1], hint = v[2], list = v[3], make = v[4], button = b, label = label(b, "Label", v[1], 14, SOFT, UDim2.new(), UDim2.fromScale(1, 1)), page = page, cards = {} }
+		local empty = label(page, "Empty", "NO SKINS YET. GET THEM IN THE SHOP.", 14, SOFT, UDim2.new(), UDim2.new(1, -8, 0, 200))
+		empty.Visible = false
+		tab = { section = v[5], count = -1, empty = empty, name = v[1], hint = v[2], list = v[3], make = v[4], button = b, label = label(b, "Label", v[1], 14, SOFT, UDim2.new(), UDim2.fromScale(1, 1)), page = page, cards = {} }
 		table.insert(tabs, tab)
 	end
 end
 
+-- the two parts of the shop
+local parts: { [string]: { button: TextButton, label: TextLabel } } = {}
+local function enter(name: string)
+	section = name
+	title.Text = if name == "equipped" then "EQUIPPED" else "SHOP"
+	balance.Visible = name ~= "equipped"
+	for other, part in parts do
+		part.button.Visible = ROBUX and name ~= "equipped"
+		part.button.BackgroundColor3 = if other == name then PICTURE else CARD
+		part.label.TextColor3 = if other == name then GOLD else SOFT
+	end
+	local first: Tab? = nil
+	for _, tab in tabs do
+		tab.button.Visible = tab.section == name
+		first = first or (if tab.section == name then tab else nil)
+	end
+	fit()
+	if first then
+		choose(first)
+	end
+end
+for name, text in { silver = "SILVER", robux = "ROBUX" } do
+	local b = button(panel, "Part_" .. name, UDim2.new(), UDim2.new(), function()
+		enter(name)
+	end)
+	Piksele.wypuklosc(b, 4)
+	parts[name] = { button = b, label = label(b, "Label", text, 14, SOFT, UDim2.new(), UDim2.fromScale(1, 1)) }
+end
+
 ---------------------------------------------------------------- size
-local function fit()
+function fit()
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -374,18 +556,30 @@ local function fit()
 	local width = 2 * EDGE + (if upright then 2 else 5) * (CARD_WIDTH + GAP) + 6
 	local free = screen.Y - GuiService:GetGuiInset().Y - 24
 	-- two rows of cards, but on a low phone screen rather less of them than letters too small to read
-	local tall = if upright then 780 else 116 + 36 + 2 * (CARD_HEIGHT + GAP) + 6
+	local top = if upright and ROBUX and section ~= "equipped" then 114 else 64 -- of the tabs; on an upright phone the parts have their own row
+	local tall = if upright then 780 else top + 52 + 36 + 2 * (CARD_HEIGHT + GAP) + 6
 	local k = math.min(1.5, (screen.X - 24) / width, math.max(free / tall, 0.8))
 	local height = math.min(tall, math.floor(free / k))
 	scale.Scale = k
 	panel.Size = UDim2.fromOffset(width, height)
-	local each = (width - 2 * EDGE + 8) / math.max(#tabs, 1)
-	for i, tab in tabs do
-		tab.button.Position = UDim2.fromOffset(EDGE + math.round((i - 1) * each), 64)
+	local now = {}
+	for _, tab in tabs do
+		if tab.section == section then
+			table.insert(now, tab)
+		end
+	end
+	local each = (width - 2 * EDGE + 8) / math.max(#now, 1)
+	for i, tab in now do
+		tab.button.Position = UDim2.fromOffset(EDGE + math.round((i - 1) * each), top)
 		tab.button.Size = UDim2.fromOffset(math.round(each) - 8, 44)
-		tab.page.Position = UDim2.fromOffset(EDGE, 116)
-		tab.page.Size = UDim2.fromOffset(width - 2 * EDGE + 8, height - 116 - 36)
+		tab.page.Position = UDim2.fromOffset(EDGE, top + 52)
+		tab.page.Size = UDim2.fromOffset(width - 2 * EDGE + 8, height - top - 52 - 36)
 		place(tab)
+	end
+	local partWidth = if upright then math.round((width - 2 * EDGE + 8) / 2) else 220
+	for i, name in { "silver", "robux" } do
+		parts[name].button.Position = UDim2.fromOffset((if upright then EDGE else 200) + (i - 1) * partWidth, if upright then 64 else 10)
+		parts[name].button.Size = UDim2.fromOffset(partWidth - 8, 44)
 	end
 end
 
@@ -395,7 +589,7 @@ local function counter(visible: boolean) -- the counter of silver from WheelWind
 		other.Enabled = visible
 	end
 end
-function close()
+local function shut()
 	if gui.Enabled then
 		gui.Enabled = false
 		GuiService.TouchControlsEnabled = true
@@ -403,17 +597,30 @@ function close()
 		prompt.Enabled = true
 	end
 end
-local function open()
+local function open(name: string)
 	gui.Enabled = true
 	GuiService.TouchControlsEnabled = false -- on a phone the stick and the jump button lie over the window
 	counter(false)
 	prompt.Enabled = false
-	fit()
-	choose(shown or tabs[1])
+	enter(name)
 end
-if #tabs > 0 then
-	prompt.Triggered:Connect(open)
+local function follow()
+	local window = player:GetAttribute("Window")
+	if window == "Shop" then
+		open("silver")
+	elseif window == "Equipped" then
+		open("equipped")
+	else
+		shut()
+	end
 end
+function close()
+	player:SetAttribute("Window", nil)
+end
+player:GetAttributeChangedSignal("Window"):Connect(follow)
+prompt.Triggered:Connect(function()
+	player:SetAttribute("Window", "Shop")
+end)
 
 remote.OnClientEvent:Connect(function(what: string, value: any)
 	if what == "state" then
@@ -440,6 +647,7 @@ local function watch()
 end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watch)
 watch()
+follow() -- somebody could have clicked before this script started
 
 local waited = 0
 RunService.Heartbeat:Connect(function(dt: number)
@@ -453,12 +661,6 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 	if sure and os.clock() - sure.at > SURE_SECONDS then
 		sure = nil
-	end
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root or (root.Position - spot.Position).Magnitude > Config.REACH then
-		close() -- walked away or fell
-		return
 	end
 	show()
 end)

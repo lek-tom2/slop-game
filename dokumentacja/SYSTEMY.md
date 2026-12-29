@@ -401,19 +401,23 @@ RemoteEvent `Wheel`: od gracza `"spin"`, do gracza numer nagrody albo nil i teks
 
 Test: `lune run lobby/testy/Wheel.test.luau`.
 
-### Sklep
+### Sklep i EQUIPPED
 
-Działa przy niewidzialnym Parcie `workspace.Lobby.ShopSpot`; stragan jest częścią mapy (`LobbyMap`).
+Okna otwiera się z każdego miejsca lobby: atrybut `Window` lokalnego gracza (ustawiany tylko u niego) to `"Shop"`, `"Equipped"` albo nil. Ustawia go górny pasek albo przycisk przy niewidzialnym Parcie `workspace.Lobby.ShopSpot`; stragan jest częścią mapy (`LobbyMap`).
 
 | Skrypt | Rola |
 | --- | --- |
 | `RS.ShopConfig` | Jedyne miejsce z listą towarów i cenami, wspólne dla lobby i gry. Cena 0: każdy to ma od startu. Usunięta linia: nie ma tego w sklepie i nic tego nie blokuje. `OPEN = false`: poza Studio nic nie można kupić. |
-| `SSS.Shop` | Sprawdza odległość, cenę i to, czy gracz może kupić; kupuje przez `Profile`. Stawia przycisk przy sklepie. |
-| `StarterPlayerScripts.ShopWindow` | Okno z zakładkami WEAPONS, UPGRADES i SKINS. Pusta lista w konfiguracji to brak zakładki. |
+| `SSS.Shop` | Sprawdza cenę i to, czy gracz może kupić; kupuje przez `Profile`. Stawia przycisk przy sklepie. |
+| `StarterPlayerScripts.ShopWindow` | Okno SHOP z częścią SILVER (WEAPONS, UPGRADES, SKINS) i ROBUX (SKINS, SILVER) oraz okno EQUIPPED (WEAPONS, SKINS). Pusta lista w konfiguracji to brak zakładki. |
 
-RemoteEvent `Shop`: od gracza `"buy"` (`weapon` albo `skin` i id, `upgrade`, id i poziom) i `"equip"` (broń i skin albo nil), do gracza `"state"` z tym, co ma, i `"answer"` z nil albo powodem odmowy.
+RemoteEvent `Shop`: od gracza `"buy"` (`weapon` albo `skin` i id, `upgrade`, id i poziom) `"equip"` (broń i skin albo nil) i `"weapon"` (id i czy ma wypadać na kartach), do gracza `"state"` z tym, co ma, i `"answer"` z nil albo powodem odmowy.
 
-**Gra jeszcze z tego nie korzysta:** żadna broń nie jest zablokowana, a ulepszenia i skiny nic nie dają w biegu. Zanim `OPEN` będzie `true`, gra musi pytać `ShopConfig.hasWeapon` przy losowaniu kart, dodawać ulepszenia w `PlayerStats` i kolorować bronie w `WeaponsView`.
+**Robuxy to na razie projekt:** `ROBUX_OPEN = false`, a numery w `pass` i `product` to 0, więc nic nie jest na sprzedaż, a tę część widać tylko w Studio. Skiny za Robuxy to passy: nie ma ich w zapisie, gra też musi pytać `UserOwnsGamePassAsync`. Srebro to developer products: `Profile.addSilver` liczy każdy zakup raz. Srebra nie wolno wydawać na losowanie, bo da się je kupić.
+
+**EQUIPPED:** broń zdjęta (`equipped.off`) nie ma wypadać na kartach. Startowej nie da się zdjąć, a co najmniej 4 muszą zostać.
+
+**Gra jeszcze z tego nie korzysta:** żadna broń nie jest zablokowana, a ulepszenia i skiny nic nie dają w biegu. Zanim `OPEN` będzie `true`, gra musi pytać `ShopConfig.hasWeapon` i `equipped.off` przy losowaniu kart, dodawać ulepszenia w `PlayerStats` i kolorować bronie w `WeaponsView`.
 
 Test: `lune run lobby/testy/Shop.test.luau`.
 
@@ -428,8 +432,8 @@ Jeden moduł dla lobby i gry (`zbuduj.luau` kopiuje go do lobby). Trzyma srebro 
 	spunAt = 1798507800, -- czas ostatniego kręcenia
 	owned = { weapon = { Katana = true }, skin = { ScytheGold = true }, class = { Knight = true } },
 	upgrades = { MaxHP = 3 }, -- poziomy
-	equipped = { class = "Knight", skin = { Scythe = "ScytheGold" } },
-	done = { ... }, -- numery ostatnich zmian, żeby powtórzona nie policzyła się dwa razy
+	equipped = { class = "Knight", skin = { Scythe = "ScytheGold" }, off = { Spear = true } }, -- off: broń zdjęta z kart
+	done = { ... }, -- numery ostatnich 20 zmian i 200 zakupów za Robuxy (zaczynają się od R$), żeby powtórzona nie policzyła się dwa razy
 }
 ```
 

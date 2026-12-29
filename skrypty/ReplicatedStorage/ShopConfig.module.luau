@@ -6,15 +6,24 @@
 --   no line    it is not in the shop, and everybody has it
 -- Silver comes from the wheel of fortune (WheelConfig), about 50 for a spin. An id is written in the saves of players, so it must
 -- not change later; names and prices can. A list without lines has no tab in the window.
+-- For Robux: SKINS with a pass and SILVER packs. Their prices are set on Roblox and read from there, robux is only our proposal for
+-- them. pass or product = 0: not made on Roblox yet, so not for sale. Silver can be bought, so it must never pay for anything
+-- random (no spins of the wheel for silver): that would be a paid random item with its own rules.
 export type Weapon = { id: string, name: string, text: string, price: number }
 export type Upgrade = { id: string, name: string, step: number, percent: boolean, prices: { number } }
-export type Skin = { id: string, name: string, weapon: string, tint: Color3, price: number }
+-- price = in silver; a skin for Robux has a pass instead of it
+export type Skin = { id: string, name: string, weapon: string, tint: Color3, price: number?, pass: number?, robux: number? }
+export type Pack = { id: string, silver: number, product: number, robux: number }
 
 local C = {}
 
 -- false = nobody can buy anything (only in Studio, for tests) and nothing is locked. For the owner to turn on.
 C.OPEN = false
-C.REACH = 26 -- studs from the shop in which a player can use it
+-- The part for Robux is only a design (the owner, 29.12.2026: he will set the prices himself). false = nobody sees it; only Studio
+-- shows it, with the proposed prices, and nothing can be bought.
+C.ROBUX_OPEN = false
+C.START = "Scythe" -- the weapon a run begins with (LEVELS.startWeapon in BalanceConfig); it cannot be taken off
+C.LEAST = 4 -- so many weapons have to stay equipped: a run has 4 places for weapons
 
 -- id as in BalanceConfig.UPGRADES and GameIcons
 C.WEAPONS = {
@@ -54,7 +63,20 @@ C.SKINS = {
 	{ id = "ClockVoid", name = "VOID CLOCK", weapon = "Clock", tint = Color3.fromRGB(190, 110, 255), price = 200 },
 	{ id = "BoomerangEmber", name = "EMBER BOOMERANG", weapon = "Boomerang", tint = Color3.fromRGB(255, 130, 60), price = 200 },
 	{ id = "RevolverGold", name = "GOLDEN REVOLVER", weapon = "Revolver", tint = GOLD, price = 400 },
+	-- For Robux. Only for weapons that everybody has: a skin that its buyer cannot use is against the rules of Roblox. For the money
+	-- they should get their own look later, not only a color.
+	{ id = "ScytheInferno", name = "INFERNO SCYTHE", weapon = "Scythe", tint = Color3.fromRGB(255, 110, 40), pass = 0, robux = 249 },
+	{ id = "SpearStorm", name = "STORM SPEAR", weapon = "Spear", tint = Color3.fromRGB(255, 235, 90), pass = 0, robux = 149 },
+	{ id = "ShurikenVoid", name = "VOID SHURIKEN", weapon = "Shuriken", tint = Color3.fromRGB(190, 110, 255), pass = 0, robux = 99 },
+	{ id = "CardsDiamond", name = "DIAMOND CARDS", weapon = "Cards", tint = Color3.fromRGB(120, 240, 255), pass = 0, robux = 99 },
+	{ id = "FlaskLove", name = "LOVE POTION", weapon = "Flask", tint = Color3.fromRGB(255, 130, 200), pass = 0, robux = 99 },
 } :: { Skin }
+
+C.SILVER = {
+	{ id = "Silver1", silver = 500, product = 0, robux = 49 },
+	{ id = "Silver2", silver = 1500, product = 0, robux = 129 },
+	{ id = "Silver3", silver = 4000, product = 0, robux = 299 },
+} :: { Pack }
 
 function C.find(list: { any }, id: any): any
 	for _, thing in list do
@@ -69,6 +91,17 @@ end
 function C.hasWeapon(owned: { [string]: boolean }?, id: string): boolean
 	local weapon = C.find(C.WEAPONS, id)
 	return not weapon or weapon.price == 0 or (owned ~= nil and owned[id] == true)
+end
+
+-- how many weapons can come on his cards; off = equipped.off from the profile
+function C.countOn(owned: { [string]: boolean }?, off: { [string]: boolean }): number
+	local count = 0
+	for _, weapon in C.WEAPONS do
+		if C.hasWeapon(owned, weapon.id) and not off[weapon.id] then
+			count += 1
+		end
+	end
+	return count
 end
 
 return C
