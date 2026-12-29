@@ -364,7 +364,7 @@ Folder `lobby/` to drugie miejsce tej samej gry na Robloksie: dziedziniec zamku.
 
 Mapę robi `lobby/budowanie/LobbyMap.luau` z modeli gry: drzewa, krzaki, skały, trawa, mury, kwadratowe wieże, łuki, bronie, wazy i szkielet. Tych modeli nie ma w repozytorium, więc budowa ma dwa kroki:
 
-1. `lune run lobby/zbuduj.luau Lobby.rbxl` (lune 0.11) robi plik miejsca: tekstury, światło (`Light.luau`), góry, skrypty i mapę. `Piksele` bierze z gry. W miejscach modeli są tylko niewidzialne znaczniki z atrybutami `Model` i `Scale`.
+1. `lune run lobby/zbuduj.luau Lobby.rbxl` (lune 0.11) robi plik miejsca: tekstury, światło (`Light.luau`), góry, skrypty i mapę. `Piksele` i `GameIcons` bierze z gry. W miejscach modeli są tylko niewidzialne znaczniki z atrybutami `Model` i `Scale`.
 2. W Studio skopiuj z miejsca gry `Wzory`, `WeaponMeshes`, `VaseMeshes` i `Moby` do `ServerStorage.GameModels` i uruchom `lobby/budowanie/Studio.luau` (opis na górze pliku). Zbuduje mapę jeszcze raz, z modelami. Przed publikacją usuń `GameModels`.
 
 Własne kształty (okrągłe wieże, dachy, schody, stragan, chorągwie, światło w teleportach) są tylko tam, gdzie gra nie ma nic podobnego. Góry dookoła robi `lobby/budowanie/Mountains.luau` kodem gry (`SSS.Mapa.Gory`), pomniejszone do 40%, więc zmiana gór w grze zmieni je też w lobby. Niewidzialna ściana (`InvisibleWall` w `LobbyMap`, wysoka na 220 studsów) zamyka cały dziedziniec. Po zmianie mapy uruchom `lune run lobby/testy/Walls.test.luau`, bo szuka w niej dziur.
@@ -372,15 +372,16 @@ Własne kształty (okrągłe wieże, dachy, schody, stragan, chorągwie, świat�
 | Skrypt | Rola |
 | --- | --- |
 | `RS.LobbyConfig` | Wszystkie liczby i `GAME_PLACE`, numer miejsca gry. Przy 0 komory działają, ale nikogo nie wysyłają. `WALK_SPEED` i `CAMERA_DISTANCE` (najdalsze oddalenie kamery) wpisuje do `StarterPlayer` dopiero `zbuduj.luau`. |
-| `RS.LobbyUi` | Wygląd okien i przycisków lobby w jednym miejscu: `panel`, `button`, `label`. Przycisk dostaje znaczenie (`main`, `danger`, `choice`, `chosen`, `off`), a kolory i ramki są tylko tutaj. |
+| `RS.LobbyUi` | Wygląd okien i przycisków lobby w jednym miejscu, w stylu księgi kupca: `panel` (kartka w okładce), `button`, `ribbon` (wstążka u góry ekranu), `label` i `shadowed`. Przycisk dostaje znaczenie (`main`, `danger`, `choice`, `chosen`, `off`), a kolory i kształty są tylko tutaj. Wszystko z ramek, bez wgrywanych obrazków. |
+| `RS.BarIcons` | Obrazki kwadratowych przycisków paska. EQUIPPED i UPGRADES biorą je z `GameIcons`, a SHOP i koło są narysowane z ramek w literach (litera to kolor). |
 | `SSS.Parties` | Zasady komór: kto jest w środku, kto wybiera, kto może dojść, kiedy komora rusza. Nie zna mapy ani sieci. |
 | `SSS.Lobby` | Wpuszcza gracza, który podejdzie do drzwi, przenosi go do środka, zmienia tablice i kolory, sprawdza wiadomości od graczy. |
 | `SSS.PartyTeleport` | Wysyła grupę razem na nowy zarezerwowany serwer (`ReservedServerId`). Ponawia z tym samym numerem, więc spóźniony trafia do swoich. |
-| `StarterPlayerScripts.ChamberWindow` | Okno komory: 1-4, FRIENDS, PRIVATE, PUBLIC, gracze, odliczanie, START NOW i LEAVE. Kto jest w środku, nie widzi światła w drzwiach. |
-| `StarterPlayerScripts.LobbyBar` | Pasek u góry ekranu: EQUIPPED, PLAY, SHOP, UPGRADES. PLAY prosi `SSS.Lobby` o pierwszą wolną komorę. Pozostałe są szare z napisem SOON, dopóki sklep jest zamknięty (`ShopConfig.OPEN`; w Studio działają od razu, gdy `ShopConfig` jest w miejscu). |
+| `StarterPlayerScripts.ChamberWindow` | Okno komory: 1-4, PUBLIC, FRIENDS, PRIVATE, START (bez wybranej liczby ruszają ci, którzy są), gracze, odliczanie i X, który wypuszcza z komory. Kto jest w środku, nie widzi światła w drzwiach. |
+| `StarterPlayerScripts.LobbyBar` | Wstążki u góry ekranu: EQUIPPED, UPGRADES, PLAY, SHOP i koło fortuny. PLAY jest szerokie i stoi dokładnie na środku, pozostałe są kwadratowe z obrazkiem. Pasek mieści się między przyciskami Robloksa a licznikiem srebra; na wąskim ekranie schodzi pod nie. PLAY prosi `SSS.Lobby` o pierwszą wolną komorę, koło ustawia `Window` = `Wheel`. EQUIPPED, UPGRADES i SHOP są przygaszone z karteczką SOON, dopóki sklep jest zamknięty (`ShopConfig.OPEN`; w Studio działają od razu, gdy `ShopConfig` jest w miejscu). |
 | `StarterPlayerScripts.LobbyMotion` | Kręci światłem w teleportach (`Swirl`) i macha chorągwiami (`Flag`), tylko u gracza. |
 
-Komora to w grze teleport: na tablicy i w oknie jest napis TELEPORT i jego numer. Kto wszedł do komory, wychodzi z niej tylko przez LEAVE, śmierć, koniec czasu na wybór albo teleport. Każdy gracz dostaje w `TeleportData` tabelę `{ partySize = 1..4 }`. Gra jej teraz nie czyta.
+Komora to w grze teleport: na tablicy i w oknie jest napis TELEPORT i jego numer. Kto wszedł do komory, wychodzi z niej tylko przez X w oknie, śmierć, koniec czasu na wybór albo teleport. Każdy gracz dostaje w `TeleportData` tabelę `{ partySize = 1..4 }`. Gra jej teraz nie czyta.
 
 Kto wszedł pierwszy, wybiera też, kto może dojść. PUBLIC (na początku) to każdy, FRIENDS to tylko znajomi tego gracza z Robloksa, a PRIVATE to nikt więcej: komora rusza od razu z tymi, którzy są w środku. Po wyborze FRIENDS albo PRIVATE obcy, którzy już weszli, są wypuszczani. Gdy ten gracz wyjdzie z prywatnej komory, następny wybiera od nowa, a wchodzić mogą tylko jego znajomi. Znajomych sprawdza serwer (`Player:IsFriendsWithAsync`).
 
@@ -407,6 +408,27 @@ RemoteEvent `Wheel`: od gracza `"spin"`, do gracza numer nagrody albo nil i teks
 
 Test: `lune run lobby/testy/Wheel.test.luau`.
 
+### Sklep, UPGRADES i EQUIPPED
+
+Okna otwiera się z każdego miejsca lobby: atrybut `Window` lokalnego gracza (ustawiany tylko u niego) to `"Shop"`, `"Upgrades"`, `"Equipped"` albo nil. Ustawia go górny pasek albo przycisk przy niewidzialnym Parcie `workspace.Lobby.ShopSpot`; stragan jest częścią mapy (`LobbyMap`).
+
+| Skrypt | Rola |
+| --- | --- |
+| `RS.ShopConfig` | Jedyne miejsce z listą towarów i cenami, wspólne dla lobby i gry. Cena 0: każdy to ma od startu. Usunięta linia: nie ma tego w sklepie i nic tego nie blokuje. `OPEN = false`: poza Studio nic nie można kupić. |
+| `SSS.Shop` | Sprawdza cenę i to, czy gracz może kupić; kupuje przez `Profile`. Stawia przycisk przy sklepie. |
+| `StarterPlayerScripts.ShopWindow` | Trzy okna w jednej otwartej księdze: SHOP (WEAPONS, SKINS, ROBUX), UPGRADES i EQUIPPED. Na pierwszej stronie jest lista, na drugiej wybrana rzecz i przycisk, a w EQUIPPED skiny wybranej broni. Na telefonie trzymanym pionowo strony leżą jedna pod drugą. Pusta lista w konfiguracji to brak zakładki. |
+| `RS.BookUi` | Klocki księgi i jej kolory: strona, okładka, wstążka, pole, przycisk. Same ramki, bez obrazków. |
+
+RemoteEvent `Shop`: od gracza `"buy"` (`weapon` albo `skin` i id, `upgrade`, id i poziom) `"equip"` (broń i skin albo nil) i `"weapon"` (id i czy ma wypadać na kartach), do gracza `"state"` z tym, co ma, i `"answer"` z nil albo powodem odmowy.
+
+**Robuxy to na razie projekt:** `ROBUX_OPEN = false`, a numery w `pass` i `product` to 0, więc nic nie jest na sprzedaż, a tę część widać tylko w Studio. Skiny za Robuxy to passy: nie ma ich w zapisie, gra też musi pytać `UserOwnsGamePassAsync`. Srebro to developer products: `Profile.addSilver` liczy każdy zakup raz. Srebra nie wolno wydawać na losowanie, bo da się je kupić.
+
+**EQUIPPED:** broń zdjęta (`equipped.off`) nie ma wypadać na kartach. Startowej nie da się zdjąć, a co najmniej 4 muszą zostać.
+
+**Gra jeszcze z tego nie korzysta:** żadna broń nie jest zablokowana, a ulepszenia i skiny nic nie dają w biegu. Zanim `OPEN` będzie `true`, gra musi pytać `ShopConfig.hasWeapon` i `equipped.off` przy losowaniu kart, dodawać ulepszenia w `PlayerStats` i kolorować bronie w `WeaponsView`.
+
+Test: `lune run lobby/testy/Shop.test.luau`.
+
 ## Zapis gracza (`SSS.Profile`)
 
 Jeden moduł dla lobby i gry (`zbuduj.luau` kopiuje go do lobby). Trzyma srebro (waluta premium, w grze SILVER, w kodzie i w zapisie nadal `gems`) i to, co gracz ma na stałe. Opis funkcji jest na początku pliku. DataStore `Profiles` (w Studio `ProfilesTest`), klucz `User_<id>`:
@@ -418,8 +440,8 @@ Jeden moduł dla lobby i gry (`zbuduj.luau` kopiuje go do lobby). Trzyma srebro 
 	spunAt = 1798507800, -- czas ostatniego kręcenia
 	owned = { weapon = { Katana = true }, skin = { ScytheGold = true }, class = { Knight = true } },
 	upgrades = { MaxHP = 3 }, -- poziomy
-	equipped = { class = "Knight", skin = { Scythe = "ScytheGold" } },
-	done = { ... }, -- numery ostatnich zmian, żeby powtórzona nie policzyła się dwa razy
+	equipped = { class = "Knight", skin = { Scythe = "ScytheGold" }, off = { Spear = true } }, -- off: broń zdjęta z kart
+	done = { ... }, -- numery ostatnich 20 zmian i 200 zakupów za Robuxy (zaczynają się od R$), żeby powtórzona nie policzyła się dwa razy
 }
 ```
 
