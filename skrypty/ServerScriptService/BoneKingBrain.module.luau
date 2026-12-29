@@ -1,6 +1,7 @@
 --!strict
 -- ServerScriptService.BoneKingBrain: what the boss Bone King does. He pulls himself to the nearest player with his left hand, cuts
--- with the sword (a part of a circle in front of him), slams the ground (a circle under the hand) and calls skeletons.
+-- with the sword (a part of a circle in front of him), slams the ground (a circle under the hand) and calls skeletons. When somebody stands behind him, he
+-- spins with the sword around himself.
 -- He can be hit all the time, also while he comes out of the ground. SSS.Moby calls step() every frame for every king near a player
 -- (not in a pause), moves his body and sends its position. Only the server decides who is hurt; the numbers are in
 -- RS.BoneKingConfig (FIGHT). SSS.BoneKing.spawn makes one.
@@ -20,7 +21,8 @@ local NATURAL = Config.CRAWL_STRIDE * Config.SCALE / Config.CRAWL_CYCLE -- avera
 local CLOSE, AWAY = 1.2, 5 -- stops this near a player, and crawls again when he is this far (from the side of the body)
 
 local Brain = {}
--- BETA, for HITBOXES in the admin panel (SSS.Ataki), like in GolemBrain: the circle of the slam when it is checked
+-- BETA, for HITBOXES in the admin panel (SSS.Ataki), like in GolemBrain: the circle of the slam when it is checked, and the one
+-- of the spin once in every turn
 Brain.onStrike = nil :: any
 
 local function turn(from: number, to: number, limit: number): (number, number)
@@ -38,6 +40,53 @@ end
 local function middle(d: any, a: any, forward: Vector3, scale: number): (number, number)
 	local ahead, side = (a.forward or 0) * scale, (a.side or 0) * scale
 	return d.x + forward.X * ahead - forward.Z * side, d.z + forward.Z * ahead + forward.X * side -- his right is forward x up
+end
+
+local SPIN: any = nil
+for _, a in C.ATTACKS do
+	SPIN = if a.behind then a else SPIN
+end
+local ROUND = 2 * math.pi
+local BLADE = 0.2 -- radians: the sword hurts this far behind itself
+
+-- somebody alive behind him, where the sword would reach
+local function isBehind(d: any, r: any, forward: Vector3, players: { any }, world: any): boolean
+	local level = world.ground(d.x, d.z)
+	for _, target in players do
+		local p = target.hrp.Position
+		local way = Vector3.new(p.X - d.x, 0, p.Z - d.z)
+		if way.Magnitude > 1 and way.Magnitude <= SPIN.radius * r.skala and way.Unit:Dot(forward) <= math.cos(math.rad(SPIN.behind))
+			and math.abs(world.ground(p.X, p.Z) - level) <= C.LEVEL then
+			return true
+		end
+	end
+	return false
+end
+
+-- the sword has come from `before` to `now` (how far he has turned around): whom it passed. Each player at most once in a turn
+local function sweep(d: any, r: any, a: any, g: any, before: number, now: number, players: { any }, world: any)
+	local level, radius = world.ground(d.x, d.z), a.radius * r.skala
+	local turn = math.min(math.floor(now / ROUND), Config.SPIN.turns - 1)
+	for _, target in players do
+		local p = target.hrp.Position
+		local way = Vector3.new(p.X - d.x, 0, p.Z - d.z)
+		local ground = world.ground(p.X, p.Z)
+		local cut = g.cuts[target.gracz]
+		-- 0.75: who is hit at the end of one turn is not hit again at once at the beginning of the next
+		if way.Magnitude <= radius and math.abs(ground - level) <= C.LEVEL and p.Y - FEET - ground <= a.over
+			and (not cut or cut.turn < turn and now - cut.at >= 0.75 * ROUND) then
+			local sword = g.yaw + Motion.SPIN_TIP + now
+			local behind = (sword - math.atan2(way.X, way.Z)) % ROUND -- so far the sword is past him
+			if behind <= now - before + BLADE and behind <= now + 0.001 then
+				g.cuts[target.gracz] = { turn = turn, at = now }
+				world.hurt(target, a.damage, Vector3.new(d.x, d.dol, d.z), true)
+			end
+		end
+	end
+	if Brain.onStrike and turn ~= g.shown then
+		g.shown = turn
+		Brain.onStrike(Vector3.new(d.x, level, d.z), radius, FEET + a.over)
+	end
 end
 
 local function minions(g: any, world: any): number
@@ -59,6 +108,9 @@ local function choose(d: any, r: any, g: any, target: any, distance: number, for
 	local sameLevel = math.abs(world.ground(p.X, p.Z) - level) <= C.LEVEL
 	local fits = {}
 	for _, a in C.ATTACKS do
+		if a.behind then
+			continue -- has its own rule in step()
+		end
 		if distance < a.from * r.skala or distance > a.to * r.skala then
 			continue
 		end
@@ -125,12 +177,13 @@ end
 function Brain.step(d: any, r: any, id: number, target: any, distance: number, toPlayer: Vector3, dt: number, players: { any }, world: any): (Vector3, number, Vector3)
 	local g = d.king
 	if not g then
-		g = { yaw = math.atan2(toPlayer.X, toPlayer.Z), rest = C.FIRST_REST + (d.wait or 0), calm = 0, minions = d.minions or {}, clip = "", time = 0, rate = 1 }
+		g = { yaw = math.atan2(toPlayer.X, toPlayer.Z), rest = C.FIRST_REST + (d.wait or 0), calm = 0, spin = C.FIRST_REST + (d.wait or 0), behind = 0, minions = d.minions or {}, clip = "", time = 0, rate = 1 }
 		d.wait, d.minions = nil, g.minions -- the skeletons are still his when he comes back from far away
 		d.king = g
 	end
 	g.time += dt
 	g.calm -= dt
+	g.spin -= dt
 	local wanted = if distance > 0.1 then math.atan2(toPlayer.X, toPlayer.Z) else g.yaw
 
 	local a = g.attack
@@ -140,7 +193,14 @@ function Brain.step(d: any, r: any, id: number, target: any, distance: number, t
 			g.yaw = turn(g.yaw, wanted, math.rad(C.TURN_ATTACK) * dt)
 		end
 		local forward = Vector3.new(math.sin(g.yaw), 0, math.cos(g.yaw))
-		if not g.hit and g.time >= a.hit / g.rate + C.VIEW_DELAY then
+		if a.behind then
+			local now = Motion.spun((g.time - C.VIEW_DELAY) * g.rate) -- what the players see
+			if now > g.spun then
+				sweep(d, r, a, g, g.spun, now, players, world)
+				g.spun = now
+			end
+			g.hit = now >= Config.SPIN.turns * ROUND - 1e-6
+		elseif not g.hit and g.time >= a.hit / g.rate + C.VIEW_DELAY then
 			g.hit = true
 			if a.kind then
 				summon(d, r, a, g, forward, world)
@@ -150,6 +210,9 @@ function Brain.step(d: any, r: any, id: number, target: any, distance: number, t
 		end
 		if t >= a.finish and g.hit then
 			g.attack = nil
+			if a.behind then
+				g.spin = a.pause
+			end
 			g.rest = a.rest[1] + math.random() * math.max(0, a.rest[2] - a.rest[1])
 		end
 		return Vector3.zero, 0, forward
@@ -159,6 +222,15 @@ function Brain.step(d: any, r: any, id: number, target: any, distance: number, t
 	g.yaw, off = turn(g.yaw, wanted, math.rad(C.TURN) * dt)
 	g.rest -= dt
 	local forward = Vector3.new(math.sin(g.yaw), 0, math.cos(g.yaw))
+	if SPIN and table.find(C.ATTACKS, SPIN) and g.spin <= 0 and d.vy == 0 and not d.wspinaSie and math.abs(d.dol - world.ground(d.x, d.z)) <= 1 then
+		g.behind = if isBehind(d, r, forward, players, world) then g.behind + dt else 0
+		if g.behind >= SPIN.stay then
+			g.attack, g.last, g.hit, g.behind = SPIN, SPIN, false, 0
+			g.spun, g.cuts, g.shown = 0, {}, nil
+			play(g, id, SPIN.clip, C.ATTACK_SPEED)
+			return Vector3.zero, 0, forward
+		end
+	end
 	if g.rest <= 0 and off <= math.rad(C.AIM) and d.vy == 0 and not d.wspinaSie then
 		a = choose(d, r, g, target, distance, forward, world)
 		if a then

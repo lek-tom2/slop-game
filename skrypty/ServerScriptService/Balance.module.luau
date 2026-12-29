@@ -164,10 +164,12 @@ local ATTACK = {
 	{ "count", "HOW MANY COME", nil, 0, 20, { whole = true } },
 	{ "most", "NOT WHILE HE HAS MORE THAN", nil, 0, 100, { whole = true } },
 	{ "pause", "NOT AGAIN FOR", "S", 0, 600 },
+	{ "behind", "WHEN SOMEBODY IS TO THE BACK BY", "DEG", 0, 180 },
+	{ "stay", "AND STAYS THERE FOR", "S", 0, 60 },
 }
 -- ATTACK SPEED moves all of these together with the animation; rest has its own two rows
 local ATTACK_SKIP = {
-	lock = "animation", hit = "animation", finish = "animation", takeoff = "animation", landing = "animation", rest = true,
+	lock = "animation", hit = "animation", finish = "animation", stop = "animation", takeoff = "animation", landing = "animation", rest = true,
 	follow = "animation", throw = "animation", again = "animation", lanes = "shape", turns = "shape",
 }
 -- numbers of the golem that the game reads from RS.GolemConfig too

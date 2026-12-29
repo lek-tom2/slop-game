@@ -9,6 +9,8 @@ return {
 	SCALE = 2.9, -- studs in one unit of the design
 	CRAWL_CYCLE = 1.4, -- seconds between two grips of the hand
 	CRAWL_STRIDE = 4.2, -- units he moves with one grip (12.2 studs)
+	-- the animation Spin: seconds of its start, whole turns, seconds of one turn at full speed, of speeding up and of slowing down
+	SPIN = { from = 0.9, turns = 3, turn = 0.65, start = 0.3, stop = 0.4 },
 	ROCKS_HEIGHT = 1.96, -- how deep the stones around him hide before he comes out
 
 	-- The fight. Studs and seconds. Read by the server (SSS.Moby, SSS.BoneKingBrain) and by StarterPlayerScripts.BoneKings.
@@ -57,6 +59,17 @@ return {
 				most = 4, -- not while more of his skeletons than that are alive
 				pause = 20, -- not again for so many seconds
 				lock = 0.4, hit = 1, finish = 3.6, rest = { 2, 3 },
+			},
+			-- Not chosen like the others: he starts it when somebody alive stands behind him inside the circle, also while he
+			-- should still crawl. The sword goes around `SPIN.turns` times and hurts whom it passes, at most once in every turn.
+			{
+				name = "SWORD SPIN", clip = "Spin", damage = 15,
+				radius = 28, -- as far as the sword reaches in the animation
+				behind = 100, -- degrees between where he looks and the player: 90 = exactly at his side, 180 = exactly behind
+				stay = 0.3, -- so long somebody has to be there
+				over = 14, -- a jump does not save
+				pause = 8, -- not again for so many seconds after its end
+				show = 0.1, lock = 0, hit = 0.9, stop = 3.2, finish = 4, rest = { 1, 2 }, -- turns from hit to stop
 			},
 		},
 	},

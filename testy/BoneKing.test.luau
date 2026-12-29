@@ -19,6 +19,7 @@ for _, a in ALL do
 	ATTACK[a.name] = a
 end
 local SLASH, SLAM, SUMMON = ATTACK["SWORD SLASH"], ATTACK["HAND SLAM"], ATTACK["SUMMON SKELETONS"]
+local SPIN = ATTACK["SWORD SPIN"]
 local KIND = { predkosc = C.SPEED, rozmiar = C.BODY, skala = 1 }
 
 -- players = { function(t) -> feet }; attacks = which ones he has; stops after `seconds` or after the first attack
@@ -44,7 +45,7 @@ local function play(attacks, players, seconds, more)
 	}
 	local d = { x = 0, z = 0, dol = 0, vy = 0, wait = more.wait }
 	if not more.rest then
-		d.king = { yaw = 0, rest = 0, calm = 0, minions = {}, clip = "", time = 0, rate = 1 }
+		d.king = { yaw = 0, rest = 0, calm = 0, spin = 0, behind = 0, minions = {}, clip = "", time = 0, rate = 1 }
 	end
 	local r = more.kind or KIND
 	SENT = {}
@@ -150,6 +151,65 @@ check("again after the pause", #called == 3 * SUMMON.count and called[6].second 
 _, _, _, called = play({ SUMMON }, { still(0, 60) }, 5, { full = true })
 check("no room is no error", #called == 0)
 
+---------------------------------------------------------------- the spin
+local START = SPIN.stay + SPIN.hit + C.VIEW_DELAY -- when the sword begins to turn, for who stands behind him from the beginning
+-- the first player is far in front of him, so he keeps looking there
+local function spin(others, seconds, more)
+	local all = { still(0, 100) }
+	for _, one in others do
+		table.insert(all, one)
+	end
+	return play({ SPIN }, all, seconds or 20, more)
+end
+hits, d, long = spin({ on(180, 20) })
+check("somebody behind: he spins, once in every turn", #hits == Config.SPIN.turns and SENT[#SENT][2] == "Spin", #hits)
+for i, hit in hits do
+	check("hit in the right moment", hit.player == 2 and hit.damage == SPIN.damage and hit.second > START + (i - 1) * Config.SPIN.turn and hit.second < START + i * Config.SPIN.turn + 0.4, hit.second)
+end
+check("the spin ends", math.abs(long - SPIN.stay - SPIN.finish) < 0.1, long)
+check("and does not come again at once", math.abs(d.king.spin - SPIN.pause) < 0.1, d.king.spin)
+for _, angle in { -170, -135, -90, -45, 0, 45, 90, 135, 170 } do
+	by = who((spin({ on(180, 20), on(angle, 24) })))
+	check("three times all around " .. angle, by[3] == Config.SPIN.turns and by[2] == Config.SPIN.turns, by[3])
+end
+local STANDS = { kind = { predkosc = 0, rozmiar = C.BODY, skala = 1 } }
+local started
+hits, _, _, _, _, started = spin({ on(180, 31) }, 4)
+check("too far behind: no spin", not started and #hits == 0)
+_, _, _, _, _, started = spin({ on(80, 15) }, 4, STANDS)
+check("at his side: no spin", not started)
+_, _, _, _, _, started = spin({ function(t) return if t < SPIN.stay * 0.6 then Vector3.new(0, 0, -20) else Vector3.new(20, 0, 10) end }, 4, STANDS)
+check("who only runs past does not start it", not started)
+hits = spin({ function(t) return Vector3.new(0, 0, -11 - 16.7 * math.max(0, t - SPIN.stay - 0.35)) end })
+check("who runs away 0.35 s after the red circle is safe", #hits == 0, #hits)
+hits = spin({ on(180, 20) , still(3, -20, 8) })
+check("a jump does not save from the sword", who(hits)[3] == Config.SPIN.turns)
+hits = spin({ on(180, 20), still(5, -20) }, 20, { ground = function(x) return if x > 3 then 15 else 0 end })
+check("nobody on a cliff is hurt", not who(hits)[3] and who(hits)[2] == Config.SPIN.turns)
+-- against the sword and with it, as quickly as a player runs close to him
+for _, way in { -1, 1 } do
+	hits = spin({ function(t) local a = math.pi + way * t * 16.7 / 14 return Vector3.new(math.sin(a) * 14, 0, math.cos(a) * 14) end, on(180, 20) }, 20)
+	check("running around does not hurt more", (who(hits)[2] or 0) >= 2 and who(hits)[2] <= Config.SPIN.turns, who(hits)[2])
+end
+C.ATTACK_SPEED = 2
+hits, _, long = spin({ on(180, 20) })
+check("a faster spin", #hits == Config.SPIN.turns and math.abs(long - SPIN.stay - SPIN.finish / 2) < 0.1, long)
+C.ATTACK_SPEED = 1
+hits = spin({ on(180, 50) }, 20, { kind = { predkosc = C.SPEED, rozmiar = C.BODY * 2, skala = 2 } })
+check("a bigger king spins farther", #hits == Config.SPIN.turns, #hits)
+play({ SPIN }, { still(0, 100), on(180, 20) }, 60, { on = true, kind = { predkosc = 0, rozmiar = C.BODY, skala = 1 } })
+local spins = 0
+for _, m in SENT do
+	spins += if m[2] == "Spin" then 1 else 0
+end
+check("with pauses", spins == math.ceil(60 / (SPIN.stay + SPIN.finish + SPIN.pause)), spins)
+play(ALL, { still(0, 20) }, 60, { on = true, kind = { predkosc = 0, rozmiar = C.BODY, skala = 1 } })
+spins = 0
+for _, m in SENT do
+	spins += if m[2] == "Spin" then 1 else 0
+end
+check("nobody behind: never", spins == 0, spins)
+
 ---------------------------------------------------------------- which one, and when
 local function count(distance)
 	local seen, twice, last = {}, 0, nil
@@ -192,6 +252,18 @@ for _, a in ALL do
 	check(a.name .. " ends inside its animation", a.finish <= Motion.length(a.clip) and a.lock < a.hit and a.hit < a.finish)
 end
 check("the length of Emerge", Motion.length("Emerge") == C.EMERGE)
+check("the spin: whole turns, and stops at `stop`", select(2, Motion.spun(SPIN.hit + 1)) == 1 and Motion.spun(SPIN.hit) == 0 and math.abs(Motion.spun(SPIN.stop) - Config.SPIN.turns * 2 * math.pi) < 1e-6)
+for _, t in { 1.2, 1.7, 2.3, 2.9 } do
+	-- the tip of the sword: 7.05 units from the wrist
+	local pose, o = Motion.pose("Spin", t)
+	local rest = Config.PIVOT.haR + CFrame.Angles(0.2, 0.25, 0.04).UpVector * 7.05
+	local tip = pose.haR * rest
+	local angle = math.atan2(tip.X, tip.Z)
+	local off = (angle - Motion.SPIN_TIP - Motion.spun(t) + math.pi) % (2 * math.pi) - math.pi
+	local far = Vector2.new(tip.X, tip.Z).Magnitude * Config.SCALE
+	check("the sword is where it hurts", math.abs(off) < 0.12 and math.abs(far - SPIN.radius) < 1.5 and tip.Y > 0 and tip.Y < 1.8, `{off} rad, {far} studs, height {tip.Y}`)
+	check("the stones stay", pose.gnd == CFrame.new() and o.whirl > 0)
+end
 local hand = Motion.pose("Slam", SLAM.hit).haL * (Config.CENTRE.haL :: Vector3) * Config.SCALE
 check("the circle is where the hand is", math.abs(hand.X + SLAM.side) < 3 and math.abs(hand.Z - SLAM.forward) < 3 and hand.Y < 4, hand)
 

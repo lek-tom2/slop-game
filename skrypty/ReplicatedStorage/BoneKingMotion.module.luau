@@ -61,6 +61,8 @@ local BASE: Params = {
 	rocks = 1, -- 0 = the stones around him are under the ground
 	loose = 0, -- 1 = the arms do not hang on the body yet
 	capeX = 0, capeZ = 0,
+	turn = 0, -- how far everything but the stones has turned around, from -pi to pi
+	whirl = 0, -- how fast it turns, 1 = full speed: the cape flies
 }
 
 local function stand(o: Params, t: number)
@@ -109,6 +111,31 @@ end
 local SLASH_TURN: Track = { { 0.9, -2.15 }, { 1.35, -2.3 }, { 1.47, -1.15, "in" }, { 1.55, 0.1, "line" }, { 1.66, 1.25, "line" }, { 2, 1.9, "out" } }
 local SLASH_TILT: Track = { { 1.35, 0.25 }, { 1.47, -0.2 }, { 1.66, -0.17 }, { 2, 0.25 } }
 local SLASH_MIX: Track = { { 0, 0 }, { 0.75, 1 }, { 2.2, 1 }, { 3.3, 0 } }
+
+-- the spin: the arm with the sword stays where it is and the whole king turns around, from his right over the front to his left
+local SPIN = Config.SPIN
+local SPIN_ALL = SPIN.turns * 2 * math.pi
+local SPIN_SPEED = 2 * math.pi / SPIN.turn
+local SPIN_LONG = SPIN.turns * SPIN.turn + (SPIN.start + SPIN.stop) / 2
+local SPIN_WRIST, SPIN_TILT = vec(-4.4, 3, 0), -0.345
+local SPIN_BLADE = -2.57 -- where the blade points, seen from above: the sword is pulled behind the arm
+local SPIN_MIX: Track = { { 0, 0 }, { 0.7, 1 }, { 3.25, 1 }, { 4, 0 } }
+Motion.SPIN_TIP = -2.19 -- where the tip of the sword is before the first turn, seen from above: 0 = in front, pi = behind
+
+-- how far he has turned around after t seconds of Spin, and how fast he turns (0 to 1)
+function Motion.spun(t: number): (number, number)
+	local u = t - SPIN.from
+	if u <= 0 then
+		return 0, 0
+	elseif u < SPIN.start then
+		return SPIN_SPEED * u * u / (2 * SPIN.start), u / SPIN.start
+	elseif u < SPIN_LONG - SPIN.stop then
+		return SPIN_SPEED * (u - SPIN.start / 2), 1
+	elseif u < SPIN_LONG then
+		return SPIN_ALL - SPIN_SPEED * (SPIN_LONG - u) ^ 2 / (2 * SPIN.stop), (SPIN_LONG - u) / SPIN.stop
+	end
+	return SPIN_ALL, 0
+end
 
 local CLIPS: { [string]: Clip } = {
 	Emerge = {
@@ -198,6 +225,33 @@ local CLIPS: { [string]: Clip } = {
 			o.headZ = if t > 0.9 and t < 2.6 then math.sin(t * 38) * 0.022 else 0
 		end,
 	},
+	Spin = {
+		length = 4.4,
+		stands = true,
+		tracks = {
+			lift = { { 0, 0 }, { 0.8, -0.35 }, { 1.2, 0.25 }, { 3, 0.25 }, { 3.6, 0 } },
+			bodyX = { { 0, 0 }, { 0.8, 0.16 }, { 1.2, 0.1 }, { 3.1, 0.12 }, { 4, 0 } },
+			bodyY = { { 0, 0 }, { 0.8, -0.55 }, { 1.2, -0.3 }, { 3.1, -0.15 }, { 4, 0 } },
+			bodyZ = { { 0.8, 0 }, { 1.2, 0.1 }, { 3, 0.1 }, { 3.5, 0 } },
+			hand = { { 0, WRIST_L }, { 0.8, vec(4.8, 3, 1) }, { 1.2, vec(5.8, 4.2, 1.5) }, { 3, vec(5.8, 4.2, 1.5) }, { 4, WRIST_L } },
+			handX = { { 0, 0 }, { 0.8, -0.6 }, { 3, -0.6 }, { 4, 0 } },
+			fingers = { { 0.4, 0 }, { 1, -0.35 }, { 3, -0.3 }, { 4, 0 } },
+			sword = { { 0, WRIST_R }, { 0.7, vec(-4.7, 3.7, -1) }, { 1, SPIN_WRIST }, { 3.25, SPIN_WRIST }, { 4, WRIST_R } },
+			headX = { { 0.4, 0 }, { 0.9, 0.1 }, { 3.1, 0.1 }, { 4, 0 } },
+			headY = { { 0, 0 }, { 0.6, -0.5 }, { 0.9, -0.2 }, { 1.3, 0.35 }, { 3, 0.3 }, { 4, 0 } }, -- looks back first
+			headZ = { { 0, 0 } },
+			jaw = { { 0.4, 0.05 }, { 0.9, 0.55 }, { 3, 0.5 }, { 3.8, 0.05 } },
+			eyes = { { 0.2, 1 }, { 0.7, 1.6 }, { 3, 1.5 }, { 3.8, 1 } },
+			ribs = { { 0.9, 0 }, { 1.4, 0.35 }, { 3, 0.35 }, { 3.5, 0 } },
+			heart = { { 0.4, 1 }, { 1, 1.5 }, { 3, 1.5 }, { 3.8, 1 } },
+		},
+		after = function(o, t)
+			local s, c, mix = math.sin(SPIN_BLADE), math.cos(SPIN_BLADE), at(SPIN_MIX, t)
+			o.up, o.side = UP:Lerp(vec(s, SPIN_TILT, c).Unit, mix), SIDE:Lerp(vec(c, 0, -s), mix)
+			local turn, speed = Motion.spun(t)
+			o.turn, o.whirl = (turn + math.pi) % (2 * math.pi) - math.pi, speed
+		end,
+	},
 	Crawl = { length = CYCLE, tracks = {}, after = crawl },
 	Death = {
 		length = 5,
@@ -251,6 +305,8 @@ function Motion.params(name: string, t: number): Params
 	end
 	o.capeX = -math.atan(back / CAPE)
 	o.capeZ = -math.atan((o.bodyY - before.bodyY) * 2.34 / CAPE)
+	o.capeX += 0.6 * before.whirl
+	o.capeZ += 0.4 * before.whirl
 	return o
 end
 
@@ -321,6 +377,12 @@ function Motion.solve(o: Params): Pose
 	pose.fiL = pose.haL * around(PIVOT.fiL, CFrame.fromOrientation(o.fingers, 0, 0), PIVOT.fiL)
 	local right = reach(pose, RIGHT, "upR", "foR", body, o.sword, if loose then LOOSE_R else nil)
 	pose.haR = around(WRIST_R, facing(o.side, o.up) * SWORD_BACK, right)
+	if o.turn ~= 0 then
+		local around = CFrame.Angles(0, o.turn, 0)
+		for bone, place in pose do
+			pose[bone] = around * place
+		end
+	end
 	pose.gnd = CFrame.new(0, (o.rocks - 1) * Config.ROCKS_HEIGHT, 0)
 	return pose
 end

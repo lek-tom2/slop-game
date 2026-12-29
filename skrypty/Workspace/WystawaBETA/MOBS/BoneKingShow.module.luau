@@ -15,6 +15,7 @@ local SHOW = {
 	{ clip = "Idle", text = "IDLE" },
 	{ clip = "Slash", text = "SWORD SLASH" },
 	{ clip = "Slam", text = "HAND SLAM" },
+	{ clip = "Spin", text = "SWORD SPIN" },
 	{ clip = "Summon", text = "SUMMON SKELETONS" },
 	{ clip = "Crawl", text = "CRAWL", length = GRIPS * Config.CRAWL_CYCLE },
 	{ clip = "Death", text = "DEATH" },
