@@ -150,7 +150,7 @@ do
 	local screen = chambers.Chamber2.Sign.Screen
 
 	local a, b, c = player("A"), player("Bb"), player("Ccc")
-	for n = 1, 6 do -- every door lets in and LEAVE puts the player out of its reach
+	for n = 1, 8 do -- every door lets in and LEAVE puts the player out of its reach
 		walk(a, n)
 		assert(inside(a, n) and last(a).chamber == n and last(a).host, "door " .. n)
 		fromClient:Fire(a, "leave")

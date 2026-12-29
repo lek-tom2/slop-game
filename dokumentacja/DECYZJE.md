@@ -7,10 +7,10 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - **Roguelike.** Śmierć ma docelowo oznaczać zupełnie nową grę, razem z mapą. Tę część odłożono (patrz STAN.md).
 - **8-bit i angielskie napisy** w całej grze.
 - **Lobby jest osobną planszą** (właściciel, 29.12.2026, zmienia wcześniejszą decyzję o usunięciu lobby). Gracz wchodzi do komory, wybiera, ilu ma być graczy, i razem z nimi trafia do gry. Sama gra dalej startuje od razu na mapie z mobami.
-- Wygląd lobby: latające wyspy z kryształowymi komorami w różnych kolorach (właściciel wybrał z trzech propozycji, 29.12.2026; odrzucone: ruiny i krypta).
+- Wygląd lobby: rynek miasteczka, komory to kolorowe domy (właściciel wybrał z pięciu dużych propozycji, 29.12.2026). Wcześniejsze latające wyspy były za małe; odrzucone też: ruiny, krypta, zamek, grzybowy las, arena i port. Na rynku są miejsca na koło fortuny, sklep i klasy postaci.
 - **W lobby stoi koło fortuny** (właściciel, 29.12.2026): raz na 3 godziny można zakręcić i dostać walutę premium do kupowania rzeczy na stałe: skinów, ulepszeń, broni i klas. Nazwę GEMS, zielony klejnot, nagrody 20-250 i szanse (średnio 49,7) dobrało AI, można je zmienić w `WheelConfig`. Kręcenie tylko darmowe.
 - `SSS.Profile` nie ma blokady sesji, choć zasady zespołu jej wymagają (AI, 29.12.2026): każda zmiana sprawdza i zmienia aktualny zapis w jednym `UpdateAsync`, więc drugi serwer niczego nie nadpisze. Format zapisu czeka na zgodę właściciela.
-- W komorze jest najwyżej 4 graczy, bo właściciel podał cztery kolory graczy. Resztę dobrało AI, można to zmieniać w `LobbyConfig`: 6 komór, liczbę wybiera ten, kto wszedł pierwszy, 45 s na wybór, 20 s czekania na brakujących (potem jadą ci, którzy są), 3 s odliczania przy komplecie i przycisk START NOW.
+- W komorze jest najwyżej 4 graczy, bo właściciel podał cztery kolory graczy. Resztę dobrało AI, można to zmieniać w `LobbyConfig`: 8 komór (to w `LobbyMap`), liczbę wybiera ten, kto wszedł pierwszy, 45 s na wybór, 20 s czekania na brakujących (potem jadą ci, którzy są), 3 s odliczania przy komplecie i przycisk START NOW.
 - **Jakość działania przed ozdobami**, chyba że prośba dotyczy wyglądu.
 - **Gdy wygląd się podoba, nie przeprojektowuj go** przy dodawaniu funkcji. Raz tak się stało ze szkieletami i trzeba było wracać do starego wyglądu.
 - **Własne grafiki i nazwy.** Można wzorować się na stylu innych gier, ale nie kopiować ich postaci, map ani obrazków.
