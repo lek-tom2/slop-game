@@ -101,7 +101,7 @@ local function build(R, frame, prizes, silver)
 		local bold = Instance.new("UIStroke")
 		bold.Color, bold.Thickness = number.TextColor3, 2
 		bold.Parent = number
-		silver.draw(plate.Screen, 36, 57, 3) -- under the number
+		silver.draw(plate.Screen, 36, 54, 4) -- under the number
 	end
 	box("Cap", style.peg[1], style.peg[2], V(1.2, 1.2, 0.4), tools.hub * CF(0, 0, -0.9) * Angles(0, 0, 0.785), { ghost = true })
 

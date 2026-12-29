@@ -64,7 +64,7 @@ local counterGui, counterScale = screen("Silver")
 local counter = frame(counterGui, "Counter", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(190, 54), Piksele.PANEL)
 counter.AnchorPoint = Vector2.new(1, 0)
 counterScale.Parent = counter
-SilverIcon.draw(counter, 12, 8, 3)
+SilverIcon.draw(counter, 14, 9, 3)
 local counterText = label(counter, "Amount", "...", 24, WHITE, UDim2.fromOffset(66, 0), UDim2.new(1, -78, 1, 0))
 counterText.TextXAlignment = Enum.TextXAlignment.Right
 
@@ -94,7 +94,7 @@ do
 		f.Position = UDim2.fromOffset(20 + column * 194, 98 + row * 40)
 		f.Size = UDim2.fromOffset(186, 34)
 		f.Parent = panel
-		SilverIcon.draw(f, 6, 4, 2)
+		SilverIcon.draw(f, 10, 5, 2)
 		label(f, "Silver", tostring(Config.PRIZES[i].gems), 24, WHITE, UDim2.fromOffset(44, 0), UDim2.new(0, 72, 1, 0)).TextXAlignment = Enum.TextXAlignment.Left
 		label(f, "Chance", Config.PRIZES[i].chance .. "%", 20, Color3.fromRGB(150, 235, 160), UDim2.fromOffset(112, 0), UDim2.new(1, -118, 1, 0)).TextXAlignment = Enum.TextXAlignment.Right
 		rows[i] = f
