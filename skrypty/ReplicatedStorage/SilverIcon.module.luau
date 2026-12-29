@@ -1,35 +1,33 @@
 --!strict
--- ReplicatedStorage.SilverIcon (in the lobby and in the game): the icon of silver, the premium currency: three silver bars. Pixel art
--- out of frames, no pictures. Bars, not a coin, so that nobody takes it for the gold of a run.
+-- ReplicatedStorage.SilverIcon (in the lobby and in the game): the icon of silver, the premium currency: the same coin as the gold
+-- one in PasekHUD (moneta), only silver, as the owner wanted. Pixel art out of frames, no pictures.
 -- In the code and in the saved profile silver is called gems (Profile.gems, the attribute Gems): the format is older than the name.
 --   SilverIcon.draw(parent, x, y, pixel, zIndex) -- pixel = size of one pixel; the icon is WIDTH x HEIGHT of them
-local SilverIcon = { WIDTH = 16, HEIGHT = 13 }
+local SilverIcon = { WIDTH = 12, HEIGHT = 12 }
 
 local COLORS: { [string]: Color3 } = {
 	["#"] = Color3.fromRGB(20, 18, 24),
-	W = Color3.fromRGB(255, 255, 255),
-	L = Color3.fromRGB(217, 226, 240),
-	M = Color3.fromRGB(169, 182, 204),
-	D = Color3.fromRGB(116, 130, 156),
+	L = Color3.fromRGB(250, 252, 255),
+	Y = Color3.fromRGB(196, 206, 222),
+	O = Color3.fromRGB(122, 136, 162),
 }
 local PICTURE = {
-	"...##########...",
-	"...#WWWWWWLL#...",
-	"...#WLLLLLLM#...",
-	"...##########...",
-	"...#LMMMMMMD#...",
-	"...#MMMMMMDD#...",
-	"################",
-	"#WWWWLL##WWWWLL#",
-	"#WLLLLM##WLLLLM#",
-	"################",
-	"#LMMMMD##LMMMMD#",
-	"#MMMMDD##MMMMDD#",
-	"################",
+	"...######...",
+	".##LLLLYY##.",
+	".#LYYYYYYO#.",
+	"#LYYOOOOYYO#",
+	"#LYOOYYYYYO#",
+	"#LYOOYYYYYO#",
+	"#LYOOYYYYYO#",
+	"#LYOOYYYYYO#",
+	"#YYYOOOOYYO#",
+	".#YYYYYYYO#.",
+	".##OOOOOO##.",
+	"...######...",
 }
 
 function SilverIcon.draw(parent: Instance, x: number, y: number, pixel: number, zIndex: number?): Frame
-	-- the dark outline is the background of two boxes, the rest are rows of pixels of one color
+	-- the dark outline is the background of three boxes, the rest are rows of pixels of one color
 	local icon = Instance.new("Frame")
 	icon.Name = "Silver"
 	icon.BackgroundTransparency = 1
@@ -48,8 +46,9 @@ function SilverIcon.draw(parent: Instance, x: number, y: number, pixel: number, 
 		f.ZIndex = z
 		f.Parent = icon
 	end
-	block("#", 3, 0, 10, 7, icon.ZIndex)
-	block("#", 0, 6, 16, 7, icon.ZIndex)
+	block("#", 3, 0, 6, 12, icon.ZIndex)
+	block("#", 1, 1, 10, 10, icon.ZIndex)
+	block("#", 0, 3, 12, 6, icon.ZIndex)
 	for row, line in PICTURE do
 		local from = 1
 		while from <= #line do

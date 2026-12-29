@@ -117,7 +117,7 @@ balance.BackgroundColor3 = Piksele.CIEMNY
 balance.Position = UDim2.new(1, -EDGE - 56, 0, 12)
 balance.Size = UDim2.fromOffset(150, 40)
 balance.Parent = panel
-SilverIcon.draw(balance, 8, 7, 2)
+SilverIcon.draw(balance, 10, 8, 2)
 local balanceText = label(balance, "Amount", "...", 20, WHITE, UDim2.fromOffset(44, 0), UDim2.new(1, -54, 1, 0))
 balanceText.TextXAlignment = Enum.TextXAlignment.Right
 local close: () -> ()
@@ -189,8 +189,8 @@ local function card(parent: Instance, key: string, name: string, icon: string, f
 		text.TextColor3 = now.color or (if now.look == "poor" then POOR else WHITE)
 		-- the icon and the number together in the middle
 		silver.Visible = priced
-		text.Position = UDim2.fromOffset(if priced then 18 else 0, 0)
-		silver.Position = UDim2.new(0.5, -math.round(#now.text * letter / 2) - 22, 0.5, -13)
+		text.Position = UDim2.fromOffset(if priced then 14 else 0, 0)
+		silver.Position = UDim2.new(0.5, -math.round(#now.text * letter / 2) - 18, 0.5, -12)
 		if refresh then
 			refresh()
 		end
