@@ -16,7 +16,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - Przy dwóch i więcej graczach gra się nie zatrzymuje, gdy ktoś zdobędzie level. Każdy osobno zbiera exp i złoto i ma osobne przedmioty, bronie i pisma, a skrzynki można sobie nawzajem podbierać (właściciel, 29.12.2026). Sam gracz ma pauzę jak dotąd.
 - Wokół każdego gracza jest obwódka w jednym z 4 kolorów: niebieskim, czerwonym, żółtym albo zielonym (właściciel, 29.12.2026). AI dobrało: kolory idą w tej kolejności, sam gracz też ma obwódkę (niebieską), a przez ściany jej nie widać.
 - Im więcej graczy, tym trudniej: jeden gra normalnie, przy dwóch jest trochę ciężej, przy trzech jeszcze ciężej i tak dalej (właściciel, 29.12.2026). Liczby dobrało AI, właściciel zmienia je w BALANCE.
-- Pismo trudności nalicza się od każdego gracza: bonusy wszystkich się sumują i działają na całą grę (właściciel, 29.12.2026).
+- Pismo trudności nalicza się od każdego gracza: bonusy wszystkich się sumują i działają na całą grę, ale każde pismo działa tym słabiej, im więcej osób gra (właściciel, 29.12.2026). Liczby dobrało AI: 75% przy dwóch, 60% przy trzech, 50% przy czterech.
 - AI dobrało, można to zmieniać: okno skrzynki też nie zatrzymuje gry, a kto wybiera, przez 15 sekund nie dostaje obrażeń, bo stoi w miejscu. Kryształek dostaje ten, kto go podniósł, a złoto ten, kto zabił moba.
 
 ## Wrogowie

@@ -369,6 +369,10 @@ local function describeEnemies()
 	field("Waves/perPlayer", "MORE MONSTERS", "%", 0, 10, waves, "perPlayer")
 	field("Waves/healthPerPlayer", "MORE HEALTH", "%", 0, 10, waves, "healthPerPlayer", { after = "mobs" })
 	field("Waves/bossHealthPerPlayer", "GOLEM AND BOSS, MORE HEALTH", "%", 0, 10, waves, "bossHealthPerPlayer", { after = "mobs" })
+	section = "DIFFICULTY SCROLLS OF ALL PLAYERS WORK"
+	for players = 2, #waves.scrollPower do
+		field(`Waves/scrollPower/{players}`, `WITH {players} PLAYERS`, "%", 0, 10, waves.scrollPower, players)
+	end
 	section = "HOW MANY SHOULD BE ALIVE"
 	field("Waves/wantedStart", "AT THE START", nil, 0, 500, waves, "wantedStart", { whole = true })
 	field("Waves/wantedEnd", "LATER", nil, 0, 500, waves, "wantedEnd", { whole = true })

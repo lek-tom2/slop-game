@@ -209,6 +209,18 @@ function tests.more_players_make_it_harder_and_one_plays_as_before()
 	end
 end
 
+function tests.difficulty_scrolls_add_up_but_work_weaker_with_more_players()
+	assert(Spawner.difficulty(WAVES, 0.1, 1) == 0.1, "one player")
+	between(Spawner.difficulty(WAVES, 0.2, 2), 0.1499, 0.1501, "two with 10% each")
+	local before = 0
+	for players = 1, 4 do
+		local all = Spawner.difficulty(WAVES, 0.1 * players, players)
+		assert(all > before, "the same scrolls of one more player change nothing")
+		before = all
+	end
+	assert(Spawner.difficulty(WAVES, 1, 5) == Spawner.difficulty(WAVES, 1, 4) and Spawner.difficulty(WAVES, 0, 0) == 0)
+end
+
 function tests.the_limit_holds_and_saves_nothing_up()
 	local r = play(0, 400, { limit = 20 })
 	assert(r.most == 20 and r.state.points <= 0)
