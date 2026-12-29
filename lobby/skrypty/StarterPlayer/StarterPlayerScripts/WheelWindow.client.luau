@@ -113,6 +113,8 @@ local function show()
 end
 
 ---------------------------------------------------------------- the camera in front of the wheel, the window beside it
+local before: CFrame? = nil -- the camera before the window was opened
+local seat = CFrame.new() -- where the window has put it
 local function look()
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -136,7 +138,8 @@ local function look()
 		-- the hub is 9.4 studs over the floor, and the camera has to stay over it too
 		local aside = if upright then Vector3.new(0, math.max(-tall * far * 0.24, -8), 0) else Vector3.new(-wide * far * 0.22, 0, 0)
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = rest * CFrame.new(aside + Vector3.new(0, 0, -far)) * CFrame.Angles(0, math.pi, 0)
+		seat = rest * CFrame.new(aside + Vector3.new(0, 0, -far)) * CFrame.Angles(0, math.pi, 0)
+		camera.CFrame = seat
 	end
 end
 -- One window at a time: the attribute Window of the player (only on this client) is the name of the open one. All windows of the lobby
@@ -145,7 +148,10 @@ local function close()
 	if gui.Enabled then
 		gui.Enabled = false
 		local camera = workspace.CurrentCamera
-		if camera then
+		if camera and (camera.CFrame.Position - seat.Position).Magnitude < 0.1 then -- or another window has already taken the camera
+			if before then
+				camera.CFrame = before -- the camera of the player starts in the direction of this one
+			end
 			camera.CameraType = Enum.CameraType.Custom
 		end
 		if player:GetAttribute("Window") == "Wheel" then
@@ -161,6 +167,7 @@ local function open(here: boolean)
 		return
 	end
 	atWheel = here
+	before = if workspace.CurrentCamera then workspace.CurrentCamera.CFrame else nil
 	gui.Enabled = true
 	player:SetAttribute("Window", "Wheel")
 	GuiService.TouchControlsEnabled = false -- on a phone the jump button lies over CLOSE
