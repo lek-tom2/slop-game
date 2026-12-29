@@ -84,7 +84,7 @@ return function(R)
 		local door = box("Door", "neon", color, V(w, h, 0.4), f * CF(0, h / 2, 0), { see = 0.7, ghost = true })
 		door.CanCollide = true
 		door:SetAttribute("Glow", true)
-		light(door, color, 18, 1.4)
+		light(door, color, 11, 0.6)
 		box("Inside", "plain", WHITE, V(1, 1, 1), f * CF(0, 3.5, -deep / 2) * Angles(0, math.pi, 0), { see = 1, ghost = true })
 		box("Exit", "plain", WHITE, V(1, 1, 1), f * CF(0, 3.5, 9) * Angles(0, math.pi, 0), { see = 1, ghost = true })
 		box("Roof", "plain", WHITE, V(w + 8, 1, deep + 4), f * CF(0, 22, -deep / 2), { see = 1, ghost = true }).CanCollide = true
@@ -103,14 +103,6 @@ return function(R)
 		local p = box("Start", "stone", WHITE, V(14, 1, 14), frame, { class = "SpawnLocation" })
 		p.Neutral, p.Duration = true, 0
 		return p
-	end
-	-- a title over everything
-	local function title(frame, color)
-		local board = box("Title", "plain", RGB(28, 32, 62), V(44, 9, 1), frame, { see = 0.2, ghost = true })
-		local s = screen(board)
-		s.PixelsPerStud = 25
-		text(s, "Name", "CHOOSE A CHAMBER", color, 0.05, 0.5)
-		text(s, "Hint", "WALK IN AND PICK 1-4 PLAYERS", WHITE, 0.62, 0.28)
 	end
 	-- a circle out of n blocks turned against each other
 	local function round_(name, material, color, radius, height, frame, n)
@@ -177,7 +169,7 @@ return function(R)
 				local row = slope * CF(s * (-long / 2 + (i + 0.5) * step), 0.8, 0) * Angles(0, 0, s * 0.07)
 				bit("Tiles", "plain", shade(color, if i % 2 == 0 then 0.05 else -0.08), V(step + 0.4, 0.6, d + over * 2), row).CastShadow = true
 				for k = 1, if rows > 5 then 3 else 0 do -- single tiles of another shade
-					bit("Tile", "plain", shade(color, if k % 2 == 0 then -0.2 else 0.18), V(step * 0.92, 0.3, 1.5), row * CF(0, 0.26, random.next(-d / 2, d / 2)))
+					bit("Tile", "plain", shade(color, if k % 2 == 0 then -0.2 else 0.18), V(step * 0.92, 0.3, 1.5), row * CF(0, 0.24 + k * 0.05, random.next(-d / 2, d / 2)))
 				end
 			end
 			for _, z in { -1, 1 } do
@@ -572,7 +564,7 @@ return function(R)
 			box("Back", "brick", RGB(225, 222, 228), V(24, 12, 1.6), f * CF(0, 6, -17.6))
 			for _, s in { -1, 1 } do
 				local side = f * CF(s * 8.75, 0, 0.6)
-				box("Front", "brick", RGB(240, 236, 240), V(8.5, 12, 2), f * CF(s * 8.75, 6, -0.4))
+				box("Front", "brick", RGB(240, 236, 240), V(8.3, 12, 2), f * CF(s * 8.7, 6, -0.4))
 				box("Wall", "brick", RGB(225, 222, 228), V(2, 12, 18), f * CF(s * 12, 6, -9))
 				box("Pillar", "wood", BEAM, V(1.4, 12, 1.4), f * CF(s * 5, 6, 0.9))
 				bit("Plinth", "stone", RGB(236, 232, 240), V(8.8, 1.5, 0.9), side * CF(0, 0.7, 0.2))
@@ -864,16 +856,36 @@ return function(R)
 			end
 		end
 	end
+	do -- an arch over the way from the start; the clock and the houses can be seen under it
+		local f = CF(0, 0, 47)
+		for _, s in { -1, 1 } do
+			box("Post", "wood", BEAM, V(1.4, 27, 1.4), f * CF(s * 18, 13.5, 0))
+			box("Foot", "stone", RGB(236, 234, 244), V(3.4, 1.8, 3.4), f * CF(s * 18, 0.9, 0))
+			bit("Brace", "wood", BEAM, V(0.8, 5.4, 0.8), f * CF(s * 16.3, 19.8, 0) * Angles(0, 0, s * -0.8))
+			bit("Top", "gold", RGB(255, 226, 150), V(1.8, 1.8, 1.8), f * CF(s * 18, 28, 0) * Angles(0, 0.78, 0))
+		end
+		box("Beam", "wood", BEAM, V(39, 1, 1), f * CF(0, 21.4, 0))
+		box("Beam", "wood", BEAM, V(39, 1, 1), f * CF(0, 27, 0))
+		bit("Frame", "gold", RGB(255, 226, 150), V(33, 5.4, 0.9), f * CF(0, 24.2, 0))
+		local board = bit("Title", "plain", RGB(28, 32, 62), V(32, 4.6, 1.2), f * CF(0, 24.2, 0))
+		for _, face in { "Back", "Front" } do
+			local s = screen(board, face)
+			text(s, "Name", "CHOOSE A CHAMBER", RGB(255, 205, 50), 0.08, 0.5)
+			text(s, "Hint", "WALK IN AND PICK 1-4 PLAYERS", WHITE, 0.64, 0.24)
+		end
+	end
 	do -- a signpost at the start
-		local f = CF(-15, 0, 46)
+		local f = CF(-24, 0, 52)
 		box("Post", "wood", BEAM, V(0.9, 11, 0.9), f * CF(0, 5.5, 0))
 		round_("Foot", "stone", RGB(236, 234, 244), 1.8, 0.8, f * CF(0, 0.4, 0), 3)
 		bit("Top", "gold", RGB(255, 226, 150), V(1.3, 1.3, 1.3), f * CF(0, 11.3, 0) * Angles(0, 0.78, 0))
 		for i, c in { { "CHAMBERS", 1 }, { "WHEEL", -1 }, { "SHOP", 1 }, { "CLASSES", 1 } } do
-			local b = f * CF(c[2] * 1.6, 10.8 - i * 1.75, 0.6)
+			local b = f * CF(if i == 1 then 0 else c[2] * 1.6, 10.8 - i * 1.75, 0.6)
 			local board = bit("Arrow", "plain", RGB(120, 76, 52), V(7, 1.5, 0.4), b)
 			text(screen(board), "Name", c[1], RGB(255, 236, 190), 0.2, 0.6)
-			bit("Arrow", "plain", RGB(120, 76, 52), V(1.06, 1.06, 0.38), b * CF(c[2] * 3.5, 0, 0) * Angles(0, 0, pi / 4))
+			for _, side in { -1, 1 } do -- the chambers are on both sides
+				if i == 1 or side == c[2] then bit("Arrow", "plain", RGB(120, 76, 52), V(1.06, 1.06, 0.38), b * CF(side * 3.5, 0, 0) * Angles(0, 0, pi / 4)) end
+			end
 		end
 	end
 	for i, a in { 152, 162 } do -- dummies to practise on
@@ -1069,8 +1081,20 @@ return function(R)
 		bush(p.X, -0.4, p.Z, 1.4)
 		flowers(p.X * 0.94, -0.4, p.Z * 0.94, 5, 3, PETALS)
 	end
+	local function atHouse(angle, room) -- is this direction (degrees from the north) at a house with a chamber
+		for n = 1, COUNT do
+			local d = angle - (n - 4.5) * 27 - (if n > 4 then 8 else -8)
+			if math.abs((d + 180) % 360 - 180) < room then
+				return true
+			end
+		end
+		return false
+	end
 	for i = 1, 170 do -- grass, pebbles and mushrooms on the lawns
-		local f = at(i * 39.7, random.next(88, 116), -0.4)
+		local f = at(i * 39.7, random.next(88, 103), -0.4)
+		if atHouse(i * 39.7, 9) then
+			continue
+		end
 		if i % 9 == 0 then
 			bit("Mushroom", "plain", WHITE, V(0.4, 0.9, 0.4), f * CF(0, 0.4, 0))
 			bit("Mushroom", "plain", RGB(230, 60, 60), V(1.2, 0.5, 1.2), f * CF(0, 1, 0))
@@ -1094,10 +1118,11 @@ return function(R)
 			bit("Cloud", "plain", WHITE, V(44 - k * 10, 8, 22 - k * 4), f * CF((k - 1) * 13, k % 2 * 6, k * 3), 0.1)
 		end
 	end
-	-- an invisible fence around the town
-	for i = 0, 31 do
-		bit("Fence", "plain", WHITE, V(24, 44, 1), at(i * 11.25, 118) * CF(0, 21, 0), 1).CanCollide = true
+	-- an invisible fence between the houses, nobody goes behind them; the other half of the circle is the town wall
+	for i = 0, 119 do
+		if not atHouse(i * 3, 7.4) then
+			bit("Fence", "plain", WHITE, V(6.4, 44, 1), at(i * 3, 104) * CF(0, 21, 0), 1).CanCollide = true
+		end
 	end
-	title(CF(0, 27, -34), RGB(255, 205, 50))
 	return root, sky
 end
