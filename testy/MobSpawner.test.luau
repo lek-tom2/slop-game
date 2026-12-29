@@ -209,6 +209,15 @@ function tests.more_players_make_it_harder_and_one_plays_as_before()
 	end
 end
 
+function tests.difficulty_scrolls_add_up_but_work_weaker_with_more_players()
+	assert(Spawner.difficulty(WAVES, 0.1, 1) == 0.1, "one player")
+	between(Spawner.difficulty(WAVES, 0.1, 2), 0.0499, 0.0501, "one of two has 10%")
+	for players = 1, 4 do
+		between(Spawner.difficulty(WAVES, 0.1 * players, players), 0.0999, 0.1001, "everybody has 10%")
+	end
+	assert(Spawner.difficulty(WAVES, 1, 5) == Spawner.difficulty(WAVES, 1, 4) and Spawner.difficulty(WAVES, 0, 0) == 0)
+end
+
 function tests.the_limit_holds_and_saves_nothing_up()
 	local r = play(0, 400, { limit = 20 })
 	assert(r.most == 20 and r.state.points <= 0)

@@ -1201,13 +1201,14 @@ local function krok(dt)
 	local bezSpawnu = workspace:GetAttribute("Admin_BezSpawnu") == true -- panel admina
 	if not bezSpawnu then
 		local fale = BalanceConfig.WAVES
-		local srednia = 0 -- trudność z pism, średnio na gracza
+		local zPism = 0 -- trudność z pism wszystkich graczy razem, przy kilku graczach słabsza
 		for _, g in gracze do
-			srednia += trudnosc(g) / #gracze
+			zPism += trudnosc(g)
 		end
-		local limit = MobSpawner.limit(fale, M.MAX_MOBOW, srednia, #gracze)
+		zPism = MobSpawner.difficulty(fale, zPism, #gracze)
+		local limit = MobSpawner.limit(fale, M.MAX_MOBOW, zPism, #gracze)
 		MobSpawner.step(spawner, fale, {
-			time = t, alive = M.liczba(), limit = limit, players = #gracze, difficulty = srednia,
+			time = t, alive = M.liczba(), limit = limit, players = #gracze, difficulty = zPism,
 			kinds = rodzajeTeraz(t),
 			spawn = function(rodzaj)
 				return pojaw(rodzaj, losujGracza(gracze))

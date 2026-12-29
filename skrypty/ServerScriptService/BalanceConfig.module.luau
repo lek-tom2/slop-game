@@ -286,6 +286,7 @@ B.WAVES = {
 	healthPerPlayer = 0.35, -- ...and this part more HP of a new enemy. HP of all enemies together for one player, against a run
 	-- alone: 2 players 1.01, 3 players 1.13, 4 players 1.28, and each of them finds less exp
 	bossHealthPerPlayer = 1, -- the same for golems and the Bone King: as many come as for one player, so they are tougher
+	scrollPower = { 1, 1 / 2, 1 / 3, 1 / 4 }, -- difficulty scrolls of all players add up, with 1, 2, 3 and 4 players this part of it counts
 	period = 600, -- the events below come again after so many seconds (ours, in Megabonk the stage ends here)
 	golems = { 180, 480 }, -- a golem comes [M: minibosses], each time the other one (plain, with moss)...
 	golemSlow = 0.25, golemSlowFor = 20, -- ...and for so long only this part of the others [M]

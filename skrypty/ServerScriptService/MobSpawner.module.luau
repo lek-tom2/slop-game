@@ -46,6 +46,11 @@ function Spawner.times(waves: any, difficulty: number, players: number): number
 	return (1 + difficulty) * (1 + waves.perPlayer * (math.max(players, 1) - 1))
 end
 
+-- difficulty scrolls of all players add up, but each works weaker when more of them play; sum = of all living players
+function Spawner.difficulty(waves: any, sum: number, players: number): number
+	return sum * waves.scrollPower[math.clamp(players, 1, #waves.scrollPower)]
+end
+
 -- more players: a new enemy has so many times more HP; heavy = a golem or a boss, everybody hits it at once
 function Spawner.toughness(waves: any, players: number, heavy: boolean): number
 	return 1 + (if heavy then waves.bossHealthPerPlayer else waves.healthPerPlayer) * (math.max(players, 1) - 1)
