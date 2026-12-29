@@ -128,7 +128,7 @@ local function button(name: string, text: string, x: number, wide: number, color
 	Piksele.obrys(b, Piksele.CIEMNY, 4)
 	Piksele.wypuklosc(b, 4)
 	b.Activated:Connect(click)
-	return b, label(b, "Label", text, 24, WHITE, UDim2.new(), UDim2.fromScale(1, 1))
+	return b, label(b, "Label", text, 22, WHITE, UDim2.new(), UDim2.fromScale(1, 1))
 end
 
 ---------------------------------------------------------------- state
@@ -193,7 +193,8 @@ local function look()
 		local tall, wide = 2 * math.tan(math.rad(camera.FieldOfView) / 2), 0
 		wide = tall * size.X / size.Y
 		local far = if upright then math.max(19 / wide, 19 / (tall * 0.46)) else math.max(19 / tall, 19 / (wide * 0.52))
-		local aside = if upright then Vector3.new(0, -tall * far * 0.24, 0) else Vector3.new(-wide * far * 0.22, 0, 0)
+		-- the hub is 9.4 studs over the floor, and the camera has to stay over it too
+		local aside = if upright then Vector3.new(0, math.max(-tall * far * 0.24, -8), 0) else Vector3.new(-wide * far * 0.22, 0, 0)
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = rest * CFrame.new(aside + Vector3.new(0, 0, -far)) * CFrame.Angles(0, math.pi, 0)
 	end
