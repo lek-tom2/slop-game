@@ -1,8 +1,8 @@
 --!strict
 -- ReplicatedStorage.LobbyConfig (place "Lobby"): all numbers of the lobby and its chambers.
 return {
-	-- PlaceId of the game itself (the place "tak"). 0 = not set yet: chambers work, but nobody is teleported
-	GAME_PLACE = 0,
+	-- PlaceId of the game itself (the place "tak"). 0 = not set: chambers work, but nobody is teleported
+	GAME_PLACE = 113474220401329,
 
 	MAX_PLAYERS = 4, -- the biggest party; the game has four player colors
 	CHOOSE_SECONDS = 45, -- the host has so long to choose, then the chamber lets everybody out
