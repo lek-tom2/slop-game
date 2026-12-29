@@ -24,8 +24,7 @@ return function(get)
 	run("lobby/budowanie/Light.luau")(R, game:GetService("Lighting"))
 	local map = run("lobby/budowanie/LobbyMap.luau")(R, game:GetService("ServerStorage").GameModels)
 	map.Parent = workspace
-	local gory = get("skrypty/ServerScriptService/Mapa/Gory.module.luau")
-	local mountains, scale = run("lobby/budowanie/Mountains.luau")(R, { load = loadstring }, gory)
+	local mountains, scale = run("lobby/budowanie/Mountains.luau")(R, run("skrypty/ServerScriptService/Mapa/Gory.module.luau"))
 	mountains.Parent = workspace
 	local rock = game:GetService("MaterialService"):FindFirstChild("GoryPixel")
 	if rock then

@@ -18,8 +18,13 @@ local workspace = service("Workspace")
 local build = luau.load(fs.readFile(HERE .. "lobby/budowanie/LobbyMap.luau"), { debugName = "LobbyMap" })()
 local map = build(R)
 map.Parent = workspace
-local mountains, scale = luau.load(fs.readFile(HERE .. "lobby/budowanie/Mountains.luau"), { debugName = "Mountains" })()(
-	R, luau, fs.readFile(HERE .. "skrypty/ServerScriptService/Mapa/Gory.module.luau"))
+local gory = luau.load(fs.readFile(HERE .. "skrypty/ServerScriptService/Mapa/Gory.module.luau"), {
+	debugName = "Gory", environment = {
+		Instance = R.Instance, Vector3 = R.Vector3, CFrame = R.CFrame, Color3 = R.Color3, Enum = R.Enum, PhysicalProperties = R.PhysicalProperties,
+		math = math, table = table,
+	},
+})()
+local mountains, scale = luau.load(fs.readFile(HERE .. "lobby/budowanie/Mountains.luau"), { debugName = "Mountains" })()(R, gory)
 mountains.Parent = workspace
 workspace.StreamingEnabled = false -- the lobby is small and SSS.Lobby and the players need all of it
 workspace.FallenPartsDestroyHeight = -120
