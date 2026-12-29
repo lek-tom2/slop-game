@@ -1,6 +1,7 @@
 --!strict
 -- ServerScriptService.Wheel (place "Lobby"): the wheel of fortune. The server draws the prize and saves it before anybody sees it;
 -- StarterPlayerScripts.WheelWindow only shows it. The model comes from lobby/budowanie/WheelModel.
+-- A player can spin from every place in the lobby, because the top bar opens the wheel too; only the time counts.
 -- RS.Wheel (RemoteEvent): client -> server "spin"; server -> client the number of the prize, or nil and a text when nothing was won.
 -- Attributes of a player: Gems, NextSpin (time of the server when he can spin again); both nil while his profile is not loaded.
 local Players = game:GetService("Players")
@@ -18,7 +19,6 @@ local TEXT = {
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Wheel"
 remote.Parent = RS
-local hub = workspace:WaitForChild("Wheel"):WaitForChild("Rotor"):WaitForChild("Hub") :: BasePart
 local random = Random.new()
 
 Profile.onChange(function(player: Player, data: any)
@@ -30,12 +30,6 @@ Profile.start()
 local spinning: { [Player]: boolean } = {}
 remote.OnServerEvent:Connect(function(player: Player, what: any)
 	if what ~= "spin" or spinning[player] then
-		return
-	end
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root or (root.Position - hub.CFrame.Position).Magnitude > Config.REACH then
-		remote:FireClient(player, nil, "COME CLOSER")
 		return
 	end
 	local data = Profile.get(player)

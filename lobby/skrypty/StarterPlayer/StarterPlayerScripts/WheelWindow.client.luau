@@ -201,7 +201,12 @@ local function close()
 		look()
 	end
 end
-local function open()
+local atWheel = false -- opened at the wheel, not from the top bar
+local function open(here: boolean)
+	if gui.Enabled then
+		return
+	end
+	atWheel = here
 	gui.Enabled = true
 	player:SetAttribute("Window", "Wheel")
 	GuiService.TouchControlsEnabled = false -- on a phone the jump button lies over CLOSE
@@ -219,7 +224,9 @@ spinButton, spinText = button("Spin", "SPIN", 20, 230, GREEN, function()
 	end
 end)
 button("Close", "CLOSE", 266, 134, RED, close);
-(hub:WaitForChild("Prompt") :: ProximityPrompt).Triggered:Connect(open)
+(hub:WaitForChild("Prompt") :: ProximityPrompt).Triggered:Connect(function()
+	open(true)
+end)
 
 remote.OnClientEvent:Connect(function(prize: number?, text: string?)
 	askedAt = nil
@@ -231,14 +238,17 @@ remote.OnClientEvent:Connect(function(prize: number?, text: string?)
 	end
 	show()
 end)
-player:GetAttributeChangedSignal("Window"):Connect(function()
+local function windowChanged()
 	local window = player:GetAttribute("Window")
 	if window == nil then
 		GuiService.TouchControlsEnabled = not gui.Enabled
 	elseif window ~= "Wheel" then
 		close() -- the other window may have hidden the touch controls for itself, so they come back when it closes
+	else
+		open(false) -- the button of the top bar
 	end
-end)
+end
+player:GetAttributeChangedSignal("Window"):Connect(windowChanged)
 player:GetAttributeChangedSignal("Gems"):Connect(show)
 player:GetAttributeChangedSignal("NextSpin"):Connect(show)
 
@@ -251,6 +261,7 @@ end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watch)
 watch()
 show()
+windowChanged() -- the button could be clicked before this script was ready
 
 local waited = 0
 RunService.Heartbeat:Connect(function(dt: number)
@@ -273,7 +284,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if askedAt and os.clock() - askedAt > ANSWER_SECONDS then
 		askedAt = nil
 	end
-	if gui.Enabled then
+	if gui.Enabled and atWheel then
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not root or (root.Position - rest.Position).Magnitude > Config.REACH then
