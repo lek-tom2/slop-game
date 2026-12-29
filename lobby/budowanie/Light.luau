@@ -5,8 +5,8 @@ return function(R, lighting)
 	local RGB, Enum = R.Color3.fromRGB, R.Enum
 	local SHADE = RGB(105, 105, 112)
 	for name, value in {
-		ClockTime = 9, GeographicLatitude = 51.5, Brightness = 3, Ambient = SHADE, OutdoorAmbient = SHADE, ExposureCompensation = 0,
-		EnvironmentDiffuseScale = 1, EnvironmentSpecularScale = 1, GlobalShadows = true, ShadowSoftness = 0.2,
+		ClockTime = 11, GeographicLatitude = 51.5, Brightness = 3, Ambient = SHADE, OutdoorAmbient = SHADE, ExposureCompensation = 0.2,
+		EnvironmentDiffuseScale = 1, EnvironmentSpecularScale = 0.4, GlobalShadows = true, ShadowSoftness = 0.2,
 		LightingStyle = Enum.LightingStyle.Soft, PrioritizeLightingQuality = true,
 	} do
 		lighting[name] = value
@@ -16,7 +16,7 @@ return function(R, lighting)
 	end)
 	local SKY = "rbxassetid://6444884337"
 	for class, values in {
-		Atmosphere = { Density = 0.3, Offset = 0.25, Color = RGB(205, 220, 240), Decay = RGB(140, 160, 190), Glare = 0, Haze = 0.5 },
+		Atmosphere = { Density = 0.33, Offset = 0.25, Color = RGB(200, 218, 242), Decay = RGB(135, 155, 188), Glare = 0, Haze = 0.8 },
 		Sky = {
 			SkyboxBk = SKY, SkyboxFt = SKY, SkyboxLf = SKY, SkyboxRt = SKY, SkyboxDn = "rbxassetid://6444884785", SkyboxUp = "rbxassetid://6412503613",
 			SunTextureId = "rbxassetid://6196665106", MoonTextureId = "rbxassetid://6444320592", SunAngularSize = 11,

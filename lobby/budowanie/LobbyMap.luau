@@ -437,10 +437,15 @@ return function(R, models)
 		bit("Handle", "gold", GOLD, V(0.5, 1.4, 0.5), K * CF(s * 0.8, 5, 1.3))
 		torch(K * CF(s * 7.6, 5, 2.4))
 	end
+	do -- the sun is behind the keep, so a soft light from the yard shows its front
+		local l = Instance.new("SpotLight")
+		l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Front, 120, 60, 0.9, RGB(255, 236, 210), false
+		l.Parent = bit("KeepLight", "plain", WHITE, V(1, 1, 1), K * CF(0, 14, 40), 1)
+	end
 	-- the terrace with the start and its stairs
-	local TX, TZ, STEPS = 27, 22, 8
-	box("Terrace", "brick", STONE, V(TX * 2, 5, TZ), K * CF(0, -2.56, TZ / 2))
-	pave(K * CF(0, -0.12, TZ / 2), 14, 6, 3.7)
+	local TX, TZ, STEPS = 27, 26, 8
+	box("Terrace", "brick", STONE, V(TX * 2, 5, TZ), K * CF(0, -2.5, TZ / 2))
+	pave(K * CF(0, -0.12, TZ / 2), 14, 7, 3.7)
 	for _, s in { -1, 1 } do
 		box("Parapet", "brick", STONE, V(TX - 11, 2.4, 1.6), K * CF(s * (TX + 11) / 2, 1.1, TZ - 0.8))
 		box("Parapet", "brick", LIGHT, V(TX - 10.6, 0.6, 2.2), K * CF(s * (TX + 11) / 2, 2.6, TZ - 0.8))
@@ -502,24 +507,26 @@ return function(R, models)
 		local s = board("ShopSign", V(11, 4, 0.6), shop * CF(0, 14.6, 2), 22)
 		text(s, "Name", "SHOP", RGB(255, 205, 50), 0.5, 2.4)
 		local counter = 3.85
-		prop("Moby", "Szkielet", 1.15, shop * CF(0, 0.6, -4.2), V(3.7, 6.5, 3.6))
+		prop("Moby", "Szkielet", 1.15, shop * CF(0, 1.6, -4), V(3.7, 6.5, 3.6))
 		for _, x in { -13, 0, 13 } do
 			bit("Chain", "iron", IRON, V(0.2, 2.4, 0.2), shop * CF(x, 10.4, -6))
-			light(bit("Lamp", "neon", RGB(255, 168, 80), V(1, 1.2, 1), shop * CF(x, 8.8, -6)), FIRE, 13, 0.9)
+			light(bit("Lamp", "neon", RGB(255, 168, 80), V(1, 1.2, 1), shop * CF(x, 8.8, -6)), FIRE, 16, 1.1)
 		end
 		prop("WeaponMeshes", "Scythe", 0.75, shop * CF(-15.6, 1.4, -11.4), V(11.8, 15.7, 1.5))
 		prop("WeaponMeshes", "Spear", 0.75, shop * CF(-9.6, 0.8, -11.4), V(5.1, 17, 2))
 		prop("WeaponMeshes", "Revolver", 0.6, shop * CF(-15.6, counter, -0.6) * yaw(90), V(1.3, 4.7, 6.9))
 		prop("WeaponMeshes", "Shuriken", 0.6, shop * CF(-11, counter, -0.6), V(5.2, 0.9, 5.2))
 		for i = 0, 2 do
-			prop("WeaponMeshes", "Flask", 0.7, shop * CF(-3.6 + i * 3.6, counter, -0.6), V(2.9, 4.6, 3.2))
+			if i ~= 1 then
+				prop("WeaponMeshes", "Flask", 0.7, shop * CF(-4 + i * 4, counter, -0.6), V(2.9, 4.6, 3.2))
+			end
 			prop("WeaponMeshes", "Flask", 0.7, shop * CF(-4 + i * 4, 6.25, -11.2), V(2.9, 4.6, 3.2))
 			prop("VaseMeshes", if i == 1 then "MossyVase" else "ClayVase", 2, shop * CF(9 + i * 4, counter, -0.6), V(1.3, 1.8, 1.2))
 			prop("VaseMeshes", if i == 1 then "ClayVase" else "MossyVase", 2, shop * CF(9 + i * 4, 6.25, -11.2), V(1.3, 1.8, 1.2))
 		end
 		prop("WeaponMeshes", "Boulder", 1, shop * CF(17.6, 0.2, 4.4), V(4.1, 3.8, 4))
 	end
-	local wheel = CF(-98.8, 0, -37.4) * yaw(72.7)
+	local wheel = CF(-97.7, 0, -37.1) * yaw(72.7)
 	pave(wheel * CF(0, 0.02, 8), 6, 5, 3.6)
 	into = root
 	spot("Shop", shop * CF(0, 0.5, -0.6))
@@ -552,7 +559,7 @@ return function(R, models)
 	local GRASS = { 1, 2, 4, 5, 7, 8, 10 } -- the others are higher than a player
 	for i = -3, 3 do
 		for j = -2, 2 do
-			if i ~= 0 then
+			if i ~= 0 and (i > -3 or j == -2 or j == 2) then -- not through the stones at the shop and the wheel
 				put("Trawa" .. GRASS[(i * 3 + j * 5 + 40) % #GRASS + 1], 0.85, CF(i * 27, 0, j * 25 - 4) * yaw((i + j) * 90), { flat = true })
 			end
 		end
