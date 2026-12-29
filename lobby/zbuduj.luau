@@ -17,6 +17,9 @@ local workspace = service("Workspace")
 local build = luau.load(fs.readFile(HERE .. "lobby/budowanie/LobbyMap.luau"), { debugName = "LobbyMap" })()
 local map, sky = build(R)
 map.Parent = workspace
+local mountains, scale = luau.load(fs.readFile(HERE .. "lobby/budowanie/Mountains.luau"), { debugName = "Mountains" })()(
+	R, luau, fs.readFile(HERE .. "skrypty/ServerScriptService/Mapa/Gory.module.luau"))
+mountains.Parent = workspace
 workspace.StreamingEnabled = false -- the lobby is small and SSS.Lobby and the players need all of it
 workspace.FallenPartsDestroyHeight = -120
 
@@ -25,6 +28,7 @@ for name, v in {
 	TrawaPixel = { "Grass", 108136778369740, 24 }, KamienPixel = { "Rock", 110222288632304, 24 }, SkalaPixel = { "Rock", 110222288632304, 9 },
 	DrewnoPixel = { "Wood", 138317124032494, 8 }, ZlotoPixel = { "Metal", 124744493643389, 8 },
 	KoraPixel = { "Wood", 110222288632304, 9 }, LisciePixel = { "LeafyGrass", 117946388884755, 14 }, RuinyPixel = { "Brick", 96261790282079, 8 },
+	GoryPixel = { "Cobblestone", 88048461927597, 64 * scale },
 } do
 	local m = R.Instance.new("MaterialVariant")
 	m.Name = name
@@ -72,4 +76,4 @@ end
 script(HERE .. "skrypty/ReplicatedStorage/Piksele.module.luau", service("ReplicatedStorage"))
 
 fs.writeFile(output, R.serializePlace(game))
-print(output, #map:GetDescendants() .. " objects")
+print(output, #map:GetDescendants() .. " objects", #mountains:GetDescendants() .. " in the mountains")

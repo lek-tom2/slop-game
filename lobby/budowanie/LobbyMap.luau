@@ -416,14 +416,14 @@ return function(R)
 		label("CLASSES", RGB(255, 205, 50), 16, 3.4, f * CF(0, 13.4, -16.4))
 	end
 
-	local sky = { top = RGB(64, 140, 228), bottom = RGB(255, 226, 190), ambient = RGB(172, 166, 176), clock = 16, sun = RGB(255, 226, 180), far = 900 }
+	local sky = { top = RGB(64, 140, 228), bottom = RGB(188, 216, 244), ambient = RGB(172, 166, 176), clock = 16, sun = RGB(255, 226, 180), far = 900 }
 	local PLASTER = { RGB(226, 208, 172), RGB(222, 190, 160), RGB(204, 208, 216), RGB(228, 198, 146) }
 	local BEAM = RGB(205, 145, 105)
 	local PETALS = { RGB(255, 95, 120), RGB(255, 215, 80), WHITE, RGB(190, 130, 255) }
 	local GLASS = RGB(255, 214, 120)
 
 	------------------------------------------------------------------------ the ground
-	round_("Grass", "grass", WHITE, 230, 6, CF(0, -3.4, 0), 7)
+	box("Grass", "grass", WHITE, V(580, 6, 580), CF(0, -3.4, 0)) -- up to the mountains (lobby/budowanie/Mountains)
 	round_("Square", "brick", RGB(255, 246, 232), 86, 1, CF(0, -0.5, 0), 7)
 	round_("Ring", "stone", RGB(255, 245, 225), 34, 0.3, CF(0, 0.05, 0), 6)
 	round_("Ring", "brick", RGB(214, 200, 190), 31, 0.4, CF(0, 0.08, 0), 6)
@@ -1109,22 +1109,17 @@ return function(R)
 			end
 		end
 	end
-	for i = 0, 8 do -- hills far away
-		local r = random.next(50, 80)
-		round_("Hill", "grass", RGB(225, 245, 225), r, 30, at(i * 40 + 12, 300, -3), 2)
-		round_("Hill", "grass", RGB(235, 250, 235), r * 0.66, 24, at(i * 40 + 12, 304, 18), 2)
-	end
 	for i = 0, 6 do -- clouds
-		local f = at(i * 51, random.next(240, 330), random.next(110, 150))
+		local f = at(i * 51, random.next(150, 210), random.next(130, 165))
 		for k = 0, 2 do
 			bit("Cloud", "plain", WHITE, V(44 - k * 10, 8, 22 - k * 4), f * CF((k - 1) * 13, k % 2 * 6, k * 3), 0.1)
 		end
 	end
-	-- an invisible fence between the houses, nobody goes behind them; the other half of the circle is the town wall
+	-- an invisible wall all around the square, nobody leaves it: between the houses and in the town wall from the ground, over the
+	-- houses from their first floor, because the chambers are closed boxes. lobby/testy/Walls.test.luau looks for holes in it
 	for i = 0, 119 do
-		if not atHouse(i * 3, 7.4) then
-			bit("Fence", "plain", WHITE, V(6.4, 44, 1), at(i * 3, 104) * CF(0, 21, 0), 1).CanCollide = true
-		end
+		local bottom = if atHouse(i * 3, 7.4) then 18 else -1
+		bit("InvisibleWall", "plain", WHITE, V(6.4, 220 - bottom, 4), at(i * 3, 105.5) * CF(0, (220 + bottom) / 2, 0), 1).CanCollide = true
 	end
 	return root, sky
 end

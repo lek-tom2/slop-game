@@ -8,6 +8,7 @@ To są ustalenia, nie propozycje. Zmienia je tylko właściciel. Gdy nie podał 
 - **8-bit i angielskie napisy** w całej grze.
 - **Lobby jest osobną planszą** (właściciel, 29.12.2026, zmienia wcześniejszą decyzję o usunięciu lobby). Gracz wchodzi do komory, wybiera, ilu ma być graczy, i razem z nimi trafia do gry. Sama gra dalej startuje od razu na mapie z mobami.
 - Wygląd lobby: rynek miasteczka, komory to kolorowe domy (właściciel wybrał z pięciu dużych propozycji, 29.12.2026). Wcześniejsze latające wyspy były za małe; odrzucone też: ruiny, krypta, zamek, grzybowy las, arena i port. Na rynku są miejsca na koło fortuny, sklep i klasy postaci.
+- Wokół lobby stoją takie same góry jak w grze, a niewidzialna ściana nie pozwala z niego wyjść (właściciel, 29.12.2026).
 - W komorze jest najwyżej 4 graczy, bo właściciel podał cztery kolory graczy. Resztę dobrało AI, można to zmieniać w `LobbyConfig`: 8 komór (to w `LobbyMap`), liczbę wybiera ten, kto wszedł pierwszy, 45 s na wybór, 20 s czekania na brakujących (potem jadą ci, którzy są), 3 s odliczania przy komplecie i przycisk START NOW.
 - **Jakość działania przed ozdobami**, chyba że prośba dotyczy wyglądu.
 - **Gdy wygląd się podoba, nie przeprojektowuj go** przy dodawaniu funkcji. Raz tak się stało ze szkieletami i trzeba było wracać do starego wyglądu.
