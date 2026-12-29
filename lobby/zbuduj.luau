@@ -34,7 +34,7 @@ workspace.FallenPartsDestroyHeight = -120
 -- the same pixel textures as in the game (table in dokumentacja/SYSTEMY.md)
 for name, v in {
 	TrawaPixel = { "Grass", 108136778369740, 24 }, KamienPixel = { "Rock", 110222288632304, 24 }, SkalaPixel = { "Rock", 110222288632304, 9 },
-	DrewnoPixel = { "Wood", 138317124032494, 8 }, ZlotoPixel = { "Metal", 124744493643389, 8 },
+	DrewnoPixel = { "Wood", 138317124032494, 8 }, ZlotoPixel = { "Metal", 124744493643389, 8 }, ZelazoPixel = { "Metal", 88048461927597, 8 },
 	KoraPixel = { "Wood", 110222288632304, 9 }, LisciePixel = { "LeafyGrass", 117946388884755, 14 }, RuinyPixel = { "Brick", 96261790282079, 8 },
 	GoryPixel = { "Cobblestone", 88048461927597, 64 * scale },
 } do
