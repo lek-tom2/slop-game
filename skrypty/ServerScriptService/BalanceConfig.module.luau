@@ -282,7 +282,10 @@ B.WAVES = {
 	wantedAfter = 600,
 	fullRate = 0.25, -- when that many are alive, only this part of the points comes [M]
 	newKindFor = 30, -- a new kind comes alone for so long [M]
-	perPlayer = 0.5, -- every further player brings this part more (ours, Megabonk is for one player)
+	perPlayer = 0.5, -- every further player brings this part more (ours, Megabonk is for one player)...
+	healthPerPlayer = 0.35, -- ...and this part more HP of a new enemy. HP of all enemies together for one player, against a run
+	-- alone: 2 players 1.01, 3 players 1.13, 4 players 1.28, and each of them finds less exp
+	bossHealthPerPlayer = 1, -- the same for golems and the Bone King: as many come as for one player, so they are tougher
 	period = 600, -- the events below come again after so many seconds (ours, in Megabonk the stage ends here)
 	golems = { 180, 480 }, -- a golem comes [M: minibosses], each time the other one (plain, with moss)...
 	golemSlow = 0.25, golemSlowFor = 20, -- ...and for so long only this part of the others [M]
@@ -290,7 +293,7 @@ B.WAVES = {
 	swarmFor = 30, -- [M]
 	swarmRate = 5.5, -- enemies per second in a swarm; Megabonk has 12, but room for 550 living enemies and we for 250
 	healthEvery = 180, -- a new enemy has 100% more HP for every healthEvery seconds of the run
-	mostWithDifficulty = 400, -- the difficulty scroll raises the limit of living enemies (Moby.MAX_MOBOW) at most to this
+	mostWithDifficulty = 400, -- difficulty scrolls and more players raise the limit of living enemies (Moby.MAX_MOBOW) at most to this
 }
 
 return B

@@ -194,6 +194,21 @@ function tests.difficulty_and_players_multiply()
 	between(play(0, 170, { kill = 4, players = 3 }).spawned / one, 1.9, 2.1, "three players")
 end
 
+function tests.more_players_make_it_harder_and_one_plays_as_before()
+	assert(Spawner.toughness(WAVES, 1, false) == 1 and Spawner.toughness(WAVES, 1, true) == 1 and Spawner.toughness(WAVES, 0, true) == 1)
+	assert(Spawner.limit(WAVES, 250, 0, 1) == 250 and Spawner.limit(WAVES, 250, 0.2, 1) == 300)
+	between(Spawner.limit(WAVES, 250, 0, 2), 375, 375, "two players")
+	assert(Spawner.limit(WAVES, 250, 0, 4) == WAVES.mostWithDifficulty and Spawner.limit(WAVES, 500, 0, 4) == 500)
+	local before = 1
+	for players = 2, 4 do
+		-- all HP that comes, for one player
+		local each = Spawner.times(WAVES, 0, players) * Spawner.toughness(WAVES, players, false) / players
+		assert(each > before, `{players} players have it easier than {players - 1}`)
+		assert(Spawner.toughness(WAVES, players, true) >= players, "a golem is too easy")
+		before = each
+	end
+end
+
 function tests.the_limit_holds_and_saves_nothing_up()
 	local r = play(0, 400, { limit = 20 })
 	assert(r.most == 20 and r.state.points <= 0)
