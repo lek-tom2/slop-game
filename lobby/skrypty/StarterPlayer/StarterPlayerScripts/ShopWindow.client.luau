@@ -592,7 +592,9 @@ end
 local function shut()
 	if gui.Enabled then
 		gui.Enabled = false
-		GuiService.TouchControlsEnabled = true
+		if player:GetAttribute("Window") == nil then -- another window that has just opened decides about them itself
+			GuiService.TouchControlsEnabled = true
+		end
 		counter(true)
 		prompt.Enabled = true
 	end
